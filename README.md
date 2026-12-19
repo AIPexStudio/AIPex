@@ -229,6 +229,13 @@ We love contributions! See [DEVELOPMENT.md](DEVELOPMENT.md) for setup instructio
 
 ---
 
+## Related Open-Source Directories
+
+- [Awesome Chrome Extensions](https://github.com/buttercannfly/awesome-chrome-extensions) — Curated AI, developer, productivity, and privacy Chrome extensions with automated CI health checks.
+- [Awesome AI Agents](https://github.com/buttercannfly/awesome-ai-agents) — Curated autonomous and browser AI agents with automated CI quality checks.
+
+---
+
 <p align="center">
   <strong>Made with ❤️ by the AIPex Team</strong>
 </p>
