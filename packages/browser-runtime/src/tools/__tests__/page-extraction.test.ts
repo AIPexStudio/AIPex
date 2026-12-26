@@ -12,14 +12,40 @@ const inject = vi.fn(async ({ func, args = [] }: Injection) => [
 const tab = vi.fn(async () => ({ status: "complete", url: location.href }));
 const events: string[] = [];
 
+async function settle<T>(pending: Promise<T>): Promise<T> {
+  let settled = false;
+  void pending.then(
+    () => {
+      settled = true;
+    },
+    () => {
+      settled = true;
+    },
+  );
+  await vi.advanceTimersByTimeAsync(0);
+  for (let step = 0; step < 5000 && !settled; step++) {
+    if (vi.getTimerCount() === 0) {
+      await vi.advanceTimersByTimeAsync(0);
+      if (settled || vi.getTimerCount() === 0) break;
+    }
+    await vi.advanceTimersToNextTimerAsync();
+    await vi.advanceTimersByTimeAsync(0);
+  }
+  // Drain zero-delay callbacks (such as deferred clicks) without triggering background loops.
+  await vi.advanceTimersByTimeAsync(0);
+  if (!settled) {
+    throw new Error("Timed out waiting for page extraction timers to settle");
+  }
+  return await pending;
+}
+
 async function run(args: Record<string, unknown> = {}, signal?: AbortSignal) {
   const pending = extractPageDataTool.invoke(
     {} as never,
     JSON.stringify({ tabId: 10, waitMs: 100, format: "json", ...args }),
     { signal },
   );
-  await vi.runAllTimersAsync();
-  return (await pending) as ExtractedPageResult;
+  return (await settle(pending)) as ExtractedPageResult;
 }
 function setupTabs(names = ["One", "Two"], active = 0) {
   document.body.innerHTML =
@@ -353,6 +379,36 @@ describe("silent background traversal", () => {
       (await run({ targetTab: "Two", dismissUnsavedPrompt: true })).error,
     ).toMatch(/pending/);
     expect(events).toEqual(["blocked"]);
+  });
+  it("completes cleanly when an unrelated background timer loop is active", async () => {
+    let stopped = false;
+    const heartbeat = () => {
+      if (stopped) return;
+      setTimeout(heartbeat, 5000);
+    };
+    setTimeout(heartbeat, 5000);
+    try {
+      setupTabs();
+      expect(await run({ includeTabs: true })).toMatchObject({
+        success: true,
+        restored: true,
+      });
+    } finally {
+      stopped = true;
+    }
+  });
+  it("drains deep microtask chains before extraction schedules timers", async () => {
+    inject.mockImplementationOnce(async ({ func, args = [] }: Injection) => {
+      for (let i = 0; i < 60; i++) {
+        await Promise.resolve();
+      }
+      return [{ result: await func(...args) }];
+    });
+    setupTabs();
+    expect(await run({ includeTabs: true })).toMatchObject({
+      success: true,
+      restored: true,
+    });
   });
 });
 
@@ -1116,8 +1172,7 @@ describe("default extraction and navigation geometry", () => {
       JSON.stringify({ tabId: 10, ...args }),
       {},
     );
-    await vi.runAllTimersAsync();
-    return (await result) as ExtractedPageResult;
+    return (await settle(result)) as ExtractedPageResult;
   }
   it("uses default markdown and a single view when no tabs exist", async () => {
     document.body.innerHTML = "<h2>Note</h2><p>Paragraph</p>";

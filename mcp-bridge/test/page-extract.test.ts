@@ -28,6 +28,8 @@ async function invokeOther(...args: string[]) {
     execFile(
       process.execPath,
       [
+        // Suppress tsx's module.register() deprecation warning on Node 26+ without hiding other warnings.
+        "--disable-warning=DEP0205",
         "--require",
         join(dir, "fixture.cjs"),
         "--import",

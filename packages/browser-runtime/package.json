@@ -30,6 +30,7 @@
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:puppeteer": "vitest run --config vitest.puppeteer.config.ts",
     "prepublishOnly": "npm run build"
   },
   "license": "MIT",

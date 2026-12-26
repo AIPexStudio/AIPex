@@ -13,13 +13,23 @@ on:
       - feature-next
     paths-ignore:
       - "*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: "true"
 
 jobs:
-  ci:
+  quality:
+    name: Quality
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -30,23 +40,11 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: lts/*
+          node-version: "24"
           cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mcp-bridge/pnpm-lock.yaml
 
       - name: Install dependencies
-        run: pnpm install
-
-      # The bridge has its own lockfile outside the packages/* workspace.
-      - name: Install MCP bridge dependencies
-        run: pnpm install --ignore-workspace --frozen-lockfile
-        working-directory: mcp-bridge
-
-      - name: Install Chrome for Puppeteer
-        run: node node_modules/puppeteer/install.mjs
-        working-directory: packages/browser-runtime
+        run: pnpm install --frozen-lockfile
 
       - name: Format check
         run: npm run format:check
@@ -54,14 +52,68 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Spell check
+        uses: crate-ci/typos@v1.39.2
+
+  workspace:
+    name: Workspace
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Type check
         run: npm run typecheck
 
-      - name: Test
+      - name: Unit tests
         run: npm run test
 
+      - name: Build workspace
+        run: npm run build
+
+  mcp-bridge:
+    name: MCP Bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mcp-bridge/pnpm-lock.yaml
+
+      - name: Install root test runner
+        run: pnpm install --frozen-lockfile
+
+      # The bridge has its own lockfile outside the packages/* workspace.
+      - name: Install MCP bridge dependencies
+        run: pnpm install --ignore-workspace --frozen-lockfile
+        working-directory: mcp-bridge
+
       - name: Type check MCP bridge
-        run: pnpm exec tsc --noEmit
+        run: ./node_modules/.bin/tsc --noEmit
         working-directory: mcp-bridge
 
       - name: Test MCP bridge
@@ -70,3 +122,52 @@ jobs:
       - name: Build MCP bridge
         run: npm run build
         working-directory: mcp-bridge
+
+  browser:
+    name: Browser Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure Chrome for Puppeteer
+        shell: bash
+        run: |
+          CHROME_PATH=""
+          for candidate in google-chrome google-chrome-stable chromium chromium-browser; do
+            if resolved="$(command -v "$candidate" 2>/dev/null)" && "$resolved" --version >/dev/null 2>&1; then
+              CHROME_PATH="$resolved"
+              break
+            fi
+          done
+          if [[ -n "$CHROME_PATH" ]]; then
+            echo "Using preinstalled browser: $CHROME_PATH"
+            "$CHROME_PATH" --version
+            echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          else
+            echo "No working preinstalled Chrome found; downloading Chrome into a clean temporary cache."
+            CACHE_DIR="${RUNNER_TEMP:-/tmp}/puppeteer-cache"
+            rm -rf "$CACHE_DIR"
+            mkdir -p "$CACHE_DIR"
+            PUPPETEER_CACHE_DIR="$CACHE_DIR" \
+              PUPPETEER_SKIP_DOWNLOAD=false \
+              PUPPETEER_CHROME_HEADLESS_SHELL_SKIP_DOWNLOAD=true \
+              node packages/browser-runtime/node_modules/puppeteer/install.mjs
+            echo "PUPPETEER_CACHE_DIR=$CACHE_DIR" >> "$GITHUB_ENV"
+          fi
+
+      - name: Browser integration tests
+        run: pnpm --filter @aipexstudio/browser-runtime test:puppeteer
