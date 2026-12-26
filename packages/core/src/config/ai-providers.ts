@@ -83,6 +83,20 @@ export const AI_PROVIDERS = {
     docs: "https://app.requesty.ai/api-keys",
     providerType: "openai",
   },
+  martllm: {
+    name: "MartLLM",
+    icon: "🔀",
+    host: "https://api.martllm.com/v1",
+    models: [
+      "deepseek/deepseek-v4.1-flash",
+      "openai/gpt-6.1-sol",
+      "google/gemini-3.1-pro-preview",
+      "moonshotai/kimi-k3",
+    ] as const,
+    tokenPlaceholder: "ull_...",
+    docs: "https://martllm.com/dashboard/keys",
+    providerType: "openai",
+  },
   deepseek: {
     name: "DeepSeek",
     icon: "🔍",
@@ -195,6 +209,7 @@ export function detectProviderFromHost(host: string): AIProviderKey {
   if (host.includes("generativelanguage.googleapis.com")) return "google";
   if (host.includes("openrouter.ai")) return "openrouter";
   if (host.includes("requesty.ai")) return "requesty";
+  if (host.includes("api.martllm.com")) return "martllm";
   if (host.includes("deepseek.com")) return "deepseek";
   if (host.includes("groq.com")) return "groq";
   if (host.includes("together.xyz")) return "together";
