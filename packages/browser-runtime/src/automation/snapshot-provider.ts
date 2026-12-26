@@ -329,6 +329,7 @@ function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
     "combobox",
     "checkbox",
     "radio",
+    "switch",
     "menuitem",
     "tab",
     "slider",
@@ -410,16 +411,11 @@ function getNodeAttributes(node: TextSnapshotNode): string[] {
     }
   }
 
-  // Add mixed properties
+  // Add mixed properties (pressed, checked) - output as property="value"
   for (const property of ["pressed", "checked"]) {
     const value = (node as any)[property];
     if (value !== undefined) {
-      attributes.push(property);
-      if (value && value !== true) {
-        attributes.push(`${property}="${value}"`);
-      } else if (value === true) {
-        attributes.push(property);
-      }
+      attributes.push(`${property}="${value}"`);
     }
   }
 

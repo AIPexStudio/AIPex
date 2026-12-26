@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import "./commands/tab.js";
 import "./commands/page.js";
 import "./commands/interact.js";
@@ -86,6 +90,86 @@ function printTopLevelHelp(): void {
   );
 
   printHelp(lines.join("\n"));
+}
+
+function buildDefaultDownloadPath(
+  dataObj: Record<string, unknown> | null,
+  isMarkdown: boolean,
+): string {
+  let rawBase = "page-snapshot";
+  if (dataObj && typeof dataObj.markdown === "string") {
+    const h1 = dataObj.markdown.match(/^#\s+(.+)$/m)?.[1]?.trim();
+    if (h1) rawBase = h1;
+  } else if (
+    dataObj &&
+    typeof dataObj.title === "string" &&
+    dataObj.title.trim()
+  ) {
+    rawBase = dataObj.title.trim();
+  }
+  const sanitized =
+    rawBase
+      .replace(/[\\/:*?"<>|\r\n]+/g, "_")
+      .trim()
+      .replace(/\.+$/, "")
+      .slice(0, 80) || "page-snapshot";
+  const d = new Date();
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const ts = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  const ext = isMarkdown ? ".md" : ".json";
+  return path.join(os.homedir(), "Downloads", `${sanitized}_${ts}${ext}`);
+}
+
+function saveSnapshot(
+  outFlag: string,
+  data: Record<string, unknown>,
+  content: string,
+): string {
+  const outPath = outFlag
+    ? path.resolve(outFlag)
+    : buildDefaultDownloadPath(data, data.format === "markdown");
+  const directory = path.dirname(outPath);
+  fs.mkdirSync(directory, { recursive: true });
+  if (!outFlag) {
+    const { name, ext } = path.parse(outPath);
+    for (let i = 0; ; i++) {
+      const candidate =
+        i === 0 ? outPath : path.join(directory, `${name}_${i}${ext}`);
+      try {
+        fs.writeFileSync(candidate, content, {
+          encoding: "utf8",
+          flag: "wx",
+          mode: 0o600,
+        });
+        return candidate;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
+  }
+  const temp = path.join(directory, `.aipex-${randomUUID()}.tmp`);
+  try {
+    fs.writeFileSync(temp, content, {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    });
+    try {
+      fs.renameSync(temp, outPath);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "EPERM" || code === "EBUSY") {
+        throw new Error(
+          `Cannot replace "${outPath}" (${code}). The file may be open or locked. Close it or choose another --out path. The existing file was left unchanged.`,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+  return outPath;
 }
 
 // ── Main ────────────────────────────────────────────────────────────────────
@@ -207,9 +291,38 @@ async function main() {
   const elapsed = Date.now() - startMs;
 
   if (result.ok) {
-    printResult(
-      success(result.data, { tool: command.toolName, elapsed_ms: elapsed }),
-    );
+    const outFlag = typeof options.out === "string" ? options.out.trim() : "";
+    const shouldSave =
+      command.toolName === "extract_page_data" &&
+      (Boolean(outFlag) || options.save === true);
+    if (shouldSave) {
+      const dataObj = result.data as Record<string, unknown>;
+      const content =
+        dataObj.format === "markdown"
+          ? (dataObj.markdown as string)
+          : JSON.stringify(dataObj, null, 2);
+      const outPath = saveSnapshot(outFlag, dataObj, content);
+      printResult(
+        success(
+          {
+            savedTo: outPath,
+            bytes: Buffer.byteLength(content, "utf8"),
+            format: dataObj.format,
+            mode: dataObj.mode,
+            tabId: dataObj.tabId,
+            title: dataObj.title,
+            tabsCount: Array.isArray(dataObj.tabs)
+              ? dataObj.tabs.length
+              : undefined,
+          },
+          { tool: command.toolName, elapsed_ms: elapsed },
+        ),
+      );
+    } else {
+      printResult(
+        success(result.data, { tool: command.toolName, elapsed_ms: elapsed }),
+      );
+    }
   } else {
     printResult(error(result.error!, result.hint));
   }

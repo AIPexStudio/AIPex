@@ -30,6 +30,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { WebSocket } from "ws";
+import { toolFailure, toolTimeoutMs } from "./lib/tool-result.js";
 
 import { toolSchemas } from "./tool-schemas.js";
 
@@ -73,7 +74,6 @@ const HOST = getArg("--host", "127.0.0.1");
 const DAEMON_URL = `ws://${HOST}:${PORT}/bridge`;
 const MAX_CONNECT_ATTEMPTS = 10;
 const INITIAL_BACKOFF_MS = 300;
-const TOOL_CALL_TIMEOUT_MS = 60_000;
 
 // ── Logging (stderr only — stdout reserved for MCP) ─────────────────────────
 
@@ -128,11 +128,11 @@ function sendToolCallToDaemon(
         pendingCalls.delete(id);
         reject(
           new Error(
-            `Tool '${toolName}' timed out after ${TOOL_CALL_TIMEOUT_MS}ms`,
+            `Tool '${toolName}' timed out after ${toolTimeoutMs(toolName)}ms`,
           ),
         );
       }
-    }, TOOL_CALL_TIMEOUT_MS);
+    }, toolTimeoutMs(toolName));
     pendingCalls.set(id, { resolve, reject, timer });
   });
 }
@@ -300,6 +300,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       (args ?? {}) as Record<string, unknown>,
     )) as Record<string, unknown> | undefined;
 
+    const failure = toolFailure(name, result, args ?? {});
+    if (failure && !result?.isError) {
+      return {
+        content: result?.content ?? [{ type: "text", text: failure }],
+        isError: true,
+      };
+    }
     if (result?.content) {
       return result as {
         content: Array<{

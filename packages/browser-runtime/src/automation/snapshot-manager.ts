@@ -55,6 +55,15 @@ type SearchAndFormatOptions = Partial<SearchOptions> & {
   snapshotStrategy?: SnapshotStrategy;
 };
 
+type ExistingNodeInfo = {
+  existingId: string | null;
+  customName?: string;
+  nestedControl?: boolean;
+  tagName: string;
+  customRole?: "checkbox" | "radio" | "switch";
+  customChecked?: boolean | "mixed";
+};
+
 /**
  * 快照管理器
  *
@@ -70,14 +79,11 @@ export class SnapshotManager {
   private async fetchExistingNodeIds(
     tabId: number,
     nodeMap: Map<string, AXNode>,
-  ): Promise<Map<number, { existingId: string; tagName: string }>> {
+  ): Promise<Map<number, ExistingNodeInfo>> {
     console.log(
       "🔍 [DEBUG] Fetching existing aipex-nodeids and tagNames from page",
     );
-    const existingData = new Map<
-      number,
-      { existingId: string; tagName: string }
-    >();
+    const existingData = new Map<number, ExistingNodeInfo>();
     const cdpCommander = new CdpCommander(tabId);
 
     try {
@@ -116,32 +122,84 @@ export class SnapshotManager {
                 return;
               }
 
-              // Read the data-aipex-nodeid attribute and tagName
+              // Read the data-aipex-nodeid attribute, tagName, and custom control state
               const result = await cdpCommander.sendCommand<{
-                result?: { value?: { existingId: string; tagName: string } };
+                result?: { value?: ExistingNodeInfo };
               }>("Runtime.callFunctionOn", {
                 objectId: resolved.object.objectId,
                 functionDeclaration: `
                   function() {
-                    if (this && this.getAttribute && this.tagName) {
-                      return {
-                        existingId: this.getAttribute('data-aipex-nodeid'),
-                        tagName: this.tagName.toLowerCase()
-                      };
+                    if (!this || this.nodeType !== 1) return null;
+                    var info = {
+                      existingId: this.getAttribute('data-aipex-nodeid'),
+                      tagName: this.tagName.toLowerCase()
+                    };
+                    var host = this.closest('.layui-form-checkbox, .layui-form-radio, .layui-form-switch, .el-checkbox, .el-radio, .el-switch, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-switch, .ivu-checkbox-wrapper, .ivu-radio-wrapper, .ivu-switch');
+                    if (host && host !== this && this.matches('input[type=checkbox], input[type=radio]')) {
+                      info.nestedControl = true;
                     }
-                    return null;
+                    if (host === this) {
+                      var role = null;
+                      if (host.classList.contains('el-checkbox') || host.classList.contains('layui-form-checkbox') || host.classList.contains('ant-checkbox-wrapper') || host.classList.contains('ivu-checkbox-wrapper')) {
+                        role = 'checkbox';
+                      } else if (host.classList.contains('el-radio') || host.classList.contains('layui-form-radio') || host.classList.contains('ant-radio-wrapper') || host.classList.contains('ivu-radio-wrapper')) {
+                        role = 'radio';
+                      } else if (host.classList.contains('el-switch') || host.classList.contains('layui-form-switch') || host.classList.contains('ant-switch') || host.classList.contains('ivu-switch')) {
+                        role = 'switch';
+                      }
+                      if (role) {
+                        var aria = host.getAttribute('aria-checked');
+                        var checked = false;
+                        if (aria === 'mixed') {
+                          checked = 'mixed';
+                        } else if (aria === 'true') {
+                          checked = true;
+                        } else if (aria === 'false') {
+                          checked = false;
+                        } else {
+                          var inner = host.querySelector('.el-checkbox__input, .el-radio__input, .ant-checkbox, .ant-radio, .ivu-checkbox, .ivu-radio');
+                          var cls = [host.classList].concat(inner ? [inner.classList] : []);
+                          if (cls.some(function(c) { return c.contains('is-indeterminate'); })) {
+                            checked = 'mixed';
+                          } else if (cls.some(function(c) {
+                            return c.contains('is-checked') ||
+                              c.contains('layui-form-checked') ||
+                              c.contains('layui-form-radioed') ||
+                              c.contains('layui-form-onswitch') ||
+                              c.contains('ant-checkbox-wrapper-checked') ||
+                              c.contains('ant-checkbox-checked') ||
+                              c.contains('ant-radio-wrapper-checked') ||
+                              c.contains('ant-radio-checked') ||
+                              c.contains('ant-switch-checked') ||
+                              c.contains('ivu-checkbox-wrapper-checked') ||
+                              c.contains('ivu-checkbox-checked') ||
+                              c.contains('ivu-radio-wrapper-checked') ||
+                              c.contains('ivu-radio-checked') ||
+                              c.contains('ivu-switch-checked');
+                          })) {
+                            checked = true;
+                          } else {
+                            var inp = host.querySelector('input[type="checkbox"], input[type="radio"]');
+                            if (!inp && host.matches('.layui-form-checkbox, .layui-form-radio, .layui-form-switch') && host.previousElementSibling?.matches('input[type=radio],input[type=checkbox]')) {
+                              inp = host.previousElementSibling;
+                            }
+                            if (inp) checked = inp.indeterminate ? 'mixed' : !!inp.checked;
+                          }
+                        }
+                        info.customName = (host.getAttribute('aria-label') || host.innerText || '').replace(/[\\uE000-\\uF8FF]/g, '').trim();
+                        info.customRole = role;
+                        info.customChecked = checked;
+                      }
+                    }
+                    return info;
                   }
                 `,
                 returnByValue: true,
               });
 
-              // Store the existing ID and tagName if found
+              // Store the existing ID, tagName, and custom control state if found
               if (result?.result?.value && axNode.backendDOMNodeId) {
-                const { existingId, tagName } = result.result.value;
-                existingData.set(axNode.backendDOMNodeId, {
-                  existingId,
-                  tagName: tagName || "",
-                });
+                existingData.set(axNode.backendDOMNodeId, result.result.value);
               }
 
               // Release remote object
@@ -625,6 +683,7 @@ export class SnapshotManager {
       "combobox",
       "checkbox",
       "radio",
+      "switch",
       "menuitem",
       "tab",
       "slider",
@@ -718,7 +777,7 @@ export class SnapshotManager {
     interestingNodes: Set<string>;
     nodeMap: Map<string, AXNode>;
     idToNode: Map<string, TextSnapshotNode>;
-    existingNodeData: Map<number, { existingId: string; tagName: string }>;
+    existingNodeData: Map<number, ExistingNodeInfo>;
   }): TextSnapshotNode | null {
     const { axNode, interestingNodes, nodeMap, idToNode, existingNodeData } =
       params;
@@ -765,7 +824,10 @@ export class SnapshotManager {
       const existingData = axNode.backendDOMNodeId
         ? existingNodeData.get(axNode.backendDOMNodeId)
         : undefined;
-      const nodeId = existingData?.existingId || nanoid(8);
+      const nodeId =
+        existingData?.existingId && !idToNode.has(existingData.existingId)
+          ? existingData.existingId
+          : nanoid(8);
       const tagName = existingData?.tagName || "";
 
       const containerNode: TextSnapshotNode = {
@@ -823,7 +885,10 @@ export class SnapshotManager {
     const existingData = axNode.backendDOMNodeId
       ? existingNodeData.get(axNode.backendDOMNodeId)
       : undefined;
-    const nodeId = existingData?.existingId || nanoid(8);
+    const nodeId =
+      existingData?.existingId && !idToNode.has(existingData.existingId)
+        ? existingData.existingId
+        : nanoid(8);
     const tagName = existingData?.tagName || "";
 
     const node: TextSnapshotNode = {
@@ -893,7 +958,12 @@ export class SnapshotManager {
       }
     }
 
-    // Store in ID map
+    if (existingData?.customRole && node.role !== "link") {
+      node.role = existingData.customRole;
+      node.name ||= existingData.customName || "";
+      node.checked = existingData.customChecked ?? node.checked;
+    }
+
     idToNode.set(node.id, node);
 
     return node;
@@ -905,7 +975,7 @@ export class SnapshotManager {
    */
   private convertAccessibilityTreeToSnapshot(
     snapshotResult: AccessibilityTree,
-    existingNodeData: Map<number, { existingId: string; tagName: string }>,
+    existingNodeData: Map<number, ExistingNodeInfo>,
   ): Omit<TextSnapshot, "tabId"> | null {
     const nodes = snapshotResult.nodes;
     if (!nodes || nodes.length === 0) {
@@ -958,6 +1028,33 @@ export class SnapshotManager {
       return null;
     }
 
+    // Preserve the control's own backend ID, even when its AX role is generic.
+    // A nested link or text node must never borrow the control's UID.
+    const hosts = new Set<number>();
+    for (const node of nodes) {
+      if (
+        node.backendDOMNodeId &&
+        existingNodeData.get(node.backendDOMNodeId)?.customRole
+      ) {
+        interestingNodes.add(node.nodeId);
+        hosts.add(node.backendDOMNodeId);
+      }
+    }
+    for (const node of nodes) {
+      if (
+        !node.backendDOMNodeId ||
+        !existingNodeData.get(node.backendDOMNodeId)?.nestedControl
+      )
+        continue;
+      let parent = node.parentId ? nodeMap.get(node.parentId) : undefined;
+      while (parent) {
+        if (parent.backendDOMNodeId && hosts.has(parent.backendDOMNodeId)) {
+          interestingNodes.delete(node.nodeId);
+          break;
+        }
+        parent = parent.parentId ? nodeMap.get(parent.parentId) : undefined;
+      }
+    }
     // Additional filtering: Remove nodes that are just layout containers
     // This is a post-processing step to further reduce noise
     const finalInterestingNodes = new Set<string>();
@@ -969,6 +1066,10 @@ export class SnapshotManager {
         const value = node.value?.value || "";
         const description = node.description?.value || "";
 
+        if (node.backendDOMNodeId && hosts.has(node.backendDOMNodeId)) {
+          finalInterestingNodes.add(nodeId);
+          continue;
+        }
         // Skip pure layout containers with no meaningful content
         if (role === "generic" && !name && !value && !description) {
           // Check if this node has any interesting descendants
@@ -1197,7 +1298,7 @@ export class SnapshotManager {
   private async injectNodeIdsToPage(
     tabId: number,
     idToNode: Map<string, TextSnapshotNode>,
-    existingNodeData: Map<number, { existingId: string; tagName: string }>,
+    existingNodeData: Map<number, ExistingNodeInfo>,
   ): Promise<void> {
     console.log("🔍 [DEBUG] Injecting aipex-nodeId to page elements using CDP");
     const cdpCommander = new CdpCommander(tabId);
@@ -1260,8 +1361,7 @@ export class SnapshotManager {
               objectId: resolved.object.objectId,
               functionDeclaration: `
                   function(nodeId) {
-                    // this is the corresponding DOM element
-                    if (this && this.setAttribute) {
+                    if (this && this.nodeType === 1) {
                       this.setAttribute('data-aipex-nodeid', nodeId);
                       return true;
                     }
@@ -1542,6 +1642,7 @@ export class SnapshotManager {
       "combobox",
       "checkbox",
       "radio",
+      "switch",
       "menuitem",
       "tab",
       "slider",
@@ -1655,16 +1756,11 @@ export class SnapshotManager {
       }
     }
 
-    // 添加混合属性
+    // 添加混合属性 (pressed, checked) - output as property="value"
     for (const property of ["pressed", "checked"]) {
       const value = (node as any)[property];
       if (value !== undefined) {
-        attributes.push(property);
-        if (value && value !== true) {
-          attributes.push(`${property}="${value}"`);
-        } else if (value === true) {
-          attributes.push(property);
-        }
+        attributes.push(`${property}="${value}"`);
       }
     }
 

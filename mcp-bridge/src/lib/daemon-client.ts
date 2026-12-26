@@ -3,9 +3,9 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
+import { toolFailure, toolTimeoutMs } from "./tool-result.js";
 
 const ENTRYPOINT_PATH = "/entrypoint.sh";
-const CALL_TIMEOUT_MS = 60_000;
 const MAX_RETRY_TIMEOUT_MS = parseInt(
   process.env.BROWSER_CLI_CONNECT_TIMEOUT ?? "60000",
   10,
@@ -100,6 +100,7 @@ function attemptWsToolCall(
       };
       ws.send(JSON.stringify(msg));
 
+      const callTimeoutMs = toolTimeoutMs(name);
       const callTimer = setTimeout(() => {
         if (!settled) {
           settled = true;
@@ -108,11 +109,11 @@ function attemptWsToolCall(
             retry: false,
             result: {
               ok: false,
-              error: `Tool '${name}' timed out after ${CALL_TIMEOUT_MS}ms`,
+              error: `Tool '${name}' timed out after ${callTimeoutMs}ms`,
             },
           });
         }
-      }, CALL_TIMEOUT_MS);
+      }, callTimeoutMs);
 
       ws.on("message", (data) => {
         if (settled) return;
@@ -139,6 +140,12 @@ function attemptWsToolCall(
           }
 
           const result = response.result;
+          const failure = toolFailure(name, result, args);
+          if (failure) {
+            ws.close();
+            resolve({ retry: false, result: { ok: false, error: failure } });
+            return;
+          }
           let parsed: unknown = result;
 
           if (result?.content && Array.isArray(result.content)) {

@@ -81,7 +81,6 @@
     "debugger",
     "cookies",
     "webNavigation",
-    "audioCapture",
     "alarms"
   ]
 }

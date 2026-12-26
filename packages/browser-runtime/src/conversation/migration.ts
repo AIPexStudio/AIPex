@@ -3,12 +3,24 @@ import type { ConversationData } from "./types";
 const OLD_STORAGE_KEY = "aipex-conversations";
 const MIGRATION_FLAG_KEY = "aipex-conversations-migrated";
 
+function getLocalStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Check if migration has already been completed
  */
 export async function checkMigrationStatus(): Promise<boolean> {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return false;
+  }
   try {
-    const flag = localStorage.getItem(MIGRATION_FLAG_KEY);
+    const flag = storage.getItem(MIGRATION_FLAG_KEY);
     return flag === "true";
   } catch {
     return false;
@@ -19,8 +31,12 @@ export async function checkMigrationStatus(): Promise<boolean> {
  * Mark migration as complete
  */
 export async function markMigrationComplete(): Promise<void> {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return;
+  }
   try {
-    localStorage.setItem(MIGRATION_FLAG_KEY, "true");
+    storage.setItem(MIGRATION_FLAG_KEY, "true");
     console.log("✅ [Migration] Migration marked as complete");
   } catch (error) {
     console.error("❌ [Migration] Failed to mark migration complete:", error);
@@ -31,8 +47,12 @@ export async function markMigrationComplete(): Promise<void> {
  * Get old conversations from localStorage
  */
 export async function getOldConversations(): Promise<ConversationData[]> {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return [];
+  }
   try {
-    const oldData = localStorage.getItem(OLD_STORAGE_KEY);
+    const oldData = storage.getItem(OLD_STORAGE_KEY);
     if (!oldData) {
       return [];
     }
@@ -54,8 +74,12 @@ export async function getOldConversations(): Promise<ConversationData[]> {
  * Remove old localStorage data
  */
 export async function cleanupOldStorage(): Promise<void> {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return;
+  }
   try {
-    localStorage.removeItem(OLD_STORAGE_KEY);
+    storage.removeItem(OLD_STORAGE_KEY);
     console.log("🧹 [Migration] Old localStorage data removed");
   } catch (error) {
     console.error("❌ [Migration] Failed to cleanup old storage:", error);
@@ -68,6 +92,10 @@ export async function cleanupOldStorage(): Promise<void> {
 export async function migrate(
   saveCallback: (conversation: ConversationData) => Promise<void>,
 ): Promise<{ success: boolean; migratedCount: number }> {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return { success: true, migratedCount: 0 };
+  }
   try {
     const alreadyMigrated = await checkMigrationStatus();
     if (alreadyMigrated) {

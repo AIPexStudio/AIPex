@@ -8,6 +8,7 @@ import {
   getEditorValueTool,
   hoverElementByUidTool,
 } from "./element";
+import { extractPageDataTool } from "./extract-page-data";
 import { interventionTools } from "./interventions/index.js";
 import {
   getPageMetadataTool,
@@ -43,7 +44,7 @@ import { uploadFileToInputTool } from "./tools/upload-file";
 
 /**
  * All browser tools registered for AI use
- * Total: 34 tools (30 core + 4 intervention tools)
+ * Total: 35 tools (31 core + 4 intervention tools)
  *
  * Disabled tools (per aipex):
  * - duplicate_tab (not in aipex)
@@ -82,7 +83,8 @@ const browserFunctionTools: BrowserFunctionTool[] = [
   uploadFileToInputTool,
   computerTool,
 
-  // Page Content (4 tools)
+  // Page Content (5 tools)
+  extractPageDataTool,
   getPageMetadataTool,
   scrollToElementTool,
   highlightElementTool,

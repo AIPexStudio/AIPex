@@ -2498,4 +2498,137 @@ describe("cursor: pointer detection", () => {
       expect(allText).not.toContain("Hidden content");
     });
   });
+
+  describe("custom UI library checked state recognition", () => {
+    it("captures Element-UI checkbox, radio, and switch checked states", () => {
+      setHtml(`
+        <div>
+          <label class="el-checkbox is-checked">
+            <span class="el-checkbox__input is-checked">
+              <input type="checkbox" class="el-checkbox__original" aria-hidden="true" />
+            </span>
+            <span class="el-checkbox__label">Feature Alpha</span>
+          </label>
+          <label class="el-checkbox">
+            <span class="el-checkbox__input">
+              <input type="checkbox" class="el-checkbox__original" aria-hidden="true" />
+            </span>
+            <span class="el-checkbox__label">Feature Beta</span>
+          </label>
+          <label class="el-radio is-checked">
+            <span class="el-radio__input is-checked">
+              <input type="radio" class="el-radio__original" aria-hidden="true" />
+            </span>
+            <span class="el-radio__label">Tier Gold</span>
+          </label>
+          <div class="el-switch is-checked" aria-checked="true">
+            <span class="el-switch__label">Active</span>
+          </div>
+        </div>
+      `);
+
+      const snapshot = collectDomSnapshot(document);
+      const nodes = Object.values(snapshot.idToNode);
+      const featAlpha = nodes.find(
+        (n) => n.role === "checkbox" && n.name?.includes("Feature Alpha"),
+      );
+      const featBeta = nodes.find(
+        (n) => n.role === "checkbox" && n.name?.includes("Feature Beta"),
+      );
+      const tierGold = nodes.find(
+        (n) => n.role === "radio" && n.name?.includes("Tier Gold"),
+      );
+      const elSwitch = nodes.find((n) => n.role === "switch");
+
+      expect(featAlpha?.checked).toBe(true);
+      expect(featBeta?.checked).toBe(false);
+      expect(tierGold?.checked).toBe(true);
+      expect(elSwitch?.checked).toBe(true);
+
+      const formatted = formatSnapshot(buildTextSnapshot(snapshot));
+      expect(formatted).toContain('checked="true"');
+      expect(formatted).toContain('checked="false"');
+    });
+
+    it("captures Ant Design checkbox and radio checked states", () => {
+      setHtml(`
+        <div>
+          <label class="ant-checkbox-wrapper ant-checkbox-wrapper-checked">
+            <span class="ant-checkbox ant-checkbox-checked">
+              <input type="checkbox" class="ant-checkbox-input" />
+            </span>
+            <span>Storage</span>
+          </label>
+          <label class="ant-radio-wrapper ant-radio-wrapper-checked">
+            <span class="ant-radio ant-radio-checked">
+              <input type="radio" class="ant-radio-input" />
+            </span>
+            <span>No</span>
+          </label>
+        </div>
+      `);
+
+      const snapshot = collectDomSnapshot(document);
+      const nodes = Object.values(snapshot.idToNode);
+      const storageBox = nodes.find(
+        (n) => n.role === "checkbox" && n.name?.includes("Storage"),
+      );
+      const noRadio = nodes.find(
+        (n) => n.role === "radio" && n.name?.includes("No"),
+      );
+
+      expect(nodes.filter((n) => n.role === "checkbox")).toHaveLength(1);
+      expect(nodes.filter((n) => n.role === "radio")).toHaveLength(1);
+      expect(storageBox?.checked).toBe(true);
+      expect(noRadio?.checked).toBe(true);
+    });
+
+    it("captures Layui checkbox, radio (stripping icon glyphs), and switch checked states", () => {
+      setHtml(`
+        <div>
+          <input type="checkbox" title="Feature Alpha" checked style="display:none" />
+          <div class="layui-unselect layui-form-checkbox layui-form-checked">
+            <span>Feature Alpha</span><i class="layui-icon"></i>
+          </div>
+          <input type="checkbox" title="Feature Beta" style="display:none" />
+          <div class="layui-unselect layui-form-checkbox">
+            <span>Feature Beta</span><i class="layui-icon"></i>
+          </div>
+          <input type="radio" name="level" title="Tier Gold" checked style="display:none" />
+          <div class="layui-unselect layui-form-radio layui-form-radioed">
+            <i class="layui-anim layui-icon">\uE643</i><div>Tier Gold</div>
+          </div>
+          <input type="radio" name="level" title="Tier Silver" style="display:none" />
+          <div class="layui-unselect layui-form-radio">
+            <i class="layui-anim layui-icon">\uE63F</i><div>Tier Silver</div>
+          </div>
+          <div class="layui-unselect layui-form-switch layui-form-onswitch">
+            <em>ON</em><i></i>
+          </div>
+        </div>
+      `);
+
+      const snapshot = collectDomSnapshot(document);
+      const nodes = Object.values(snapshot.idToNode);
+      const featAlpha = nodes.find(
+        (n) => n.role === "checkbox" && n.name === "Feature Alpha",
+      );
+      const featBeta = nodes.find(
+        (n) => n.role === "checkbox" && n.name === "Feature Beta",
+      );
+      const tierGold = nodes.find(
+        (n) => n.role === "radio" && n.name === "Tier Gold",
+      );
+      const tierSilver = nodes.find(
+        (n) => n.role === "radio" && n.name === "Tier Silver",
+      );
+      const sw = nodes.find((n) => n.role === "switch");
+
+      expect(featAlpha?.checked).toBe(true);
+      expect(featBeta?.checked).toBe(false);
+      expect(tierGold?.checked).toBe(true);
+      expect(tierSilver?.checked).toBe(false);
+      expect(sw?.checked).toBe(true);
+    });
+  });
 });

@@ -257,6 +257,23 @@ function traverseElement(
     return { nodes: [], hasVisibilityVisible: false };
   }
 
+  if (element.matches('input[type="checkbox"], input[type="radio"]')) {
+    for (
+      let parent = element.parentElement;
+      parent;
+      parent = parent.parentElement
+    ) {
+      if (
+        resolveCustomControlRole(parent) &&
+        isElementVisible(parent, rootDocument) &&
+        ["checkbox", "switch", "radio"].includes(resolveRole(parent))
+      ) {
+        // Keep the visible wrapper as the logical control, including its state.
+        return { nodes: [], hasVisibilityVisible: false };
+      }
+    }
+  }
+
   const childrenNodes: DomSnapshotNode[] = [];
   let hasVisibilityVisibleInChildren = false;
 
@@ -339,6 +356,114 @@ function traverseElement(
   return { nodes, hasVisibilityVisible };
 }
 
+function resolveCustomControlRole(element: Element): string | null {
+  if (
+    element.classList.contains("el-checkbox") ||
+    element.classList.contains("layui-form-checkbox") ||
+    element.classList.contains("ant-checkbox-wrapper") ||
+    element.classList.contains("ivu-checkbox-wrapper")
+  ) {
+    return "checkbox";
+  }
+  if (
+    element.classList.contains("el-radio") ||
+    element.classList.contains("layui-form-radio") ||
+    element.classList.contains("ant-radio-wrapper") ||
+    element.classList.contains("ivu-radio-wrapper")
+  ) {
+    return "radio";
+  }
+  if (
+    element.classList.contains("el-switch") ||
+    element.classList.contains("layui-form-switch") ||
+    element.classList.contains("ant-switch") ||
+    element.classList.contains("ivu-switch")
+  ) {
+    return "switch";
+  }
+  return null;
+}
+
+function resolveCheckedState(
+  element: Element,
+  role: string,
+): boolean | "mixed" | undefined {
+  if (role !== "checkbox" && role !== "radio" && role !== "switch") {
+    return undefined;
+  }
+
+  const ariaChecked = element.getAttribute("aria-checked");
+  if (ariaChecked === "mixed") {
+    return "mixed";
+  }
+  if (ariaChecked === "true") {
+    return true;
+  }
+  if (ariaChecked === "false") {
+    return false;
+  }
+
+  if (
+    element instanceof HTMLInputElement &&
+    (element.type === "checkbox" || element.type === "radio")
+  ) {
+    return element.indeterminate ? "mixed" : element.checked;
+  }
+
+  const innerInputWrap = element.querySelector(
+    ".el-checkbox__input, .el-radio__input, .ant-checkbox, .ant-radio, .ivu-checkbox, .ivu-radio",
+  );
+  const classLists = [
+    element.classList,
+    innerInputWrap ? innerInputWrap.classList : null,
+  ].filter(Boolean) as DOMTokenList[];
+
+  if (classLists.some((c) => c.contains("is-indeterminate"))) {
+    return "mixed";
+  }
+  if (
+    classLists.some(
+      (c) =>
+        c.contains("is-checked") ||
+        c.contains("layui-form-checked") ||
+        c.contains("layui-form-radioed") ||
+        c.contains("layui-form-onswitch") ||
+        c.contains("ant-checkbox-wrapper-checked") ||
+        c.contains("ant-checkbox-checked") ||
+        c.contains("ant-radio-wrapper-checked") ||
+        c.contains("ant-radio-checked") ||
+        c.contains("ant-switch-checked") ||
+        c.contains("ivu-checkbox-wrapper-checked") ||
+        c.contains("ivu-checkbox-checked") ||
+        c.contains("ivu-radio-wrapper-checked") ||
+        c.contains("ivu-radio-checked") ||
+        c.contains("ivu-switch-checked"),
+    )
+  ) {
+    return true;
+  }
+
+  const nestedInput = element.querySelector(
+    'input[type="checkbox"], input[type="radio"]',
+  ) as HTMLInputElement | null;
+  if (nestedInput) {
+    return nestedInput.indeterminate ? "mixed" : nestedInput.checked;
+  }
+
+  const prev = element.previousElementSibling;
+  if (
+    element.matches(
+      ".layui-form-checkbox, .layui-form-radio, .layui-form-switch",
+    ) &&
+    prev instanceof HTMLInputElement &&
+    (prev.type === "checkbox" || prev.type === "radio")
+  ) {
+    return prev.indeterminate ? "mixed" : prev.checked;
+  }
+
+  return false;
+}
+
 function createNodeFromElement(
   element: Element,
   options: CollectorOptions,
@@ -387,6 +512,23 @@ function createNodeFromElement(
     }
     if (element.type === "submit" && !node.name) {
       node.name = element.value || "Submit";
+    }
+  }
+
+  if (
+    node.checked === undefined &&
+    (role === "checkbox" || role === "radio" || role === "switch")
+  ) {
+    const customChecked = resolveCheckedState(element, role);
+    if (customChecked !== undefined) {
+      node.checked = customChecked;
+      if (
+        element.querySelector("input:disabled") ||
+        element.matches(
+          ".is-disabled,.layui-disabled,.ant-checkbox-wrapper-disabled,.ant-radio-wrapper-disabled",
+        )
+      )
+        node.disabled = true;
     }
   }
 
@@ -563,6 +705,11 @@ function resolveRole(element: Element): string {
     return explicitRole;
   }
 
+  const customControlRole = resolveCustomControlRole(element);
+  if (customControlRole) {
+    return customControlRole;
+  }
+
   const tag = element.tagName.toLowerCase();
 
   if (tag === "a") {
@@ -662,7 +809,7 @@ function resolveAccessibleName(
   // For other elements, only use textContent as name if the element is interactive
   // Non-interactive containers should not derive name from their descendant text
   const tagName = element.tagName.toLowerCase();
-  const role = element.getAttribute("role") || "";
+  const role = resolveRole(element);
   const isInteractive =
     INTERACTIVE_ROLES.has(role) || INTERACTIVE_TAGS.has(tagName);
 
@@ -750,7 +897,10 @@ function generateShortId(): string {
 }
 
 function normalizeTextContent(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
+  return text
+    .replace(/[\uE000-\uF8FF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -786,7 +936,11 @@ function extractVisibleTextContent(element: Element): string {
   }
 
   traverse(element);
-  return texts.join(" ").replace(/\s+/g, " ").trim();
+  return texts
+    .join(" ")
+    .replace(/[\uE000-\uF8FF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**

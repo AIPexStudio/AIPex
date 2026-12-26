@@ -355,6 +355,64 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call capture_scre
 
   // ===== Page Tools =====
   {
+    name: "extract_page_data",
+    description:
+      'Extract visible text in DOM order, fields, tables and visible same-origin frames in the background. Defaults to Markdown and traversal of verified in-page tabs and child tabs with restoration. Use includeTabs=false for a read without navigation or format="json" for structured data. targetTab selects one in-page tab and leaves it selected. Never activates the browser tab, attaches a debugger or moves the pointer. Starting-page edits are protected. Set dismissUnsavedPrompt=false to stop at every prompt.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: {
+          type: "number",
+          description:
+            "Target tab ID to extract from. Omit to use the currently active tab.",
+        },
+        includeTabs: {
+          type: "boolean",
+          description:
+            "Traverse verified tabs and nested subSections, then restore the starting selection. Defaults to true unless targetTab is set. Use false to read only the current view.",
+        },
+        targetTab: {
+          type: "string",
+          description:
+            "Read a single in-page tab by name and leave it selected. Conflicts only with explicit includeTabs=true.",
+        },
+        tabSelector: {
+          type: "string",
+          description:
+            "Optional CSS selector for in-page tabs. Check the names before navigating.",
+        },
+        rootSelector: {
+          type: "string",
+          description:
+            "Optional CSS selector restricting extraction scope (default: document.body).",
+        },
+        waitMs: {
+          type: "number",
+          description:
+            "Delay in ms after switching each tab (after loading masks disappear). Default: 400 (range 100-3000).",
+        },
+        includeRawText: {
+          type: "boolean",
+          description:
+            "Attach up to 8000 characters of cleaned visible text per view. Default false.",
+        },
+        format: {
+          type: "string",
+          enum: ["json", "markdown"],
+          default: "markdown",
+          description:
+            'Defaults to "markdown". Use "json" for structured output.',
+        },
+        dismissUnsavedPrompt: {
+          type: "boolean",
+          description:
+            "Set false to stop on every prompt. Omitted during traversal, only fresh documents without observed edits qualify. True permits a user-approved targetTab retry of the same blocked prompt.",
+        },
+      },
+      required: [],
+    },
+  },
+  {
     name: "get_page_metadata",
     description:
       "Get page metadata including title, description, keywords, etc.",
