@@ -3,6 +3,120 @@ import { addCommand, defineGroup } from "../lib/command-registry.js";
 defineGroup("page", "Inspect and interact with page content");
 
 addCommand("page", {
+  name: "extract",
+  description:
+    "Export Markdown from verified page tabs by default, without activating the tab",
+  toolName: "extract_page_data",
+  options: [
+    {
+      flag: "tab",
+      type: "number",
+      description: "Target tab ID (defaults to active tab)",
+    },
+    {
+      flag: "include-tabs",
+      type: "boolean",
+      description:
+        "Traverse and restore verified tabs and child tabs (default true unless --target-tab is set)",
+    },
+    {
+      flag: "target-tab",
+      type: "string",
+      description:
+        "Read and leave one in-page tab selected (incompatible with --include-tabs true)",
+    },
+    {
+      flag: "tab-selector",
+      type: "string",
+      description: "Optional custom CSS selector for tab elements",
+    },
+    {
+      flag: "root-selector",
+      type: "string",
+      description: "Optional CSS selector restricting extraction scope",
+    },
+    {
+      flag: "wait-ms",
+      type: "number",
+      description: "Delay in ms after switching each tab (default: 400)",
+    },
+    {
+      flag: "include-raw-text",
+      type: "boolean",
+      description: "Include at most 8000 characters of visible text per view",
+    },
+    {
+      flag: "format",
+      type: "string",
+      description: 'Output format: "markdown" (default, alias "md") or "json"',
+    },
+    {
+      flag: "dismiss-unsaved",
+      type: "boolean",
+      description:
+        "False stops on every prompt. During traversal only fresh, untouched documents may continue. True permits resuming an explicitly approved target-tab prompt.",
+    },
+    {
+      flag: "save",
+      type: "boolean",
+      description:
+        "Save extracted output to the user's Downloads folder with an auto-generated filename (ignored if --out is provided)",
+    },
+    {
+      flag: "out",
+      type: "string",
+      description:
+        "Save extracted output directly to a file path (raw Markdown by default, pretty JSON with --format json)",
+    },
+  ],
+  examples: [
+    "browser-cli page extract",
+    "browser-cli page extract --tab 123 --include-tabs false --format json",
+    "browser-cli page extract --tab 123 --include-tabs true --format md --save true",
+    "browser-cli page extract --tab 123 --include-tabs true --format md --out snapshot.md",
+  ],
+  mapArgs: (_positional, options) => {
+    const rawFormat =
+      typeof options.format === "string"
+        ? options.format.trim().toLowerCase()
+        : undefined;
+    const format =
+      rawFormat === "md" || rawFormat === "markdown"
+        ? "markdown"
+        : rawFormat === "json"
+          ? "json"
+          : undefined;
+    if (rawFormat !== undefined && !format)
+      throw new Error("Use --format json, md or markdown");
+    return {
+      ...(options.tab != null ? { tabId: options.tab as number } : {}),
+      ...(options["include-tabs"] != null
+        ? { includeTabs: options["include-tabs"] as boolean }
+        : {}),
+      ...(options["target-tab"] != null
+        ? { targetTab: options["target-tab"] as string }
+        : {}),
+      ...(options["tab-selector"] != null
+        ? { tabSelector: options["tab-selector"] as string }
+        : {}),
+      ...(options["root-selector"] != null
+        ? { rootSelector: options["root-selector"] as string }
+        : {}),
+      ...(options["wait-ms"] != null
+        ? { waitMs: options["wait-ms"] as number }
+        : {}),
+      ...(options["include-raw-text"] != null
+        ? { includeRawText: options["include-raw-text"] as boolean }
+        : {}),
+      ...(options["dismiss-unsaved"] != null
+        ? { dismissUnsavedPrompt: options["dismiss-unsaved"] as boolean }
+        : {}),
+      ...(format !== undefined ? { format } : {}),
+    };
+  },
+});
+
+addCommand("page", {
   name: "search",
   description:
     "Search for elements using glob/grep patterns against the DOM snapshot",

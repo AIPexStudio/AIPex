@@ -303,25 +303,31 @@ export class WsMcpServer {
       );
     }
 
+    const controller = new AbortController();
+    // Leave time for the extension to return an error before the bridge expires.
+    const timeoutMs =
+      name === "extract_page_data" ? 178_000 : TOOL_CALL_TIMEOUT_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const toolExecution = this.executeTool(name, args);
-
       const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(
-          () =>
-            reject(
-              new Error(
-                `Tool '${name}' timed out after ${TOOL_CALL_TIMEOUT_MS}ms`,
-              ),
-            ),
-          TOOL_CALL_TIMEOUT_MS,
-        );
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error(`Tool '${name}' timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
       });
-
-      const result = await Promise.race([toolExecution, timeoutPromise]);
-
+      const result = await Promise.race([
+        this.executeTool(name, args, controller.signal),
+        timeoutPromise,
+      ]);
+      const failed =
+        name === "extract_page_data" &&
+        (!result ||
+          typeof result !== "object" ||
+          !("success" in result) ||
+          result.success !== true);
       await this.sendResult(request.id, {
         content: buildMcpContent(result),
+        ...(failed ? { isError: true } : {}),
       });
     } catch (error) {
       await this.sendResult(request.id, {
@@ -333,12 +339,15 @@ export class WsMcpServer {
         ],
         isError: true,
       });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   private async executeTool(
     name: string,
     args: Record<string, unknown>,
+    signal: AbortSignal,
   ): Promise<unknown> {
     const browserTool = findBrowserTool(name);
     if (!browserTool) {
@@ -347,7 +356,9 @@ export class WsMcpServer {
 
     // FunctionTool.invoke(runContext, inputJsonString, details?)
     // We pass an empty object as RunContext since we're outside the agent loop.
-    return await (browserTool as any).invoke({} as any, JSON.stringify(args));
+    return await (browserTool as any).invoke({} as any, JSON.stringify(args), {
+      signal,
+    });
   }
 
   private async sendResult(

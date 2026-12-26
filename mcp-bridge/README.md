@@ -74,6 +74,40 @@ Command groups:
 - `intervention` — request or cancel human intervention during automation
 - `skill` — list, inspect, load, and run AIPex skills
 
+### Extract a page snapshot
+
+`extract_page_data` and `browser-cli page extract` default to Markdown. Passing only a tab ID traverses verified in-page tabs and restores the starting selection. If no group is detected, the result is a single view. The extractor uses the extension scripting API without attaching the debugger, moving the pointer or activating the browser tab. These defaults apply only to this tool.
+
+**Traversal can load new documents.** For a session that may expire or a form with unsaved edits, read only the current view with `includeTabs: false` or `--include-tabs false`. Use `format: "json"` or `--format json` for structured data. To inspect the tab names without clicking, combine both options.
+
+```bash
+browser-cli page extract --tab 123
+browser-cli page extract --tab 123 --out sections.md
+browser-cli page extract --tab 123 --include-tabs false --format json --out current.json
+browser-cli page extract --tab 123 --include-tabs false --root-selector "main form" --save true
+browser-cli page extract --tab 123 --tab-selector "nav > ul > li" --out sections.md
+```
+
+The extractor recognizes standard tab lists, horizontal bars, regular wrapped rows and vertical navigation with a unique active item. It keeps the top-level group fixed while following child groups in the active content area. If several groups are possible, specify `tabSelector` or read the current view only.
+
+Visible text blocks follow document order on every view. Repeated messages, instructions, headings and disabled button labels stay in place. Page chrome, ordinary action buttons and content already represented by controls or tables are excluded. `includeRawText` optionally adds up to 8,000 characters of visible text per view. A missing root selector match fails the extraction. Password inputs are masked and hidden inputs are skipped. Other visible data can be sensitive. Review exports before sharing.
+
+Nested JSON results use `sections[].subSections[]`. Parent entries contain metadata and children. Each leaf contains its own fields, tables and optional `contentBlocks`. Markdown follows the same hierarchy. The extractor attempts to restore the original selection at each level, even when a read fails. It continues after a failed read only if it can verify the current view. A blocked or partial traversal reports the error and leaves existing output files intact.
+
+Visible same-origin iframes contribute fields, tables and content to the surrounding section. The extractor skips inaccessible frames and never opens detail dialogs. Native radio buttons and checkboxes are grouped by form and name or local container. Merged header labels are separated with ` / ` in logical column order.
+
+To visit one section, pass `targetTab` with its exact detected name. This selects one in-page tab and leaves it selected. Traversal defaults to false in this case. Explicit `includeTabs: true` conflicts with `targetTab`. Timing and readiness checks run from the extension worker without activating the tab.
+
+```bash
+browser-cli page extract --tab 123 --tab-selector "nav > ul > li" --target-tab "Details"
+```
+
+Traversal protects the starting document and single-page views. It may continue past an unambiguous discard confirmation on a new document loaded by the current traversal if no edits were observed. Pass `--dismiss-unsaved false` to stop at every prompt. Save and cancel actions are never selected as discard actions.
+
+When a prompt blocks navigation, leave it open until the user decides. Only with explicit approval to discard the edits, retry the blocked target with `dismissUnsavedPrompt: true` (CLI `--dismiss-unsaved true`). This requires the same document, tab selector, source, target and confirmation button within five minutes.
+
+If activation or restoration cannot be verified, traversal stops and the CLI preserves the previous output file. When a destination is locked, close the file or specify a new output path. Automatic filenames in Downloads gain a numeric suffix on collision.
+
 ## Raw CLI
 
 `aipex-cli` remains available for direct tool calls:

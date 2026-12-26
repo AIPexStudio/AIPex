@@ -29,12 +29,37 @@ const localStorageMock = (() => {
 Object.defineProperty(global, "localStorage", {
   value: localStorageMock,
   writable: true,
+  configurable: true,
 });
 
 describe("migration", () => {
   beforeEach(() => {
     localStorageMock.clear();
     vi.clearAllMocks();
+  });
+
+  it("skips migration when accessing the storage property throws", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(global, "localStorage")!;
+    Object.defineProperty(global, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("Storage denied", "SecurityError");
+      },
+    });
+    try {
+      const save = vi.fn();
+      await expect(migrate(save)).resolves.toEqual({
+        success: true,
+        migratedCount: 0,
+      });
+      await expect(checkMigrationStatus()).resolves.toBe(false);
+      await expect(getOldConversations()).resolves.toEqual([]);
+      await expect(markMigrationComplete()).resolves.toBeUndefined();
+      await expect(cleanupOldStorage()).resolves.toBeUndefined();
+      expect(save).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(global, "localStorage", descriptor);
+    }
   });
 
   const createMockConversation = (id: string): ConversationData => ({

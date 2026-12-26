@@ -32,9 +32,17 @@ jobs:
         with:
           node-version: lts/*
           cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mcp-bridge/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install
+
+      # The bridge has its own lockfile outside the packages/* workspace.
+      - name: Install MCP bridge dependencies
+        run: pnpm install --ignore-workspace --frozen-lockfile
+        working-directory: mcp-bridge
 
       - name: Install Chrome for Puppeteer
         run: node node_modules/puppeteer/install.mjs
@@ -51,3 +59,14 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      - name: Type check MCP bridge
+        run: pnpm exec tsc --noEmit
+        working-directory: mcp-bridge
+
+      - name: Test MCP bridge
+        run: pnpm exec vitest run mcp-bridge/test
+
+      - name: Build MCP bridge
+        run: npm run build
+        working-directory: mcp-bridge

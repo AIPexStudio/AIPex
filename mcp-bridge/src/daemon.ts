@@ -19,6 +19,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { WebSocket, WebSocketServer } from "ws";
+import { toolTimeoutMs } from "./lib/tool-result.js";
 
 import { toolSchemas } from "./tool-schemas.js";
 
@@ -35,7 +36,6 @@ const PORT = parseInt(getArg("--port", "9223"), 10);
 const HOST = getArg("--host", "127.0.0.1");
 const PID_FILE = join(homedir(), ".aipex-daemon.pid");
 const IDLE_TIMEOUT_MS = 30_000;
-const TOOL_CALL_TIMEOUT_MS = 60_000;
 const PING_INTERVAL_MS = 15_000;
 const PING_TIMEOUT_MS = 5_000;
 
@@ -185,6 +185,7 @@ function forwardToolCall(
   };
   extensionWs!.send(JSON.stringify(msg));
 
+  const timeoutMs = toolTimeoutMs(toolName);
   const timer = setTimeout(() => {
     if (pendingExtCalls.has(extId)) {
       pendingExtCalls.delete(extId);
@@ -193,14 +194,14 @@ function forwardToolCall(
         id: bridgeReqId,
         error: {
           code: -1,
-          message: `Tool '${toolName}' timed out after ${TOOL_CALL_TIMEOUT_MS}ms`,
+          message: `Tool '${toolName}' timed out after ${timeoutMs}ms`,
         },
       };
       if (bridgeSocket.readyState === WebSocket.OPEN) {
         bridgeSocket.send(JSON.stringify(timeoutResp));
       }
     }
-  }, TOOL_CALL_TIMEOUT_MS);
+  }, timeoutMs);
 
   pendingExtCalls.set(extId, { bridgeSocket, bridgeReqId, timer });
 }

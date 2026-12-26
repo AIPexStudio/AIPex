@@ -16,12 +16,12 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
+import { toolFailure, toolTimeoutMs } from "./lib/tool-result.js";
 
 import { toolSchemas } from "./tool-schemas.js";
 
 const DEFAULT_WS_URL = "ws://localhost:9223/cli";
 const ENTRYPOINT_PATH = "/entrypoint.sh";
-const CALL_TIMEOUT_MS = 60_000;
 const MAX_RETRY_TIMEOUT_MS = parseInt(
   process.env.AIPEX_CONNECT_TIMEOUT ?? "60000",
   10,
@@ -263,12 +263,12 @@ function attemptWsToolCall(
         if (!settled) {
           settled = true;
           process.stderr.write(
-            `Tool '${name}' timed out after ${CALL_TIMEOUT_MS}ms\n`,
+            `Tool '${name}' timed out after ${toolTimeoutMs(name)}ms\n`,
           );
           ws.close();
           resolve({ retry: false, code: 1 });
         }
-      }, CALL_TIMEOUT_MS);
+      }, toolTimeoutMs(name));
 
       ws.on("message", (data) => {
         if (settled) return;
@@ -293,6 +293,13 @@ function attemptWsToolCall(
           }
 
           const result = response.result;
+          const failure = toolFailure(name, result, args);
+          if (failure) {
+            process.stderr.write(`${failure}\n`);
+            ws.close();
+            resolve({ retry: false, code: 1 });
+            return;
+          }
           if (result?.content && Array.isArray(result.content)) {
             for (const item of result.content) {
               if (item.type === "text" && item.text) {
@@ -311,10 +318,11 @@ function attemptWsToolCall(
           } else if (result !== undefined) {
             process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
           }
-        } catch (_e) {
-          process.stderr.write(
-            `Failed to parse response: ${data.toString().slice(0, 200)}\n`,
-          );
+        } catch {
+          process.stderr.write("Failed to parse tool response\n");
+          ws.close();
+          resolve({ retry: false, code: 1 });
+          return;
         }
 
         ws.close();
