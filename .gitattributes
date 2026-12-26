@@ -1,0 +1,22 @@
+# Enforce LF line endings across platforms to match .editorconfig and Biome.
+* text=auto eol=lf
+
+# Windows batch scripts require CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets should never undergo line-ending normalization or text diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.eot binary
+*.wasm binary
+*.zip binary
+*.pdf binary

@@ -11,15 +11,11 @@ browser-ext           → Extension entry. Assembles all packages.
 
 ## Building and running
 
-Before submitting any changes, it is crucial to validate them by running the
-full preflight check. This command will build the repository, run all tests,
-check for type errors, and lint the code.
-
-To run the full suite of checks, execute the following command:
-
-```bash
-npm run preflight
-```
+Before submitting changes, run `npm run preflight`. This formats files,
+applies lint fixes (including unsafe fixes), typechecks the workspace, and
+runs workspace unit tests. Review the resulting diff before you commit.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for separate build, MCP Bridge, and
+browser integration checks.
 
 ## Writing Tests
 
@@ -79,6 +75,11 @@ tests, aim to follow existing patterns. Key conventions include:
 ## Git Repo
 
 The main branch for this project is called "main"
+
+### Windows Development Notes
+
+See [Windows setup](DEVELOPMENT.md#windows-setup-notes) for LF checkout
+instructions, `CLAUDE.md` symlink support, and hook troubleshooting.
 
 ## JavaScript/TypeScript
 
