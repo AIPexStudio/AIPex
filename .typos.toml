@@ -3,3 +3,7 @@
 # Exclude bundled-modules directory (contains third-party bundled code)
 # Exclude mcp-bridge directory (tool schemas contain glob patterns that trigger false positives)
 extend-exclude = ["README*.md", "**/bundled-modules/**", "mcp-bridge/**"]
+
+[default]
+# Layui 2.5 uses these exact class names for disabled controls.
+extend-ignore-re = ['\blayui-(?:checkbox|radio)-disbaled\b']
