@@ -170,31 +170,33 @@ const resolveActiveModel = (
         ? enabledModels[0]
         : undefined;
 
-  const providerType =
-    activeModel?.providerType ?? settings.providerType ?? "openai";
-  const providerKey: AIProviderKey =
-    activeModel !== undefined
-      ? resolveProviderKey({
-          aiHost: activeModel.aiHost ?? "",
-          providerType: providerType as ProviderType,
-        })
-      : (settings.aiProvider ?? "openai");
+  if (!activeModel) {
+    return {
+      activeModel: undefined,
+      aiHost: "",
+      aiToken: "",
+      aiModel: settings.byokEnabled ? "" : (settings.aiModel ?? ""),
+      providerType: "openai",
+      providerKey: "openai",
+    };
+  }
+
+  const { providerType, aiToken, aiModel } = activeModel;
+  const providerKey = resolveProviderKey({
+    aiHost: activeModel.aiHost ?? "",
+    providerType,
+  });
   const providerMeta = AI_PROVIDERS[providerKey];
 
   const aiHost =
-    activeModel?.aiHost ??
-    (providerMeta && "host" in providerMeta ? (providerMeta.host ?? "") : "") ??
-    settings.aiHost ??
-    "";
-  const aiToken = activeModel?.aiToken ?? settings.aiToken ?? "";
-  const aiModel = activeModel?.aiModel ?? settings.aiModel ?? "";
+    activeModel.aiHost ?? ("host" in providerMeta ? providerMeta.host : "");
 
   return {
     activeModel,
     aiHost,
     aiToken,
     aiModel,
-    providerType: providerType as ProviderType,
+    providerType,
     providerKey,
   };
 };
@@ -311,8 +313,17 @@ export function SettingsPage({
           });
 
           setCustomModels(mergedCustomModels);
+          const activeModel = mergedCustomModels.find(
+            (model) =>
+              model.enabled &&
+              model.aiModel === loadedSettings.aiModel &&
+              model.aiToken === loadedSettings.aiToken &&
+              (model.aiHost ?? "") === (loadedSettings.aiHost ?? "") &&
+              model.providerType === resolvedProviderType,
+          );
           const initialSelection = loadedSettings.byokEnabled
-            ? mergedCustomModels.find((model) => model.enabled)?.id ||
+            ? activeModel?.id ||
+              mergedCustomModels.find((model) => model.enabled)?.id ||
               mergedCustomModels[0]?.id ||
               null
             : null;
@@ -456,6 +467,7 @@ export function SettingsPage({
       setSettings((prev: AppSettings) => ({
         ...prev,
         byokEnabled: checked,
+        ...(!checked && { aiHost: "", aiToken: "", aiModel: "" }),
         providerEnabled:
           checked && (prev.customModels ?? customModels).some((m) => m.enabled),
       }));
@@ -463,9 +475,10 @@ export function SettingsPage({
       if (checked) {
         const seeded = mergeWithDefaultProviders(customModels);
         setCustomModels(seeded);
-        if ((!selectedModelId || customModels.length === 0) && seeded[0]) {
-          setSelectedModelId(seeded[0].id);
-          updateSettingsFromModel(seeded[0]);
+        const initialModel = seeded.find((model) => model.enabled) ?? seeded[0];
+        if ((!selectedModelId || customModels.length === 0) && initialModel) {
+          setSelectedModelId(initialModel.id);
+          updateSettingsFromModel(initialModel);
         }
       }
 
@@ -557,22 +570,24 @@ export function SettingsPage({
         providerKey,
       } = resolveActiveModel(settings, customModels, selectedModelId);
 
-      const settingsToSave = {
+      const settingsToSave: AppSettings = {
         ...settings,
         aiHost,
         aiToken,
         aiModel,
         aiProvider: providerKey,
         providerType,
-        providerEnabled:
-          settings.byokEnabled && enabledModels.length > 0
-            ? (activeModel?.enabled ?? false)
-            : false,
+        byokEnabled: Boolean(activeModel),
+        providerEnabled: Boolean(activeModel),
         customModels,
         dataSharingEnabled,
         defaultModel: resolvedDefaultModel,
       };
       await storageAdapter.save(storageKey, settingsToSave);
+      if (!activeModel) {
+        setSelectedModelId(null);
+        setSettings(settingsToSave);
+      }
       onSave?.(settingsToSave);
       setSaveStatus({
         type: "success",
@@ -693,15 +708,19 @@ export function SettingsPage({
       setDataSharingEnabled(newValue);
 
       try {
+        // This control auto-saves separately from the BYOK form.
+        const saved = (await storageAdapter.load(
+          storageKey,
+        )) as AppSettings | null;
         await storageAdapter.save(storageKey, {
-          ...settings,
+          ...saved,
           dataSharingEnabled: newValue,
         });
       } catch (error) {
         console.error("Error saving data sharing setting:", error);
       }
     },
-    [storageAdapter, storageKey, settings],
+    [storageAdapter, storageKey],
   );
 
   const handleSaveStt = useCallback(async () => {
@@ -753,6 +772,23 @@ export function SettingsPage({
     !settings.byokEnabled ||
     enabledCustomModelsForActions.length === 0 ||
     canTest;
+
+  const saveButton = (
+    <Button
+      onClick={handleSaveSettings}
+      disabled={isSaving || !canSave}
+      className="flex-1"
+    >
+      {isSaving ? (
+        <>
+          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+          {t("common.saving")}
+        </>
+      ) : (
+        t("common.save")
+      )}
+    </Button>
+  );
 
   if (isLoading) {
     return (
@@ -1301,7 +1337,7 @@ export function SettingsPage({
             </Card>
 
             {/* AI Configuration - Only show when BYOK is enabled */}
-            {settings.byokEnabled && (
+            {settings.byokEnabled ? (
               <Card className="overflow-hidden">
                 <div className="flex" style={{ minHeight: "500px" }}>
                   {/* Left Sidebar - Custom Model List */}
@@ -1662,20 +1698,7 @@ export function SettingsPage({
                           )}
                         </Button>
 
-                        <Button
-                          onClick={handleSaveSettings}
-                          disabled={isSaving || !canSave}
-                          className="flex-1"
-                        >
-                          {isSaving ? (
-                            <>
-                              <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                              {t("common.saving")}
-                            </>
-                          ) : (
-                            t("common.save")
-                          )}
-                        </Button>
+                        {saveButton}
 
                         <Button
                           variant="outline"
@@ -1689,6 +1712,8 @@ export function SettingsPage({
                   </div>
                 </div>
               </Card>
+            ) : (
+              <div className="ml-auto flex max-w-xs">{saveButton}</div>
             )}
           </TabsContent>
 

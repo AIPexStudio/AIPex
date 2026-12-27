@@ -81,7 +81,9 @@ export class VADDetector {
         const modelUrl = chrome.runtime.getURL(
           "assets/vad/silero_vad_legacy.onnx",
         );
-        const wasmUrl = chrome.runtime.getURL("assets/onnx/ort-wasm-simd.wasm");
+        const wasmUrl = chrome.runtime.getURL(
+          "assets/onnx/ort-wasm-simd-threaded.wasm",
+        );
 
         console.log("[VAD] Checking resources accessibility...");
 

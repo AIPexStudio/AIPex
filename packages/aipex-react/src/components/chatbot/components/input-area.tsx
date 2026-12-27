@@ -1,6 +1,7 @@
 import {
   AI_PROVIDERS,
   type AIProviderKey,
+  type CustomModelConfig,
   detectProviderFromHost,
 } from "@aipexstudio/aipex-core";
 import type { ChatStatus } from "ai";
@@ -117,68 +118,59 @@ export function DefaultInputArea({
     };
   }, [settings.byokEnabled]);
 
-  const enabledCustomModels = useMemo(() => {
-    // Always collect enabled BYOK models regardless of byokEnabled flag,
-    // so they appear in the BYOK group even when proxy mode is active.
-    return (settings.customModels ?? []).filter((model) => model.enabled);
-  }, [settings.customModels]);
-
-  // Server-side (AIPex) models: API-fetched or prop fallback
-  const serverModels = fetchedModels ?? models;
-
-  // BYOK model entries formatted for the selector
-  const byokModelEntries = useMemo(
-    () =>
-      enabledCustomModels.map((model) => ({
-        name:
-          model.name?.trim() ||
-          `${model.aiModel} (custom-${model.providerType})`,
-        value: model.aiModel,
-      })),
-    [enabledCustomModels],
-  );
-
-  // Flat list of all models for resolvedDefaultModel and the slot API.
-  // BYOK models first so the current BYOK selection resolves correctly.
-  const effectiveModels = useMemo(() => {
-    const byokValues = new Set(byokModelEntries.map((m) => m.value));
-    const dedupedServer = serverModels.filter((m) => !byokValues.has(m.value));
-    const combined = [...byokModelEntries, ...dedupedServer];
-
-    // If the user's current model is not in any group, prepend it as a custom entry
-    const currentModel = settings.aiModel?.trim();
-    if (currentModel && !combined.some((m) => m.value === currentModel)) {
-      return [
-        { name: `${currentModel} (Custom)`, value: currentModel },
-        ...combined,
-      ];
-    }
-
-    return combined;
-  }, [byokModelEntries, serverModels, settings.aiModel]);
-
-  const resolvedDefaultModel = useMemo(() => {
-    const candidates = [
-      settings.defaultModel?.trim(),
-      settings.aiModel?.trim(),
-      effectiveModels[0]?.value,
-    ].filter(Boolean) as string[];
-
-    for (const candidate of candidates) {
-      if (effectiveModels.some((model) => model.value === candidate)) {
-        return candidate;
+  const { serverModels, byokModelEntries, byokConfigs, selectedModel } =
+    useMemo(() => {
+      const current = settings.aiModel?.trim() ?? "";
+      const byok = Boolean(
+        settings.byokEnabled && settings.aiToken?.trim() && current,
+      );
+      const serverModels = [...(fetchedModels ?? models)];
+      if (!byok && current && !serverModels.some((m) => m.value === current)) {
+        serverModels.unshift({ name: current, value: current });
       }
-    }
 
-    return "";
-  }, [effectiveModels, settings.aiModel, settings.defaultModel]);
+      // Keep raw model IDs for unambiguous options. Only the selector needs
+      // distinct values for identical IDs on different routes.
+      const used = new Set(serverModels.map((m) => m.value));
+      const byokConfigs = new Map<string, CustomModelConfig>();
+      const byokModelEntries: Array<{ name: string; value: string }> = [];
+      let selectedModel = byok ? "" : current;
+      for (const model of settings.customModels ?? []) {
+        const modelId = model.aiModel?.trim();
+        if (!model.enabled || !modelId || !model.aiToken?.trim()) continue;
+        let value = modelId;
+        if (used.has(value)) value = `byok:${model.id}`;
+        while (used.has(value)) value = `byok:${value}`;
+        used.add(value);
+        byokConfigs.set(value, model);
+        byokModelEntries.push({
+          name: `${model.name?.trim() || model.aiModel} (BYOK)`,
+          value,
+        });
+        if (
+          byok &&
+          current === modelId &&
+          settings.aiToken === model.aiToken &&
+          (settings.aiHost ?? "") === (model.aiHost ?? "") &&
+          (!settings.providerType ||
+            settings.providerType === model.providerType)
+        ) {
+          selectedModel = value;
+        }
+      }
 
-  const [selectedModel, setSelectedModel] =
-    useState<string>(resolvedDefaultModel);
+      // A legacy BYOK configuration may only have top-level settings.
+      if (byok && !selectedModel) {
+        selectedModel = current;
+        while (used.has(selectedModel)) selectedModel = `byok:${selectedModel}`;
+        byokModelEntries.unshift({
+          name: `${current} (BYOK)`,
+          value: selectedModel,
+        });
+      }
 
-  useEffect(() => {
-    setSelectedModel(resolvedDefaultModel);
-  }, [resolvedDefaultModel]);
+      return { serverModels, byokModelEntries, byokConfigs, selectedModel };
+    }, [fetchedModels, models, settings]);
 
   const handleSubmit = useCallback(
     (message: PromptInputMessage) => {
@@ -213,12 +205,7 @@ export function DefaultInputArea({
       // Skip if unchanged
       if (trimmed === selectedModel) return;
 
-      setSelectedModel(trimmed);
-
-      // Check if the selected model belongs to the BYOK group
-      const customConfig = enabledCustomModels.find(
-        (m) => m.aiModel === trimmed,
-      );
+      const customConfig = byokConfigs.get(trimmed);
 
       if (customConfig) {
         let nextAiProvider: AIProviderKey;
@@ -239,20 +226,31 @@ export function DefaultInputArea({
 
         // BYOK model selected → switch to BYOK mode with full provider config
         void updateSettings({
-          aiModel: trimmed,
+          aiModel: customConfig.aiModel.trim(),
           aiToken: customConfig.aiToken,
           aiHost: customConfig.aiHost ?? "",
           aiProvider: nextAiProvider,
           providerType: customConfig.providerType,
           byokEnabled: true,
+          providerEnabled: true,
         });
         return;
       }
 
-      // Server (AIPex) model selected → switch to proxy mode
-      void updateSettings({ aiModel: trimmed, byokEnabled: false });
+      // Keep legacy credentials if no saved profile exists to switch back to.
+      void updateSettings({
+        ...(byokConfigs.has(selectedModel) && {
+          aiHost: "",
+          aiToken: "",
+          aiProvider: "openai",
+          providerType: "openai",
+        }),
+        aiModel: trimmed,
+        byokEnabled: false,
+        providerEnabled: false,
+      });
     },
-    [selectedModel, enabledCustomModels, updateSettings],
+    [selectedModel, byokConfigs, updateSettings],
   );
 
   // Map status to ChatStatus type
@@ -317,7 +315,7 @@ export function DefaultInputArea({
               slots.modelSelector({
                 value: selectedModel,
                 onChange: handleModelChange,
-                models: effectiveModels,
+                models: [...byokModelEntries, ...serverModels],
               })
             ) : (
               <PromptInputModelSelect
@@ -326,7 +324,7 @@ export function DefaultInputArea({
                 disabled={isLoadingModels}
               >
                 <PromptInputModelSelectTrigger>
-                  <PromptInputModelSelectValue />
+                  <PromptInputModelSelectValue placeholder="AIPex" />
                 </PromptInputModelSelectTrigger>
                 <PromptInputModelSelectContent>
                   {isLoadingModels ? (

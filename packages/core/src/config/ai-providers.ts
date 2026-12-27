@@ -87,7 +87,12 @@ export const AI_PROVIDERS = {
     name: "DeepSeek",
     icon: "🔍",
     host: "https://api.deepseek.com/v1",
-    models: ["deepseek-chat", "deepseek-coder"] as const,
+    models: [
+      "deepseek-flash",
+      "deepseek-v4-pro",
+      "deepseek-chat",
+      "deepseek-coder",
+    ] as const,
     tokenPlaceholder: "sk-...",
     docs: "https://platform.deepseek.com/api_keys",
     providerType: "openai",
