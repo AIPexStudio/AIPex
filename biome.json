@@ -58,7 +58,10 @@
       "!**/assets",
       "!**/bundled-modules",
       "!**/.vscode",
-      "!.history"
+      "!.history",
+      "!**/benchmarks/results",
+      "!**/benchmarks/vendor",
+      "!**/benchmarks/package-lock.json"
     ]
   }
 }

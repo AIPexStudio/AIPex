@@ -41,6 +41,38 @@
 
 ---
 
+## Benchmark: AIPex MCP vs `@playwright/mcp`
+
+> **55 paired tasks** ([MiniWoB++](https://github.com/Farama-Foundation/MiniWoB-plusplus) 30 · [WebVoyager](https://github.com/MinorJerry/WebVoyager) 15 · Modern Web Capabilities 10) + S1/S2 cold-start & warm-DOM latency micro-benchmarks. Identical DeepSeek agent (`deepseek-chat`, text-only mode) and runner-scrubbed blind judge (`deepseek-v4-pro`).
+
+<p align="center">
+  <img src="benchmarks/results/charts/overview-comparison.svg" alt="AIPex MCP vs @playwright/mcp Benchmark Overview" width="100%" />
+</p>
+
+| Metric | AIPex MCP | `@playwright/mcp` | Delta |
+| :--- | :---: | :---: | :--- |
+| **Overall Completion (55 tasks)** | **80.0% (44/55)** | 78.2% (43/55) | **+1.8 pp** |
+| **WebVoyager Live Web (15)** | **53.3% (8/15)** · **17.53s** · **23.5 KB** | 40.0% (6/15) · 38.69s · 40.6 KB | **+13.3 pp · 2.21× faster · 42% smaller** |
+| **Capabilities (10)** | **100.0% (10/10)** · **0.31s** tool | 100.0% (10/10) · 1.29s tool | **Tied 100% · 4.16× faster tool** |
+| **MiniWoB++ (30)** | 86.7% (26/30) · **0.23s** tool | **90.0% (27/30)** · 1.61s tool | **7/7 on `forms_inputs` · 7.0× faster tool** |
+| **S1 Cold-Start (5k DOM, p50)** | **1.09s** · **0.69 KB** | 1.42s · 239.7 KB | **1.31× faster · 346× smaller** |
+| **S2 Warm 5k DOM Discovery (p50)** | **36.2ms** · fill **1.3ms** · **0.69 KB** | 83.4ms · — · 251.4 KB | **2.30× faster · 363× smaller** |
+
+<p align="center">
+  <img src="benchmarks/results/charts/pass-rate-comparison.svg" alt="Task Completion Rate Comparison" width="100%" />
+</p>
+<p align="center">
+  <img src="benchmarks/results/charts/speed-comparison.svg" alt="Speed Comparison" width="100%" />
+</p>
+<p align="center">
+  <img src="benchmarks/results/charts/efficiency-comparison.svg" alt="Efficiency Comparison" width="100%" />
+</p>
+
+> Full scripts, pinned datasets, fixtures, methodology & raw traces: **[`benchmarks/README.md`](benchmarks/README.md)** · **[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)** · **[`benchmarks/METHODOLOGY.md`](benchmarks/METHODOLOGY.md)** · **[`benchmarks/results/summary.csv`](benchmarks/results/summary.csv)**.
+> *(Out of scope: cross-engine CI testing on Firefox/WebKit, `page.route` network mocking, HAR/trace capture, and parallel headless CI farms remain Playwright strengths.)*
+
+---
+
 ## Why We Built This
 
 Every browser automation tool asks you to:

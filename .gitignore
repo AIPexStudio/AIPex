@@ -44,3 +44,9 @@ keys.json
 .cursor/
 
 .idea/
+
+# Benchmarks (keep .env.example, ignore runtime artifacts & downloaded datasets)
+!benchmarks/.env.example
+benchmarks/vendor/
+benchmarks/.playwright-mcp/
+benchmarks/node_modules/
