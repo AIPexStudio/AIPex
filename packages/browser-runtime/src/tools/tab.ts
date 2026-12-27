@@ -52,7 +52,8 @@ export const getCurrentTabTool = tool({
  */
 export const switchToTabTool = tool({
   name: "switch_to_tab",
-  description: "Switch to a specific tab by ID or URL pattern",
+  description:
+    "Switch by tabId or a unique URL substring in the current window",
   parameters: z.object({
     tabId: z.number().nullable().optional().describe("Tab ID to switch to"),
     urlPattern: z
@@ -62,68 +63,40 @@ export const switchToTabTool = tool({
       .describe("URL pattern to match (e.g., 'github.com')"),
   }),
   execute: async ({ tabId, urlPattern }) => {
-    const mode = await getAutomationMode();
-    console.log("🔧 [switchToTab] Automation mode:", mode);
-
+    const pattern = urlPattern?.trim();
+    if ((tabId != null) === Boolean(pattern)) {
+      return {
+        success: false,
+        error: "Provide exactly one tabId or urlPattern.",
+      };
+    }
+    if ((await getAutomationMode()) === "background") {
+      return {
+        success: false,
+        error:
+          "Tab switching is unavailable in background mode. Pass tabId directly.",
+      };
+    }
+    let tab: chrome.tabs.Tab | undefined;
     if (tabId != null) {
-      const tab = await chrome.tabs.get(tabId);
-      if (!tab.id) {
-        throw new Error("Tab not found");
-      }
-
-      // Background mode: use highlight only, avoid window focus
-      if (mode === "background") {
-        await chrome.tabs.highlight({
-          tabs: tab.index ?? 0,
-          windowId: tab.windowId,
-        });
-        console.log(
-          "ℹ️ [switchToTab] Background mode: tab highlighted without window focus",
-        );
-      } else {
-        // Focus mode: activate tab normally (may focus window)
-        await chrome.tabs.update(tabId, { active: true });
-      }
-
-      return {
-        success: true,
-        tab: { id: tab.id, url: tab.url, title: tab.title },
-      };
-    }
-
-    if (urlPattern) {
+      tab = await chrome.tabs.get(tabId);
+    } else if (pattern) {
       const tabs = await chrome.tabs.query({ currentWindow: true });
-      const matchingTab = tabs.find((tab) => tab.url?.includes(urlPattern));
-
-      if (!matchingTab?.id) {
-        throw new Error(`No tab found matching pattern: ${urlPattern}`);
+      const matches = tabs.filter((item) => item.url?.includes(pattern));
+      if (matches.length > 1) {
+        return {
+          success: false,
+          error: "Ambiguous URL pattern. Use a tabId from get_tabs.",
+        };
       }
-
-      // Background mode: use highlight only, avoid window focus
-      if (mode === "background") {
-        await chrome.tabs.highlight({
-          tabs: matchingTab.index ?? 0,
-          windowId: matchingTab.windowId,
-        });
-        console.log(
-          "ℹ️ [switchToTab] Background mode: tab highlighted without window focus",
-        );
-      } else {
-        // Focus mode: activate tab normally (may focus window)
-        await chrome.tabs.update(matchingTab.id, { active: true });
-      }
-
-      return {
-        success: true,
-        tab: {
-          id: matchingTab.id,
-          url: matchingTab.url,
-          title: matchingTab.title,
-        },
-      };
+      tab = matches[0];
     }
-
-    throw new Error("Either tabId or urlPattern must be provided");
+    if (tab?.id == null) return { success: false, error: "Tab not found" };
+    await chrome.tabs.update(tab.id, { active: true });
+    return {
+      success: true,
+      tab: { id: tab.id, url: tab.url, title: tab.title },
+    };
   },
 });
 

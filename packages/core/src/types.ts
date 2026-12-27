@@ -46,6 +46,8 @@ export interface AIPexOptions<
    */
   model: AiSdkModel;
   tools?: TTools;
+  /** Resolve run-local tools from the original user message without attached page data. */
+  resolveTools?: (message: string) => FunctionTool[] | Promise<FunctionTool[]>;
   maxTurns?: number;
 
   /**

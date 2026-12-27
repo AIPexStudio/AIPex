@@ -17,6 +17,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@aipexstudio/aipex-react/components/ui/dropdown-menu";
 import {
@@ -36,6 +40,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useMemo } from "react";
+import { toolProfile, toolProfiles } from "./browser-tool-profile";
 
 /**
  * AutomationModeInputToolbar - Combines automation mode selector with submit button
@@ -49,6 +54,10 @@ export function AutomationModeInputToolbar({
   const [automationModeRaw, setAutomationMode, isLoadingMode] =
     useStorage<string>(STORAGE_KEYS.AUTOMATION_MODE, "focus");
 
+  const [profile, setProfile, loadingProfile] = useStorage<string>(
+    STORAGE_KEYS.TOOL_PROFILE,
+    "lean",
+  );
   const automationMode: AutomationMode = useMemo(
     () => validateAutomationMode(automationModeRaw),
     [automationModeRaw],
@@ -96,7 +105,8 @@ export function AutomationModeInputToolbar({
                     ? "text-blue-500 hover:text-blue-600"
                     : "text-muted-foreground hover:text-foreground",
                 )}
-                disabled={isLoadingMode}
+                aria-label={t("mode.selectMode")}
+                disabled={isLoadingMode || loadingProfile}
               >
                 {automationMode === "focus" ? (
                   <EyeIcon className="size-4" />
@@ -157,6 +167,18 @@ export function AutomationModeInputToolbar({
               </div>
             </div>
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>{t("mode.toolSet")}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={toolProfile(profile)}
+            onValueChange={setProfile}
+          >
+            {toolProfiles.map((key) => (
+              <DropdownMenuRadioItem key={key} value={key}>
+                {t(`mode.${key}`)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

@@ -28,6 +28,7 @@ export interface McpSessionOptions {
   playwrightArgs?: string[];
   aipexArgs?: string[];
   quietStderr?: boolean;
+  toolProfile?: "15" | "18" | "25";
 }
 
 export function defaultPlaywrightArgs(): string[] {
@@ -67,6 +68,10 @@ export class UnifiedMcpClient {
     this.transport = new StdioClientTransport({
       command: this.launchCommand,
       args: this.launchArgs,
+      env:
+        options.runner === "aipex" && options.toolProfile
+          ? { AIPEX_TOOL_PROFILE: options.toolProfile }
+          : undefined,
       stderr: options.quietStderr === false ? "inherit" : "pipe",
     });
 

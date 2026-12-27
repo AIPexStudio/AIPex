@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   LANGUAGE: `${PREFIX}language`,
   SETTINGS: `${PREFIX}settings`,
   HOST_ACCESS_CONFIG: `${PREFIX}host_access_config`,
+  TOOL_PROFILE: `${PREFIX}tool_profile`,
   AUTOMATION_MODE: `${PREFIX}automation_mode`,
 } as const;
 

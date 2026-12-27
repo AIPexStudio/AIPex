@@ -3,7 +3,9 @@ import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { WsMcpServer } from "../../ws-bridge/ws-mcp-server";
 import {
   allBrowserTools,
+  compactBrowserTools,
   findBrowserTool,
+  leanBrowserTools,
   registerDefaultBrowserTools,
 } from "../index";
 import groups from "../tool-groups.json" with { type: "json" };
@@ -51,7 +53,9 @@ it("registers 25 unique tools and still resolves all 43 original names", () => {
 
 it("uses flat schemas with only common fields required", () => {
   for (const { name, actions } of groups) {
-    const { parameters, strict } = findBrowserTool(name)!;
+    const { parameters, strict } = allBrowserTools.find(
+      (t) => t.name === name,
+    )!;
     expect(strict).toBe(false);
     expect(parameters).toMatchObject({
       type: "object",
@@ -206,5 +210,126 @@ it("runs current and legacy WebSocket calls with the same result", async () => {
   expect(tabs.query).toHaveBeenCalledTimes(2);
   await expect(server["executeTool"]("unknown", {}, signal)).rejects.toThrow(
     "Tool not found",
+  );
+});
+
+it("advertises only default tools in compact and lean catalogs", () => {
+  expect(compactBrowserTools).toHaveLength(18);
+  expect(leanBrowserTools).toHaveLength(15);
+  expect(leanBrowserTools.map((t) => t.name).sort()).toEqual([
+    "click",
+    "close_tab",
+    "drag_and_drop",
+    "evaluate_script",
+    "fill",
+    "get_tabs",
+    "hover_element_by_uid",
+    "navigate",
+    "press_key",
+    "read_page",
+    "screenshot",
+    "scroll_to_element",
+    "search_elements",
+    "upload_file_to_input",
+    "wait_for",
+  ]);
+  expect(findBrowserTool("read_page")!.parameters).toMatchObject({
+    required: ["mode"],
+    properties: {
+      mode: { enum: ["content", "metadata", "editor"] },
+      format: { enum: ["json", "markdown"] },
+      uid: { type: "string" },
+      tabId: { type: "number" },
+    },
+  });
+  expect(
+    findBrowserTool("navigate")!.parameters.properties.action.enum,
+  ).toContain("switch");
+  for (const t of leanBrowserTools) {
+    expect(t.description).not.toMatch(
+      /extract_page_data|get_editor_value|get_page_metadata|switch_to_tab/,
+    );
+  }
+});
+
+it("routes current-view reads with fixed read-only flags and preserves cancellation", async () => {
+  const invoke = vi
+    .spyOn(findBrowserTool("extract_page_data")!, "invoke")
+    .mockResolvedValue({ success: true });
+  const details = { signal: new AbortController().signal };
+  const server = new WsMcpServer();
+  await server["executeTool"](
+    "read_page",
+    { mode: "content", tabId, rootSelector: "article", format: "json" },
+    details.signal,
+  );
+  expect(invoke).toHaveBeenCalledExactlyOnceWith(
+    context,
+    JSON.stringify({
+      tabId,
+      rootSelector: "article",
+      format: "json",
+      includeTabs: false,
+      includeRawText: true,
+    }),
+    details,
+  );
+});
+
+it.each([
+  { mode: "content", includeTabs: true },
+  { mode: "content", targetTab: "Summary" },
+  { mode: "content", dismissUnsavedPrompt: true },
+  { mode: "content", uid },
+  { mode: "metadata", rootSelector: "body" },
+  { mode: "metadata", uid },
+  { mode: "editor", tabId },
+  { mode: "editor", uid },
+  { mode: "editor", uid, tabId, format: "json" },
+  { action: "content" },
+])("rejects invalid or mutating read arguments %j", async (args) => {
+  const extract = vi.spyOn(findBrowserTool("extract_page_data")!, "invoke");
+  const editor = vi.spyOn(findBrowserTool("get_editor_value")!, "invoke");
+  const meta = vi.spyOn(findBrowserTool("get_page_metadata")!, "invoke");
+  await expect(call("read_page", args)).resolves.toMatchObject({
+    success: false,
+    error: expect.any(String),
+  });
+  expect(extract).not.toHaveBeenCalled();
+  expect(editor).not.toHaveBeenCalled();
+  expect(meta).not.toHaveBeenCalled();
+});
+
+it("returns complete editor data from the requested UID", async () => {
+  const output = { success: true, value: "code".repeat(6000) };
+  const editor = vi
+    .spyOn(findBrowserTool("get_editor_value")!, "invoke")
+    .mockResolvedValue(output);
+  expect(await call("read_page", { mode: "editor", tabId, uid })).toBe(output);
+  expect(editor).toHaveBeenCalledWith(
+    context,
+    JSON.stringify({ tabId, uid }),
+    undefined,
+  );
+});
+
+it("reads metadata in the requested tab without switching, or defaults to active", async () => {
+  const result = { title: "Tab content" };
+  const executeScript = vi.fn(async () => [{ result }]);
+  vi.stubGlobal("chrome", { tabs, scripting: { executeScript } });
+  expect(await call("read_page", { mode: "metadata", tabId: 46 })).toEqual(
+    result,
+  );
+  expect(tabs.query).not.toHaveBeenCalled();
+  expect(executeScript).toHaveBeenCalledWith(
+    expect.objectContaining({ target: { tabId: 46 } }),
+  );
+  await call("read_page", { mode: "metadata" });
+  expect(tabs.query).toHaveBeenCalledExactlyOnceWith({
+    active: true,
+    currentWindow: true,
+  });
+  expect(executeScript).toHaveBeenLastCalledWith(
+    expect.objectContaining({ target: { tabId } }),
   );
 });

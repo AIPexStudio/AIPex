@@ -29,7 +29,10 @@ export function toolFailure(
   args: Record<string, unknown>,
 ): string | undefined {
   const text = result?.content?.find((block) => block.type === "text")?.text;
-  if (name !== "extract_page_data")
+  if (
+    name !== "extract_page_data" &&
+    !(name === "read_page" && args.mode === "content")
+  )
     return result?.isError ? text || "Tool execution failed" : undefined;
   if (result?.content && (result.content.length !== 1 || !text))
     return "Expected one snapshot response";
@@ -50,6 +53,8 @@ export function toolFailure(
   if (result?.isError) return data?.error || "Tool execution failed";
   if (data?.success !== true || data.restored === false || data.error)
     return data?.error || "Page extraction failed";
+  if (name === "read_page" && data.mode !== "single")
+    return "Expected a single view";
   if (data.mode !== "single" && data.mode !== "multi-tab")
     return "Invalid extraction mode";
   if (args.format !== "json") {

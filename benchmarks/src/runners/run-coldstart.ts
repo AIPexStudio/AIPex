@@ -11,7 +11,7 @@ import {
 } from "../mcp/client.js";
 import type { RunnerName } from "../types.js";
 
-const { aipexOnly, outDir } = parseArgs();
+const { aipexOnly, outDir, toolProfile } = parseArgs();
 const OUT_FILE = path.join(outDir, "coldstart.json");
 
 function stats(vals: number[]) {
@@ -61,7 +61,7 @@ function extractAipexUid(text: string, labelNeedle: string): string | null {
 
 async function runColdStartTrial(runner: RunnerName, targetUrl: string) {
   const t0 = performance.now();
-  const client = new UnifiedMcpClient({ runner });
+  const client = new UnifiedMcpClient({ runner, toolProfile });
   const initialIds = new Set<number>();
   let createdTab: number | null = null;
 
@@ -208,7 +208,7 @@ async function main() {
       },
     ];
 
-    const aipex = new UnifiedMcpClient({ runner: "aipex" });
+    const aipex = new UnifiedMcpClient({ runner: "aipex", toolProfile });
     const pw = new UnifiedMcpClient({ runner: "playwright" });
     const initialIds = new Set<number>();
 

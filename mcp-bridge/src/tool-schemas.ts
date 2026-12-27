@@ -134,30 +134,8 @@ const legacyToolSchemas: ToolSchema[] = [
   // ===== UI Tools =====
   {
     name: "search_elements",
-    description: `[FAST - USE FIRST] Search for elements in the current page using glob/grep patterns against the DOM snapshot. Returns matching elements with their UIDs for direct UID-based interaction.
-
-GLOB SYNTAX:
-- * matches any characters (e.g. button* finds all buttons)
-- ? matches exactly one character
-- [abc] matches any of those characters
-- {a,b,c} matches any of those alternatives (e.g. {button,input}* finds all buttons and inputs)
-- Patterns are case-insensitive by default.
-
-STARTER QUERIES:
-- Broad scan (text + UIDs in 1 call): {button,link,input,textbox,StaticText}* (or '*' on compact forms/widgets)
-- All interactive: {button,input,textbox,textarea,select,a}*
-- Login/auth:      *[Ll]ogin*, *[Ss]ign*
-- Submit/save:     *[Ss]ubmit*, *[Ss]ave*, *[Cc]onfirm*
-- Search boxes:    *[Ss]earch*, {input,textbox,textarea}*
-- Navigation:      {nav,link,a}*
-
-WORKFLOW:
-1. Call search_elements with a broad pattern (include StaticText or '*' on compact widgets) to get both visible text and UIDs in 1 turn without an extra extract_page_data call
-2. Elements in the result have uid= attributes (e.g. uid=btn-42)
-3. Pass that UID to click(tabId, uid) or fill(action="text", tabId, uid, value)
-4. If 0 results after 2 different patterns, fall back to screenshot(action="active", sendToLLM=true)
-
-This is the PREFERRED first step — much faster and cheaper than screenshots.`,
+    description:
+      'Start interactive tasks here. Search a DOM snapshot using case-insensitive glob patterns and get visible text plus UIDs for click or fill. Use "*" on small widgets, "{button,link,input,textbox,textarea,select,StaticText}*" for a broad scan or "*submit*" for matching text. Reuse fresh UIDs in snapshotPreview. For long results narrow the query or pass nextOffset as offset.',
     inputSchema: {
       type: "object",
       properties: {
@@ -172,6 +150,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         contextLevels: {
           type: "number",
           description: "Number of context lines to include",
+        },
+        offset: {
+          type: "integer",
+          minimum: 0,
+          description: "Continue from nextOffset with the same query.",
         },
       },
       required: ["tabId", "query"],
@@ -602,14 +585,19 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call screenshot(a
   },
   {
     name: "get_page_metadata",
-    description:
-      "Get page metadata including title, description, keywords, etc.",
-    inputSchema: { type: "object", properties: {}, required: [] },
+    description: "Read the title, URL, description and meta tags.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "Defaults to active tab." },
+      },
+      required: [],
+    },
   },
   {
     name: "evaluate_script",
     description:
-      "[FALLBACK — NON-SEMANTIC CONTROLS ONLY] Evaluate JavaScript in the target tab via CDP Runtime.evaluate. DO NOT use evaluate_script to read or scrape articles, search results, model cards, or page listings — use search_elements or extract_page_data(includeTabs=false, includeRawText=true) instead (1 call, far fewer turns). Use evaluate_script ONLY when search_elements misses a specific non-semantic icon/widget (e.g., an empty <span> button or slider handle) and you need its CSS selector or bounding box.",
+      "Fallback for non-semantic controls when search_elements cannot find them. Evaluate JavaScript in tabId to locate a selector or bounding box. Use the page reading tool for articles, listings and tables. Stop if attempts make no progress.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1098,10 +1086,14 @@ const descriptions: Record<string, string> = {
   displayResults: "",
 };
 
-function groupSchema(group: (typeof groups)[number]): ToolSchema {
+function groupSchema(group: {
+  name: string;
+  description: string;
+  actions: Partial<Record<string, string>>;
+}): ToolSchema {
   const actions = Object.keys(group.actions);
   const schemas = Object.values(group.actions).map((name) => {
-    const tool = legacyByName.get(name);
+    const tool = name && legacyByName.get(name);
     if (!tool) throw new Error(`Missing schema for ${name}`);
     return tool.inputSchema;
   });
@@ -1135,7 +1127,7 @@ function groupSchema(group: (typeof groups)[number]): ToolSchema {
   };
 }
 
-export const toolSchemas: ToolSchema[] = legacyToolSchemas.flatMap((tool) => {
+const fullSchemas: ToolSchema[] = legacyToolSchemas.flatMap((tool) => {
   const group = groupByTool.get(tool.name);
   if (!group) return [tool];
   return Object.values(group.actions)[0] === tool.name
@@ -1143,13 +1135,104 @@ export const toolSchemas: ToolSchema[] = legacyToolSchemas.flatMap((tool) => {
     : [];
 });
 
+const onDemand = new Set([
+  "computer",
+  "highlight",
+  "download",
+  "ungroup_tabs",
+  "skill",
+  "execute_skill_script",
+  "intervention",
+]);
+const standardSchemas = fullSchemas.filter((tool) => !onDemand.has(tool.name));
+const navigation = groups.find((group) => group.name === "navigate")!;
+const leanNavigation = groupSchema({
+  ...navigation,
+  description:
+    "new opens url. go loads url in tabId. back and reload need tabId. Only reload accepts bypassCache. switch focuses a browser tab by tabId or unique urlPattern. Switch only when focus is needed.",
+  actions: { ...navigation.actions, switch: "switch_to_tab" },
+});
+actionsByGroup.get("navigate")!.set("switch", "switch_to_tab");
+
+const readPage: ToolSchema = {
+  name: "read_page",
+  description:
+    "Read-only document data. content extracts articles, lists or tables from the current view (optional rootSelector and format markdown or json). metadata returns title, URL and tags. editor needs tabId and uid. For widgets, forms or instructions followed by actions, use search_elements first for both text and UIDs.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      mode: { type: "string", enum: ["content", "metadata", "editor"] },
+      tabId: { type: "number", description: "Defaults to active tab." },
+      rootSelector: { type: "string", description: "CSS for content only." },
+      format: {
+        type: "string",
+        enum: ["markdown", "json"],
+        description: "Content only.",
+      },
+      uid: { type: "string", description: "Editor only." },
+    },
+    required: ["mode"],
+  },
+};
+const leanSchemas = standardSchemas.flatMap((tool) => {
+  switch (tool.name) {
+    case "navigate":
+      return [leanNavigation];
+    case "extract_page_data":
+      return [readPage];
+    case "switch_to_tab":
+    case "get_editor_value":
+    case "get_page_metadata":
+      return [];
+    default:
+      return [tool];
+  }
+});
+
+// Discovery is per client. Keep dispatch independent of the daemon's own profile.
+export function getToolSchemas(profile?: string | number): ToolSchema[] {
+  if (String(profile) === "15") return leanSchemas;
+  if (String(profile) === "18") return standardSchemas;
+  return fullSchemas;
+}
+export const toolSchemas = getToolSchemas(process.env.AIPEX_TOOL_PROFILE);
+
 export function findToolSchema(name: string) {
   return (
-    legacyByName.get(name) ?? toolSchemas.find((tool) => tool.name === name)
+    toolSchemas.find((tool) => tool.name === name) ??
+    legacyByName.get(name) ??
+    fullSchemas.find((tool) => tool.name === name) ??
+    (name === readPage.name ? readPage : undefined)
   );
 }
 
+function resolveReadPage(args: Record<string, unknown>) {
+  const { mode } = args;
+  if (mode !== "content" && mode !== "metadata" && mode !== "editor") {
+    throw new Error("read_page requires mode: content, metadata, editor");
+  }
+  const params = { ...args };
+  for (const [key, value] of Object.entries(params)) {
+    if (!Object.hasOwn(readPage.inputSchema.properties, key)) {
+      throw new Error(`read_page does not accept ${key}`);
+    }
+    if (value == null) {
+      delete params[key];
+    } else if (
+      (key === "uid" && mode !== "editor") ||
+      ((key === "rootSelector" || key === "format") && mode !== "content")
+    ) {
+      throw new Error(`read_page mode=${mode} does not accept ${key}`);
+    }
+  }
+  if (mode === "editor" && (params.tabId == null || !params.uid)) {
+    throw new Error("read_page mode=editor requires tabId and uid");
+  }
+  return { name: readPage.name, args: params };
+}
+
 export function resolveToolCall(name: string, args: Record<string, unknown>) {
+  if (name === readPage.name) return resolveReadPage(args);
   const actions = actionsByGroup.get(name);
   if (!actions) return { name, args };
 
@@ -1161,7 +1244,8 @@ export function resolveToolCall(name: string, args: Record<string, unknown>) {
     );
   }
   const schema = legacyByName.get(target)!.inputSchema;
-  const fields = findToolSchema(name)!.inputSchema.properties;
+  const fields = (name === "navigate" ? leanNavigation : findToolSchema(name)!)
+    .inputSchema.properties;
   for (const [key, value] of Object.entries(params)) {
     // Models can pad an action with nulls for the group's other parameters.
     if (value === null && Object.hasOwn(fields, key)) {
@@ -1174,6 +1258,16 @@ export function resolveToolCall(name: string, args: Record<string, unknown>) {
     if (params[key] == null) {
       throw new Error(`${name} action=${action} requires ${key}`);
     }
+  }
+  if (
+    target === "switch_to_tab" &&
+    ((params.tabId == null) === (params.urlPattern == null) ||
+      (params.urlPattern != null &&
+        (typeof params.urlPattern !== "string" || !params.urlPattern.trim())))
+  ) {
+    throw new Error(
+      "navigate action=switch requires exactly one of tabId or urlPattern",
+    );
   }
   if (
     target === "fill_element_by_uid" &&

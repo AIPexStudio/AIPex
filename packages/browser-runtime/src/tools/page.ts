@@ -11,15 +11,12 @@ import { getActiveTab } from "./tab-utils";
 export const getPageMetadataTool = tool({
   name: "get_page_metadata",
   description: "Get page metadata including title, description, keywords, etc.",
-  parameters: z.object({}),
-  execute: async () => {
-    const tab = await getActiveTab();
-    if (!tab.id) {
-      return null;
-    }
-
+  parameters: z.object({ tabId: z.number().nullish() }),
+  execute: async ({ tabId }) => {
+    const targetTabId = tabId ?? (await getActiveTab()).id;
+    if (targetTabId == null) return null;
     const results = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
+      target: { tabId: targetTabId },
       func: () => {
         const getMetaContent = (name: string, property?: string) => {
           const selector = property
@@ -447,7 +444,7 @@ const MAX_EVAL_RESULT_CHARS = 16_000;
 export const evaluateScriptTool = tool({
   name: "evaluate_script",
   description:
-    "[FALLBACK — NON-SEMANTIC CONTROLS ONLY] Evaluate JavaScript in the target tab via CDP Runtime.evaluate. DO NOT use evaluate_script to read or scrape articles, search results, model cards, or page listings — use search_elements or extract_page_data(includeTabs=false, includeRawText=true) instead (1 call, far fewer turns). Use evaluate_script ONLY when search_elements misses a specific non-semantic icon/widget (e.g., an empty <span> button or slider handle) and you need its CSS selector or bounding box.",
+    "Evaluate JavaScript in tabId as a last resort for non-semantic controls missed by search_elements. Prefer page reading tools for articles, lists and tables. Stop if repeated attempts make no progress.",
   parameters: z.object({
     tabId: z
       .number()

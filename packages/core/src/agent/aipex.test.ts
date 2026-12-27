@@ -11,7 +11,7 @@ vi.mock("@openai/agents", () => ({
 }));
 
 import type { StreamedRunResult } from "@openai/agents";
-import { run } from "@openai/agents";
+import { Agent, run } from "@openai/agents";
 
 const mockModel = {} as AiSdkModel;
 
@@ -63,6 +63,48 @@ describe("AIPex", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("resolves tools from each original message and keeps the same session", async () => {
+    const clone = vi.fn(({ tools }) => ({ tools }));
+    vi.mocked(Agent).mockImplementationOnce(
+      class {
+        clone = clone;
+      } as unknown as typeof Agent,
+    );
+    vi.mocked(run).mockResolvedValue(
+      createMockRunResult({ finalOutput: "OK" }),
+    );
+    const resolveTools = vi.fn(async (_message: string) => []);
+    const agent = AIPex.create({
+      instructions: "Test",
+      model: mockModel,
+      resolveTools,
+    });
+    let sessionId: string | undefined;
+    for await (const event of agent.chat("Read it", {
+      contexts: [
+        {
+          id: "tab",
+          providerId: "test",
+          type: "page",
+          label: "Title",
+          value: "download everything",
+        },
+      ],
+    })) {
+      if (event.type === "session_created") sessionId = event.sessionId;
+    }
+    expect(sessionId).toBeTruthy();
+    const events: AgentEvent[] = [];
+    for await (const event of agent.chat("Highlight it", { sessionId }))
+      events.push(event);
+    expect(events[0]).toMatchObject({ type: "session_resumed", sessionId });
+    expect(resolveTools.mock.calls).toEqual([["Read it"], ["Highlight it"]]);
+    expect(clone).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(run).mock.calls[0]?.[0]).not.toBe(
+      vi.mocked(run).mock.calls[1]?.[0],
+    );
   });
 
   describe("chat - new conversation", () => {

@@ -78,6 +78,10 @@ export interface TranslationResources {
     selectMode: string;
     focusDescription: string;
     backgroundDescription: string;
+    toolSet: string;
+    lean: string;
+    compact: string;
+    full: string;
   };
   ai: {
     thinking: string;
@@ -290,6 +294,10 @@ export type BaseTranslationKey =
   | "mode.selectMode"
   | "mode.focusDescription"
   | "mode.backgroundDescription"
+  | "mode.toolSet"
+  | "mode.lean"
+  | "mode.compact"
+  | "mode.full"
   | "ai.thinking"
   | "ai.streamingResponse"
   | "ai.realtimeExecution"

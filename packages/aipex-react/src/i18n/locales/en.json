@@ -75,6 +75,10 @@
   "mode": {
     "focus": "Focus Mode",
     "background": "Background Mode",
+    "toolSet": "Tool set",
+    "lean": "Lean · 15 + on demand",
+    "compact": "Compact · 18 + on demand",
+    "full": "Full · 25",
     "selectMode": "Select automation mode",
     "focusDescription": "Visual feedback and window focus enabled",
     "backgroundDescription": "Silent operation, no window focus changes"
@@ -159,6 +163,7 @@
     "intervention": "User Intervention",
     "skill": "Skills",
     "search_elements": "Search Elements",
+    "read_page": "Read Page",
     "extract_page_data": "Extract Page Data",
     "get_all_tabs": "Get All Tabs",
     "get_current_tab": "Get Current Tab",

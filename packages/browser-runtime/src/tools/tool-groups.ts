@@ -41,16 +41,21 @@ function compactField(key: string, field: Property): Property {
 }
 
 function createGroup(
-  group: (typeof groups)[number],
+  group: {
+    name: string;
+    description: string;
+    actions: Record<string, string | undefined>;
+  },
   tools: Map<string, FunctionTool>,
+  discriminator: "action" | "mode" = "action",
 ): FunctionTool {
   const actions = new Map<string, FunctionTool>();
   const properties: Record<string, unknown> = {
-    action: { type: "string", enum: Object.keys(group.actions) },
+    [discriminator]: { type: "string", enum: Object.keys(group.actions) },
   };
   let common: string[] | undefined;
   for (const [action, name] of Object.entries(group.actions)) {
-    const tool = tools.get(name);
+    const tool = name && tools.get(name);
     if (!tool)
       throw new Error(`Unknown tool ${name} for ${group.name}.${action}`);
     actions.set(action, tool);
@@ -71,7 +76,7 @@ function createGroup(
     parameters: {
       type: "object",
       properties,
-      required: ["action", ...(common ?? [])],
+      required: [discriminator, ...(common ?? [])],
       additionalProperties: false,
     },
     isEnabled: async () => true,
@@ -83,12 +88,12 @@ function createGroup(
       } catch {
         return { success: false, error: "Expected a JSON object." };
       }
-      const { action, ...params } = args ?? {};
+      const { [discriminator]: action, ...params } = args ?? {};
       const target = typeof action === "string" && actions.get(action);
       if (!target) {
         return {
           success: false,
-          error: `${group.name} requires action: ${[...actions.keys()].join(", ")}.`,
+          error: `${group.name} requires ${discriminator}: ${[...actions.keys()].join(", ")}.`,
         };
       }
       for (const [key, value] of Object.entries(params)) {
@@ -145,4 +150,88 @@ export function groupBrowserTools(tools: FunctionTool[]): FunctionTool[] {
     }
   }
   return [...new Set(tools.map((tool) => replacements.get(tool.name) ?? tool))];
+}
+
+const deferredTools = new Set([
+  "computer",
+  "ungroup_tabs",
+  "highlight",
+  "download",
+  "intervention",
+  "skill",
+  "execute_skill_script",
+]);
+
+export function defaultTools(tools: FunctionTool[]): FunctionTool[] {
+  return tools.filter((tool) => !deferredTools.has(tool.name));
+}
+
+/** Reuse action validation and cancellation, exposing only the safe read parameters. */
+export function leanTools(
+  compact: FunctionTool[],
+  implementations: FunctionTool[],
+): FunctionTool[] {
+  const byName = new Map(implementations.map((tool) => [tool.name, tool]));
+  const extract = byName.get("extract_page_data")!;
+  const { tabId, rootSelector, format } = extract.parameters.properties;
+  byName.set("current_view", {
+    ...extract,
+    name: "current_view",
+    parameters: {
+      type: "object",
+      properties: { tabId, rootSelector, format },
+      required: [],
+      additionalProperties: false,
+    },
+    invoke(context, input, details) {
+      const args = JSON.parse(input);
+      return extract.invoke(
+        context,
+        JSON.stringify({
+          ...args,
+          includeTabs: false,
+          includeRawText: true,
+        }),
+        details,
+      );
+    },
+  });
+  const read = createGroup(
+    {
+      name: "read_page",
+      description:
+        "Read-only document data. content extracts articles, lists or tables from the current view (optional rootSelector and format markdown or json). metadata returns title, URL and tags. editor needs tabId and uid. For widgets, forms or instructions followed by actions, use search_elements first for both text and UIDs.",
+      actions: {
+        content: "current_view",
+        metadata: "get_page_metadata",
+        editor: "get_editor_value",
+      },
+    },
+    byName,
+    "mode",
+  );
+  const nav = groups.find((group) => group.name === "navigate")!;
+  const navigate = createGroup(
+    {
+      name: nav.name,
+      description:
+        "new opens url. go loads url in tabId. back and reload require tabId. Only reload accepts bypassCache. switch focuses a browser tab by tabId or unique urlPattern. Switch only when focus is needed.",
+      actions: { ...nav.actions, switch: "switch_to_tab" },
+    },
+    byName,
+  );
+  return compact.flatMap((tool) => {
+    switch (tool.name) {
+      case "navigate":
+        return [navigate];
+      case "extract_page_data":
+        return [read];
+      case "get_page_metadata":
+      case "get_editor_value":
+      case "switch_to_tab":
+        return [];
+      default:
+        return [tool];
+    }
+  });
 }

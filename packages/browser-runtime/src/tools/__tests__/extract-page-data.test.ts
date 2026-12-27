@@ -245,3 +245,25 @@ describe("formatExtractedResultAsMarkdown", () => {
     expect(md).toContain("> ⚠️ 提取异常：Request timeout");
   });
 });
+
+it("keeps unmatched text while avoiding duplicate visible prose and retaining repeated headings", () => {
+  const md = formatExtractedResultAsMarkdown({
+    success: true,
+    mode: "single",
+    contentBlocks: ["Panel", "Record 1", "Panel"],
+    rawText: "Panel Record 1 More Panel Record 10",
+  });
+  expect(md.match(/> Panel/g)).toHaveLength(2);
+  expect(md).toContain("> More\n> Record 10");
+  expect(md.match(/> Record 1\n/g)).toHaveLength(1);
+});
+
+it("only removes matching complete blocks from the visible text fallback", () => {
+  const base = { success: true, contentBlocks: ["8", "USD"] };
+  expect(
+    formatExtractedResultAsMarkdown({ ...base, rawText: "8 USD" }),
+  ).not.toContain("页面正文");
+  expect(
+    formatExtractedResultAsMarkdown({ ...base, rawText: "18 USDT" }),
+  ).toContain("> 18 USDT");
+});

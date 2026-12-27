@@ -31,7 +31,12 @@ const restrictions = new Map([
   ],
 ]);
 
-export function benchmarkTools(tools: NormalizedTool[]): NormalizedTool[] {
+export function benchmarkTools(
+  tools: NormalizedTool[],
+  fullCatalog = false,
+): NormalizedTool[] {
+  // Profile comparisons measure the exact published schemas. Execution restrictions still apply.
+  if (fullCatalog) return tools;
   return tools
     .filter((t) => !excluded.has(t.name))
     .map((t) => {
@@ -59,6 +64,7 @@ export function permittedCall(
 ) {
   const rule = restrictions.get(name);
   return (
+    !excluded.has(name) &&
     tools.some((tool) => tool.name === name) &&
     (!rule || (typeof action === "string" && rule.actions.includes(action)))
   );

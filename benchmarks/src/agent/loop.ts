@@ -18,7 +18,6 @@ import type {
 } from "../types.js";
 import {
   benchmarkTools,
-  isCompact,
   listTabs,
   openTab,
   permittedCall,
@@ -32,22 +31,21 @@ Rules:
 4. For information-retrieval tasks, report exact facts, numbers, titles, or text observed directly on the page. Never fabricate answers.
 5. If a page blocks access (e.g., CAPTCHA or bot protection), stop and report that clearly.`;
 
-const AIPEX_HINT = `
-Tool usage hint (AIPex MCP):
-- Start with \`search_elements(tabId, pattern)\` using glob patterns (e.g., \`{button,input,textbox,textarea,select,a,link,StaticText}*\` or \`*\` on compact widgets) to get both visible text and UIDs in 1 call (do NOT call \`extract_page_data\` with \`includeTabs=true\` on interactive widgets, as it clicks in-page tabs).
-- On compact pages (<=300 DOM nodes), action tools (\`click\`, \`fill_element_by_uid\`, \`hover_element_by_uid\`, \`select_option\`, \`drag_and_drop\`, \`press_key\`) automatically return a compact \`snapshotPreview\` with fresh UIDs — act directly on it without redundant \`extract_page_data\` or \`search_elements\` calls.
-- To read full articles, listings, model cards, or tables on content/search pages, prefer \`extract_page_data(tabId, includeTabs=false, includeRawText=true)\` in 1 call instead of multi-turn \`evaluate_script\` scraping.
-- Act using \`click\`, \`fill_element_by_uid\`, \`fill_form\`, \`select_option\`, \`drag_and_drop\` (supports UID, CSS selector, or deltaX/deltaY offsets), \`hover_element_by_uid\`, \`press_key\`, \`wait_for\`, \`upload_file_to_input\`, \`scroll_to_element\`.
-- Reserve \`evaluate_script\` + CSS \`selector\` fallbacks specifically for missing non-semantic icons/widgets when \`search_elements\` cannot find a control; do NOT loop \`wait_for\` on Cloudflare/CAPTCHA pages. Use \`computer\` only as a last resort.
-- Operate ONLY on the provided \`tabId\` (unless the task itself opens a child tab, in which case inspect \`get_all_tabs\` to find the newly opened child tab — never touch unrelated pre-existing tabs).`;
-
-const COMPACT_HINT = AIPEX_HINT.replaceAll(
-  "fill_element_by_uid",
-  "fill(action=text)",
-)
-  .replaceAll("select_option", "fill(action=select)")
-  .replaceAll("fill_form", "fill(action=form)")
-  .replaceAll("get_all_tabs", "get_tabs(action=all)");
+export function aipexHint(tools: NormalizedTool[]) {
+  const has = (name: string) => tools.some((tool) => tool.name === name);
+  const read = has("read_page")
+    ? "read_page(tabId, mode=content)"
+    : "extract_page_data(tabId, includeTabs=false, includeRawText=true)";
+  const tabs = has("get_tabs") ? "get_tabs(action=all)" : "get_all_tabs";
+  const fill = has("fill")
+    ? "fill(action=text|form|select)"
+    : "fill_element_by_uid, fill_form, select_option";
+  return `
+- Use only the assigned tabId. For a task-created child use ${tabs} to locate it. Never touch unrelated tabs.
+- For controls, start with search_elements(tabId, query), e.g. '*' on small widgets or '{button,input,textbox,textarea,select,link,StaticText}*'. Use fresh UIDs with click, ${fill}, drag_and_drop or press_key. Reuse snapshotPreview after actions.
+- For articles, listings, model cards and tables use ${read} directly. Do not click through in-page tabs just to read.
+- Reserve evaluate_script and CSS selectors for missing non-semantic controls. Do not repeat a failed approach or wait on access blocks. Screenshots are not visible to this text-only model.`;
+}
 
 const PLAYWRIGHT_HINT = `
 Tool usage hint (Playwright MCP):
@@ -75,6 +73,7 @@ export interface RunAgentTaskOptions {
   } | null>;
   initialAipexTabIds?: Set<number>;
   pageSettleMs?: number;
+  fullCatalog?: boolean;
 }
 
 export async function runAgentTask(
@@ -132,16 +131,14 @@ export async function runAgentTask(
   const setupMs = performance.now() - setupT0;
 
   const usableTools =
-    opts.runner === "aipex" ? benchmarkTools(opts.tools) : opts.tools;
+    opts.runner === "aipex"
+      ? benchmarkTools(opts.tools, opts.fullCatalog)
+      : opts.tools;
   const openAiTools = usableTools.map(mcpToolToOpenAiTool);
 
   const systemPrompt =
     COMMON_SYSTEM_PROMPT +
-    (opts.runner === "aipex"
-      ? isCompact(opts.tools)
-        ? COMPACT_HINT
-        : AIPEX_HINT
-      : PLAYWRIGHT_HINT);
+    (opts.runner === "aipex" ? aipexHint(usableTools) : PLAYWRIGHT_HINT);
 
   const userContent =
     opts.runner === "aipex"

@@ -110,7 +110,26 @@ If activation or restoration cannot be verified, traversal stops and the CLI pre
 
 ## Raw CLI
 
-`aipex-cli --list` and MCP `tools/list` expose the same 25 tools. Eight tools group related operations under a required `action` parameter. Use `aipex-cli --help <tool>` to check the arguments for each action.
+Set `AIPEX_TOOL_PROFILE` on each MCP bridge or raw CLI process to choose the tools advertised by `tools/list` and `aipex-cli --list`. Restart that client after changing profiles. Clients using the same daemon can choose different profiles. Existing command names stay callable in every profile, so use these settings for discovery only.
+
+| Profile | Advertised tools |
+| --- | --- |
+| `25` (default) | Full catalog for existing clients and older extensions. |
+| `18` | Omits `computer`, `highlight`, `download`, `ungroup_tabs`, `skill`, `execute_skill_script` and `intervention`. |
+| `15` | Also folds tab switching into `navigate` and replaces the three page readers with `read_page`. Requires an extension with `read_page` support. |
+
+Use `read_page` to read a single view without clicking page tabs. Use the full profile for advanced traversal with `extract_page_data`. To continue a long search, repeat the query with the returned `nextOffset` as `--offset`. Use `aipex-cli --help <tool>` to inspect the parameters.
+
+```bash
+AIPEX_TOOL_PROFILE=15 aipex-mcp-bridge
+AIPEX_TOOL_PROFILE=15 aipex-cli --list
+aipex-cli read_page --mode content --tabId 123 --rootSelector main
+aipex-cli read_page --mode metadata --tabId 123
+aipex-cli read_page --mode editor --tabId 123 --uid field-42
+aipex-cli navigate --action switch --tabId 123
+```
+
+The default catalog groups eight tools under a required `action` parameter.
 
 ```bash
 aipex-cli --list
@@ -163,6 +182,7 @@ aipex-mcp-daemon [--port <port>] [--host <host>]
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `AIPEX_TOOL_PROFILE` | `25` | Advertised catalog size, one of `15`, `18` or `25`. Unknown values use the full catalog. |
 | `AIPEX_WS_URL` | `ws://localhost:9223/cli` | WebSocket URL for raw `aipex-cli` |
 | `AIPEX_CONNECT_TIMEOUT` | `60000` | Max wait time for raw `aipex-cli` |
 | `BROWSER_CLI_WS_URL` | `ws://127.0.0.1:9223/cli` | WebSocket URL for `browser-cli` |

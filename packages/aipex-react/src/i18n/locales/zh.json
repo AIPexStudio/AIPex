@@ -75,6 +75,10 @@
   "mode": {
     "focus": "聚焦模式",
     "background": "后台模式",
+    "toolSet": "工具集",
+    "lean": "精简 · 15 项及按需工具",
+    "compact": "兼容 · 18 项及按需工具",
+    "full": "完整 · 25 项",
     "selectMode": "选择自动化模式",
     "focusDescription": "启用视觉反馈和窗口聚焦",
     "backgroundDescription": "静默操作，不改变窗口焦点"
@@ -159,6 +163,7 @@
     "intervention": "用户介入",
     "skill": "技能",
     "search_elements": "查找页面元素",
+    "read_page": "读取页面",
     "extract_page_data": "提取页面数据",
     "get_all_tabs": "获取所有标签页",
     "get_current_tab": "获取当前标签页",

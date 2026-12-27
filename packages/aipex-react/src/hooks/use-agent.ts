@@ -170,6 +170,10 @@ export function useAgent({
         contextManager,
         maxTurns,
         ...agentOptionsRef.current,
+        resolveTools: (message) =>
+          agentOptionsRef.current.resolveTools?.(message) ??
+          agentOptionsRef.current.tools ??
+          toolsRef.current,
       });
 
       setAgent(newAgent);

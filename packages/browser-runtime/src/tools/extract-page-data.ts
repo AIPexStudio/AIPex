@@ -143,6 +143,36 @@ function isLongField(field: ExtractedField): boolean {
   return false;
 }
 
+// The visible text fallback also contains rendered prose. Remove only whole,
+// ordered block matches, leaving repeated blocks and unmatched fragments intact.
+function extraVisibleText(section: ExtractedPageSection): string[] {
+  const raw = section.rawText?.trim();
+  if (!raw) return [];
+  const blocks = section.contentBlocks;
+  if (!blocks?.length) return raw.split(/\r?\n/);
+  const extra: string[] = [];
+  let cursor = 0;
+  for (const block of blocks) {
+    if (cursor >= raw.length) break;
+    if (!block) continue;
+    const start = raw.indexOf(block, cursor);
+    if (start < 0) continue;
+    const end = start + block.length;
+    // Don't remove substrings from longer names or numbers.
+    if (
+      (start > 0 && !/\s/.test(raw[start - 1]!)) ||
+      (end < raw.length && !/\s/.test(raw[end]!))
+    )
+      continue;
+    const before = raw.slice(cursor, start).trim();
+    if (before) extra.push(before);
+    cursor = end;
+  }
+  const rest = raw.slice(cursor).trim();
+  if (rest) extra.push(rest);
+  return extra;
+}
+
 export function formatExtractedResultAsMarkdown(
   result: ExtractedPageResult,
   timestamp?: string,
@@ -228,12 +258,13 @@ export function formatExtractedResultAsMarkdown(
     if (section.contentBlocks?.length) {
       for (const line of section.contentBlocks) lines.push("", `> ${line}`);
     }
-    if (section.rawText?.trim()) {
+    const extra = extraVisibleText(section);
+    if (extra.length) {
       lines.push(
         "",
         `${labelHeading} 页面正文`,
         "",
-        ...section.rawText.split(/\r?\n/).map((line) => `> ${line}`),
+        ...extra.map((line) => `> ${line}`),
       );
     }
     if (

@@ -23,7 +23,19 @@ AIPex is split into layers so each stays focused:
 
 ## Features
 
-### 1) `allBrowserTools` (25 tools)
+### 1) Browser tool profiles
+
+| Export | Focus-mode size | Usage |
+| --- | ---: | --- |
+| `leanBrowserTools` | 15 | The extension starts here. Use `navigate(action="switch")` to focus a tab and `read_page(mode="content" \| "metadata" \| "editor")` for read-only access. |
+| `compactBrowserTools` | 18 | Keeps the separate switch, content, metadata and editor tools. |
+| `allBrowserTools` | 25 | Full compatibility catalog used by `registerDefaultBrowserTools` and the default MCP bridge. |
+
+Choose a profile in the extension's automation mode menu. The selection applies to the next user turn. The two smaller profiles can add `computer`, `highlight`, `download`, `ungroup_tabs`, `intervention`, `skill` and `execute_skill_script` based on the task and run state. Background mode excludes screenshots and coordinate actions and rejects requests to switch the active tab. Pass a tab ID directly for background work.
+
+For interactive tasks, use `search_elements` for both visible text and control UIDs. To continue a long result, repeat the same query with `offset` set to the returned `nextOffset`. Run a fresh search after page changes. For articles and tables, `read_page` in content mode reads the current view without clicking. Specify `tabId` and `uid` in editor mode. For explicit in-page tab traversal, choose the 18 or 25 profile and use `extract_page_data`.
+
+#### Full catalog
 
 `allBrowserTools` is a curated bundle of `FunctionTool`s that an agent can call.
 It includes:
@@ -47,7 +59,7 @@ Each grouped tool takes an `action` from the options below. Call `findBrowserToo
 | Human assistance | `intervention` (list, info, request, cancel) |
 | Skills | `skill` (list, info, load, reference, asset), `execute_skill_script` |
 
-Use `search_elements` for interactive UIDs and `extract_page_data` for reading content such as articles or tables.
+For a read-only current view with the older API, use `extract_page_data` with `includeTabs=false`, `includeRawText=true` and no `targetTab`.
 
 **Disabled tools** (exist in code but not in default bundle):
 

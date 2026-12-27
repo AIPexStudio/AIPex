@@ -67,6 +67,10 @@ export class SkillExecutor {
       if (!skill) {
         throw new Error(`Skill not found: ${skillName}`);
       }
+      // Disabling a skill does not unload it from an active session.
+      if (skill.enabled === false) {
+        throw new Error(`Skill is disabled: ${skillName}`);
+      }
 
       // Read script content from ZenFS
       const skillPath = zenfs.getSkillPath(skill.id);

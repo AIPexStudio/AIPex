@@ -85,3 +85,19 @@ it.each([
         ],
   );
 });
+
+it("preserves exact tool definitions during profile comparisons without expanding execution access", () => {
+  const full = [
+    "execute_skill_script",
+    "ungroup_tabs",
+    "intervention",
+    "skill",
+    "click",
+  ].map((name) => ({ name }));
+  expect(benchmarkTools(full, true)).toEqual(full);
+  expect(permittedCall(full, "ungroup_tabs", undefined)).toBe(false);
+  expect(permittedCall(full, "execute_skill_script", undefined)).toBe(false);
+  expect(permittedCall(full, "skill", "load")).toBe(false);
+  expect(permittedCall(full, "intervention", "request")).toBe(false);
+  expect(permittedCall(full, "click", undefined)).toBe(true);
+});

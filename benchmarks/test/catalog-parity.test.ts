@@ -1,14 +1,24 @@
 import { afterAll, expect, it, vi } from "vitest";
-import { toolSchemas } from "../../mcp-bridge/src/tool-schemas";
-import { allBrowserTools } from "../../packages/browser-runtime/src/tools";
+import { getToolSchemas } from "../../mcp-bridge/src/tool-schemas";
+import {
+  allBrowserTools,
+  compactBrowserTools,
+  leanBrowserTools,
+} from "../../packages/browser-runtime/src/tools";
 import groups from "../../packages/browser-runtime/src/tools/tool-groups.json";
 import { benchmarkTools } from "../src/agent/aipex-tools";
 
 vi.hoisted(() => vi.stubGlobal("chrome", { tabs: {}, runtime: {} }));
 afterAll(() => vi.unstubAllGlobals());
 
-it("advertises the same browser tool names and input fields on both surfaces", () => {
-  const runtime = new Map(allBrowserTools.map((t) => [t.name, t]));
+it.each([
+  ["25", allBrowserTools],
+  ["18", compactBrowserTools],
+  ["15", leanBrowserTools],
+] as const)("keeps the %s-tool catalog in sync between Chrome and MCP", (profile, tools) => {
+  const toolSchemas = getToolSchemas(profile);
+  expect(toolSchemas).toHaveLength(Number(profile));
+  const runtime = new Map(tools.map((t) => [t.name, t]));
   expect(toolSchemas.map((t) => t.name).sort()).toEqual(
     [...runtime.keys()].sort(),
   );
@@ -17,19 +27,20 @@ it("advertises the same browser tool names and input fields on both surfaces", (
     expect(Object.keys(inputSchema.properties).sort(), name).toEqual(
       Object.keys(tool.parameters.properties).sort(),
     );
-    if (groups.some((g) => g.name === name)) {
+    if (groups.some((g) => g.name === name) || name === "read_page") {
       expect(new Set(inputSchema.required), name).toEqual(
         new Set(tool.parameters.required),
       );
-      expect(inputSchema.properties.action, name).toEqual(
-        tool.parameters.properties.action,
+      const key = name === "read_page" ? "mode" : "action";
+      expect(inputSchema.properties[key], name).toEqual(
+        tool.parameters.properties[key],
       );
     }
   }
 });
 
 it("keeps the same 38 allowed operations after benchmark filtering", () => {
-  const exposed = benchmarkTools(toolSchemas);
+  const exposed = benchmarkTools(getToolSchemas("25"));
   const operations = exposed.flatMap((tool) => {
     const group = groups.find((group) => group.name === tool.name);
     if (!group) return [tool.name];

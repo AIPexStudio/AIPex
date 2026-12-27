@@ -57,9 +57,17 @@ function matchGlob(
     }
   }
 
+  // In role queries an HTML anchor is exposed as an AX link. A bare
+  // "a*" must not match incidental letters in a UID or StaticText.
+  if (pattern.startsWith("a*")) {
+    if (!/^\s*[*→]?(?:uid=\S+\s+)?link\b/i.test(text) && !/<a>/i.test(text))
+      return false;
+    pattern = pattern.slice(1);
+  }
+
   // Convert glob pattern to regex
   let regexPattern = pattern
-    .replace(/[.*+^${}()|[\]\\]/g, "\\$&") // Escape regex special chars
+    .replace(/[.*?+^${}()|[\]\\]/g, "\\$&") // Escape regex special chars
     .replace(/\\\*/g, ".*") // * -> .*
     .replace(/\\\?/g, ".") // ? -> .
     .replace(/\\\[/g, "[") // Restore [ for char class
@@ -76,7 +84,7 @@ function matchGlob(
   });
 
   try {
-    const regex = new RegExp(`${regexPattern}`, "i");
+    const regex = new RegExp(regexPattern, caseSensitive ? "" : "i");
     return regex.test(text);
   } catch (error) {
     console.warn(`Invalid glob pattern: ${pattern}`, error);
@@ -130,6 +138,7 @@ export function searchSnapshotText(
     if (line === undefined) {
       continue;
     }
+    if (query === "*" && shouldUseGlob && shouldSkipLine(line)) continue;
     if (
       matchLine(line, searchTerms, matcherFns, caseSensitive, shouldUseGlob)
     ) {
@@ -203,8 +212,8 @@ function expandLineContext(
 }
 
 function shouldSkipLine(line: string): boolean {
-  const trimmedLine = line.trim();
-  return SKIP_ROLES.some((role) => trimmedLine.startsWith(role));
+  const trimmedLine = line.trim().replace(/^[*→]/, "");
+  return !trimmedLine || SKIP_ROLES.includes(trimmedLine);
 }
 
 export function parseSearchQuery(query: string): string[] {

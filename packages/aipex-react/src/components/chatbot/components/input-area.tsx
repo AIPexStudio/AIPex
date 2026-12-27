@@ -174,7 +174,11 @@ export function DefaultInputArea({
 
   const handleSubmit = useCallback(
     (message: PromptInputMessage) => {
-      const hasText = Boolean(message.text);
+      const selectedSkills = message.skills?.map((skill) => skill.name);
+      const text = selectedSkills?.length
+        ? `Use the selected skills ${JSON.stringify(selectedSkills)}.\n${message.text ?? ""}`
+        : message.text || "";
+      const hasText = Boolean(text);
       const hasAttachments = Boolean(message.files?.length);
       const hasContexts = Boolean(message.contexts?.length);
 
@@ -188,11 +192,7 @@ export function DefaultInputArea({
         return f as unknown as File;
       });
 
-      onSubmit(
-        message.text || "",
-        files,
-        message.contexts as ContextItem[] | undefined,
-      );
+      onSubmit(text, files, message.contexts as ContextItem[] | undefined);
     },
     [onSubmit],
   );

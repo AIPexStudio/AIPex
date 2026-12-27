@@ -69,6 +69,34 @@ describe("isIdempotentReadOnlyTool", () => {
       isIdempotentReadOnlyTool("extract_page_data", { includeTabs: true }),
     ).toBe(false);
     expect(isIdempotentReadOnlyTool("extract_page_data", {})).toBe(false);
+    expect(
+      isIdempotentReadOnlyTool("extract_page_data", {
+        includeTabs: false,
+        targetTab: "Details",
+      }),
+    ).toBe(false);
+    expect(isIdempotentReadOnlyTool("read_page", { mode: "content" })).toBe(
+      true,
+    );
+    expect(isIdempotentReadOnlyTool("read_page", { mode: "metadata" })).toBe(
+      true,
+    );
+    expect(
+      isIdempotentReadOnlyTool("read_page", {
+        mode: "editor",
+        tabId: 1,
+        uid: "field",
+      }),
+    ).toBe(true);
+    expect(
+      isIdempotentReadOnlyTool("read_page", {
+        mode: "content",
+        targetTab: "Details",
+      }),
+    ).toBe(false);
+    expect(
+      isIdempotentReadOnlyTool("navigate", { action: "switch", tabId: 1 }),
+    ).toBe(false);
     expect(isIdempotentReadOnlyTool("click", {})).toBe(false);
     expect(isIdempotentReadOnlyTool("fill_element_by_uid", {})).toBe(false);
     expect(isIdempotentReadOnlyTool("upload_file_to_input", {})).toBe(false);
@@ -123,16 +151,30 @@ describe("daemon-client disconnect retry safety", () => {
     );
   });
 
-  it("does NOT retry a mutating tool if connection drops after send", async () => {
-    const server = await startMockDaemon((_msg, _attempt, ws) => {
-      ws.terminate();
+  it.each([
+    ["click", { tabId: 1, uid: "submit-btn" }],
+    [
+      "extract_page_data",
+      { tabId: 1, includeTabs: false, targetTab: "Details" },
+    ],
+    ["navigate", { action: "switch", tabId: 1 }],
+  ] as const)("does not retry %s if connection drops after send", async (name, args) => {
+    const server = await startMockDaemon((msg, attempt, ws) => {
+      if (attempt === 1) ws.terminate();
+      else
+        ws.send(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: msg.id,
+            error: { message: "unexpected retry" },
+          }),
+        );
     });
 
-    const res = await callTool(
-      "click",
-      { tabId: 1, uid: "submit-btn" },
-      { host: "127.0.0.1", port: server.port },
-    );
+    const res = await callTool(name, args, {
+      host: "127.0.0.1",
+      port: server.port,
+    });
 
     expect(server.getAttempts()).toBe(1);
     expect(res.ok).toBe(false);
@@ -203,7 +245,9 @@ describe("daemon-client disconnect retry safety", () => {
 describe("clients connected to a legacy daemon", () => {
   const cwd = fileURLToPath(new URL("..", import.meta.url));
 
-  it("advertises only grouped names but routes both old and new calls over MCP", async () => {
+  it.each([
+    25, 18, 15,
+  ])("advertises %i tools but routes both old and new calls over MCP", async (count) => {
     const requests: unknown[] = [];
     const server = await startMockDaemon((msg, _attempt, ws) => {
       requests.push(msg.params);
@@ -229,10 +273,14 @@ describe("clients connected to a legacy daemon", () => {
           ],
           cwd,
           stderr: "pipe",
+          env: { AIPEX_TOOL_PROFILE: String(count) },
         }),
       );
       const { tools } = await client.listTools();
-      expect(tools).toHaveLength(25);
+      expect(tools).toHaveLength(count);
+      expect(tools.some((tool) => tool.name === "read_page")).toBe(
+        count === 15,
+      );
       expect(tools.map((tool) => tool.name)).toContain("get_tabs");
       expect(tools.map((tool) => tool.name)).not.toContain("get_tab_info");
       const legacy = { name: "get_tab_info", arguments: { tabId: 17 } };
@@ -250,7 +298,21 @@ describe("clients connected to a legacy daemon", () => {
         arguments: { action: "all", tabId: 17 },
       });
       expect(invalid.isError).toBe(true);
-      expect(requests).toEqual([legacy, legacy]);
+      const read = {
+        name: "read_page",
+        arguments: { mode: "metadata", tabId: 17 },
+      };
+      await client.callTool(read);
+      await client.callTool({
+        name: "navigate",
+        arguments: { action: "switch", tabId: 17 },
+      });
+      expect(requests).toEqual([
+        legacy,
+        legacy,
+        read,
+        { name: "switch_to_tab", arguments: { tabId: 17 } },
+      ]);
     } finally {
       await client.close();
     }

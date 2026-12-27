@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import groups from "../../packages/browser-runtime/src/tools/tool-groups.json";
 import { getToolSchema } from "../src/lib/command-registry.js";
-import { resolveToolCall, toolSchemas } from "../src/tool-schemas.js";
+import { getToolSchemas, resolveToolCall } from "../src/tool-schemas.js";
 
 describe("compact MCP tool discovery", () => {
+  const toolSchemas = getToolSchemas("25");
   it("exposes 25 unique names with no recommendations to use hidden tools", () => {
     expect(toolSchemas).toHaveLength(25);
     expect(new Set(toolSchemas.map((tool) => tool.name)).size).toBe(25);
@@ -129,5 +130,101 @@ describe("legacy wire compatibility", () => {
     ],
   ] as const)("rejects invalid %s arguments %o before dispatch", (name, args, error) => {
     expect(() => resolveToolCall(name, args)).toThrow(error);
+  });
+});
+
+describe("MCP discovery profiles", () => {
+  it("derives three catalogs while retaining the full compatibility default", () => {
+    expect(getToolSchemas()).toEqual(getToolSchemas("25"));
+    expect(getToolSchemas("unknown")).toEqual(getToolSchemas("25"));
+    const optional = new Set([
+      "computer",
+      "ungroup_tabs",
+      "download",
+      "highlight",
+      "skill",
+      "execute_skill_script",
+      "intervention",
+    ]);
+    expect(getToolSchemas("18")).toEqual(
+      getToolSchemas("25").filter((tool) => !optional.has(tool.name)),
+    );
+    expect(getToolSchemas("18")).toHaveLength(18);
+    const lean = getToolSchemas("15");
+    expect(lean).toHaveLength(15);
+    expect(new Set(lean.map((tool) => tool.name)).size).toBe(15);
+    expect(
+      lean.find((tool) => tool.name === "navigate")?.inputSchema.properties,
+    ).toMatchObject({
+      action: { enum: ["new", "go", "back", "reload", "switch"] },
+      urlPattern: { type: "string" },
+    });
+    expect(
+      lean.find((tool) => tool.name === "read_page")?.inputSchema,
+    ).toMatchObject({
+      properties: { mode: { enum: ["content", "metadata", "editor"] } },
+      required: ["mode"],
+    });
+    expect(
+      lean.find((tool) => tool.name === "search_elements")?.inputSchema
+        .properties.offset,
+    ).toMatchObject({
+      type: "integer",
+      minimum: 0,
+    });
+    expect(JSON.stringify(lean)).not.toMatch(
+      /extract_page_data|get_page_metadata|get_editor_value|switch_to_tab/,
+    );
+    expect(
+      getToolSchemas("18").find((tool) => tool.name === "navigate")?.inputSchema
+        .properties,
+    ).not.toHaveProperty("urlPattern");
+  });
+
+  it.each([
+    { tabId: 12 },
+    { urlPattern: "example.org" },
+  ])("maps switch to the existing wire protocol %o", (target) => {
+    expect(
+      resolveToolCall("navigate", { action: "switch", url: null, ...target }),
+    ).toEqual({
+      name: "switch_to_tab",
+      args: target,
+    });
+  });
+
+  it.each([
+    { mode: "content", tabId: 1, rootSelector: "main", format: "json" },
+    { mode: "metadata", tabId: 2 },
+    { mode: "editor", tabId: 3, uid: "editor-1" },
+  ])("sends only the requested read_page fields %o", (args) => {
+    expect(
+      resolveToolCall("read_page", { uid: null, format: null, ...args }),
+    ).toEqual({ name: "read_page", args });
+  });
+
+  it.each([
+    ["navigate", { action: "switch" }],
+    ["navigate", { action: "switch", tabId: 1, urlPattern: "example.org" }],
+    ["navigate", { action: "switch", urlPattern: "   " }],
+    [
+      "navigate",
+      {
+        action: "go",
+        tabId: 1,
+        url: "https://example.org",
+        urlPattern: "example.org",
+      },
+    ],
+    ["read_page", { mode: "content", includeTabs: true }],
+    ["read_page", { mode: "content", targetTab: "Details" }],
+    ["read_page", { mode: "content", uid: "secret" }],
+    ["read_page", { mode: "metadata", rootSelector: "body" }],
+    ["read_page", { mode: "editor", tabId: 1 }],
+    ["read_page", { mode: "editor", uid: "a" }],
+    ["read_page", { mode: "editor", uid: "a", tabId: 2, format: "json" }],
+    ["read_page", { mode: "other" }],
+  ] as const)("rejects invalid %s options %o before forwarding", (name, args) => {
+    expect(() => resolveToolCall(name, args)).toThrow();
   });
 });

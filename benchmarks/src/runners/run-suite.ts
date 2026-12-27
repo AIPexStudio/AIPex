@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { benchmarkTools, listTabs } from "../agent/aipex-tools.js";
+import { mcpToolToOpenAiTool } from "../llm/deepseek.js";
 import { parseArgs } from "./options.js";
 import "dotenv/config";
 import { startBenchmarkServer } from "../../fixtures/server.js";
@@ -85,7 +86,7 @@ function saveJsonAtomic(filePath: string, data: unknown) {
 }
 
 async function main() {
-  const { suite, resume, only, aipexOnly, outDir } = parseArgs();
+  const { suite, resume, only, aipexOnly, outDir, toolProfile } = parseArgs();
   const tasks = loadTasks(suite, only);
   if (tasks.length === 0) {
     throw new Error(`No tasks found for suite=${suite}`);
@@ -108,7 +109,7 @@ async function main() {
     );
   }
 
-  const aipex = new UnifiedMcpClient({ runner: "aipex" });
+  const aipex = new UnifiedMcpClient({ runner: "aipex", toolProfile });
   const pw = new UnifiedMcpClient({ runner: "playwright" });
 
   let aipexTools: NormalizedTool[] = [];
@@ -128,6 +129,11 @@ async function main() {
       );
     }
 
+    if (toolProfile && aipexTools.length !== Number(toolProfile))
+      throw new Error(
+        `Requested ${toolProfile} tools but received ${aipexTools.length}. Check the bridge build.`,
+      );
+    const exposed = benchmarkTools(aipexTools, !!toolProfile);
     const tabsBefore = await listTabs(aipex, aipexTools);
     for (const id of extractTabIdsFromAipex(tabsBefore.text)) {
       initialAipexTabIds.add(id);
@@ -151,7 +157,11 @@ async function main() {
       model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
       judgeModel: process.env.DEEPSEEK_JUDGE_MODEL || "deepseek-v4-pro",
       playwrightArgs: aipexOnly ? [] : pw.launchArgs,
-      exposedToolCount: benchmarkTools(aipexTools).length,
+      toolProfile,
+      exposedToolCount: exposed.length,
+      toolBytes: Buffer.byteLength(
+        JSON.stringify(exposed.map(mcpToolToOpenAiTool)),
+      ),
       aipexToolCount: aipexTools.length,
       playwrightToolCount: pwTools.length,
       initialChromeTabCount: initialAipexTabIds.size,
@@ -161,7 +171,9 @@ async function main() {
     if (
       previous &&
       aipexOnly &&
-      (previous.meta?.aipexToolCount !== meta.aipexToolCount ||
+      (previous.meta?.toolProfile !== toolProfile ||
+        (toolProfile && previous.meta?.toolBytes !== meta.toolBytes) ||
+        previous.meta?.aipexToolCount !== meta.aipexToolCount ||
         previous.meta?.exposedToolCount !== meta.exposedToolCount ||
         previous.meta?.model !== meta.model ||
         previous.meta?.judgeModel !== meta.judgeModel ||
@@ -210,6 +222,7 @@ async function main() {
           tools: runner === "aipex" ? aipexTools : pwTools,
           runner,
           runOrder: oi + 1,
+          fullCatalog: !!toolProfile,
           taskId: task.id,
           suite: task.suite,
           category: task.category,

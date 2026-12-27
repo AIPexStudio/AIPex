@@ -117,3 +117,22 @@ npm run report
 
 ## License
 MIT — see [`LICENSE`](LICENSE).
+
+
+## Comparing AIPex tool profiles
+
+Build the matching local extension and bridge, then start isolated Chrome as in option A. Run the following in `benchmarks/` with `AIPEX_BRIDGE_BIN` and `AIPEX_BRIDGE_ARGS` set as above. Supply the DeepSeek key via the local environment or `.env`.
+
+```sh
+for profile in 25 18 15; do
+  for suite in miniwob capabilities webvoyager; do
+    npx tsx src/runners/run-suite.ts --aipex-only --tool-profile "$profile" \
+      --out-dir "./profile-results/$profile" --suite "$suite" --resume
+  done
+done
+npx tsx src/report/compare-tools.ts --before ./profile-results/25 --after ./profile-results/15 --out ./profile-results/25-vs-15
+```
+
+Each profile advertises its exact catalog to the model. The runner still rejects excluded actions such as executing skill scripts, ungrouping tabs, loading skills and requesting intervention. Without `--tool-profile`, the normal benchmark also filters the definitions before prompting. The runner records the number and UTF-8 byte size of the definitions sent to the model. Use a fresh output directory when changing prompts or builds. Resume only interrupted runs with identical settings.
+
+This benchmark compares fixed MCP catalogs. The chat extension separately selects additional tools on demand. The agent uses the benchmark task instructions and a catalog-aware hint, so results do not measure the extension's chat system prompt.

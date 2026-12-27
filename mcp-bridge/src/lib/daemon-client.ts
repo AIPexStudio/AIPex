@@ -57,6 +57,7 @@ const READ_ONLY_IDEMPOTENT_TOOLS = new Set([
   "capture_screenshot",
   "capture_tab_screenshot",
   "get_editor_value",
+  "read_page",
 ]);
 
 export function isIdempotentReadOnlyTool(
@@ -67,7 +68,9 @@ export function isIdempotentReadOnlyTool(
     const call = resolveToolCall(name, args);
     return (
       READ_ONLY_IDEMPOTENT_TOOLS.has(call.name) ||
-      (call.name === "extract_page_data" && call.args.includeTabs === false)
+      (call.name === "extract_page_data" &&
+        call.args.includeTabs === false &&
+        call.args.targetTab == null)
     );
   } catch {
     return false;

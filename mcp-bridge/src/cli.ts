@@ -162,8 +162,8 @@ function parseToolArgs(
       process.exit(1);
     }
     const key = arg.slice(2);
-    if (key === "action" && Object.hasOwn(result, key)) {
-      process.stderr.write("Specify --action only once.\n");
+    if ((key === "action" || key === "mode") && Object.hasOwn(result, key)) {
+      process.stderr.write(`Specify --${key} only once.\n`);
       process.exit(1);
     }
     const value = rawArgs[++i];
@@ -186,9 +186,13 @@ function coerceValue(
   const type = schema?.type as string | undefined;
 
   switch (type) {
+    case "integer":
     case "number": {
       const num = Number(value);
-      if (Number.isNaN(num)) {
+      if (
+        !Number.isFinite(num) ||
+        (type === "integer" && !Number.isInteger(num))
+      ) {
         process.stderr.write(`--${key} expects a number, got: ${value}\n`);
         process.exit(1);
       }

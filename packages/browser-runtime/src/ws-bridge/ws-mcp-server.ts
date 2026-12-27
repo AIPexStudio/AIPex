@@ -13,6 +13,7 @@
  * side — the bridge handles that entirely with static tool schemas.
  */
 
+import { isCaptureScreenshotTool } from "@aipexstudio/aipex-core";
 import { findBrowserTool } from "../tools/index.js";
 import {
   type JSONRPCMessage,
@@ -48,37 +49,38 @@ function getReconnectDelayMs(attempt: number): number {
   return withJitter(Math.min(500 * 2 ** attempt, 10_000));
 }
 
-/**
- * Format a tool execution result into MCP content blocks.
- */
-function buildMcpContent(
-  data: unknown,
-): Array<{ type: string; text?: string; data?: string; mimeType?: string }> {
-  if (data === null || data === undefined) {
-    return [{ type: "text", text: "null" }];
-  }
+function imageBlock(url: string) {
+  const header = /^data:(image\/[\w.+-]+);base64,/i.exec(url);
+  if (!header || url.length === header[0].length) return;
+  return {
+    type: "image",
+    mimeType: header[1],
+    data: url.slice(header[0].length),
+  };
+}
 
+function buildMcpContent(name: string, data: unknown) {
   if (typeof data === "string") {
-    // Check if it's a base64 data URL (screenshot)
-    if (data.startsWith("data:image/")) {
-      const commaIndex = data.indexOf(",");
-      if (commaIndex > 0) {
-        const mimeType = data.slice(5, data.indexOf(";")) || "image/png";
-        const base64Data = data.slice(commaIndex + 1);
-        return [{ type: "image", data: base64Data, mimeType }];
-      }
-    }
-    return [{ type: "text", text: data }];
+    return [imageBlock(data) ?? { type: "text", text: data }];
   }
 
   try {
-    const serialized = JSON.stringify(data, null, 2);
-    return [
-      {
-        type: "text",
-        text: typeof serialized === "string" ? serialized : "null",
-      },
-    ];
+    if (
+      isCaptureScreenshotTool(name) &&
+      data &&
+      typeof data === "object" &&
+      "imageData" in data
+    ) {
+      const { imageData, ...metadata } = data;
+      const image =
+        typeof imageData === "string" ? imageBlock(imageData) : undefined;
+      const content = { type: "text", text: JSON.stringify(metadata) };
+      // Keep the screenshot reference for text clients. Never serialize pixels as text.
+      return image && !("sendToLLM" in metadata && metadata.sendToLLM === false)
+        ? [content, image]
+        : [content];
+    }
+    return [{ type: "text", text: JSON.stringify(data) ?? "null" }];
   } catch {
     return [{ type: "text", text: String(data) }];
   }
@@ -322,13 +324,14 @@ export class WsMcpServer {
         timeoutPromise,
       ]);
       const failed =
-        name === "extract_page_data" &&
+        (name === "extract_page_data" ||
+          (name === "read_page" && args.mode === "content")) &&
         (!result ||
           typeof result !== "object" ||
           !("success" in result) ||
           result.success !== true);
       await this.sendResult(request.id, {
-        content: buildMcpContent(result),
+        content: buildMcpContent(name, result),
         ...(failed ? { isError: true } : {}),
       });
     } catch (error) {

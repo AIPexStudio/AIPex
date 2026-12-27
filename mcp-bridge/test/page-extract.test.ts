@@ -81,6 +81,20 @@ describe("browser-cli page extract", () => {
     server.close();
     rmSync(dir, { recursive: true, force: true });
   });
+  it("continues a paged element search with numeric offset", async () => {
+    response = reply({ success: true, data: "next page" });
+    const result = await invokeOther(
+      "page",
+      "search",
+      "button*",
+      "--tab",
+      "42",
+      "--offset",
+      "350",
+    );
+    expect(result.code).toBe(0);
+    expect(requestArgs).toEqual({ tabId: 42, query: "button*", offset: 350 });
+  });
   it("defaults to Markdown with only a tab ID and no injected navigation flags", async () => {
     const file = join(dir, "view.md");
     response = reply({
@@ -114,6 +128,27 @@ describe("browser-cli page extract", () => {
     expect(
       toolFailure("extract_page_data", json, { format: "json" }),
     ).toBeUndefined();
+    expect(
+      toolFailure("read_page", json, { mode: "content", format: "json" }),
+    ).toBeUndefined();
+    expect(toolFailure("read_page", other, { mode: "content" })).toMatch(
+      /failed/,
+    );
+    expect(
+      toolFailure("read_page", other, { mode: "metadata" }),
+    ).toBeUndefined();
+    expect(
+      toolFailure(
+        "read_page",
+        reply({
+          success: true,
+          mode: "multi-tab",
+          format: "markdown",
+          markdown: "# Unexpected",
+        }),
+        { mode: "content" },
+      ),
+    ).toMatch(/single view/);
     response = other;
     const result = await invokeOther("tab", "list");
     expect(JSON.parse(result.stdout).data).toEqual({ items: [1, 2] });

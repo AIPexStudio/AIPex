@@ -134,6 +134,11 @@ addCommand("page", {
       type: "number",
       description: "Number of context lines to include",
     },
+    {
+      flag: "offset",
+      type: "number",
+      description: "Continue from nextOffset with the same query",
+    },
   ],
   examples: [
     'browser-cli page search "button*" --tab 123',
@@ -142,6 +147,7 @@ addCommand("page", {
   mapArgs: (positional, options) => ({
     tabId: options.tab as number,
     query: positional[0],
+    ...(options.offset != null ? { offset: options.offset as number } : {}),
     ...(options.context != null
       ? { contextLevels: options.context as number }
       : {}),

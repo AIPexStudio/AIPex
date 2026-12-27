@@ -603,7 +603,7 @@ export const getEditorValueTool = tool({
       handle = await getElementByUid(tabId, uid);
       if (!handle) {
         throw new Error(
-          "Element not found in current snapshot. Call take_snapshot first.",
+          "Element not found in current snapshot. Call search_elements first.",
         );
       }
 
@@ -665,7 +665,7 @@ export const fillFormTool = tool({
             uid: element.uid,
             success: false,
             error:
-              "Element not found in current snapshot. Call take_snapshot first.",
+              "Element not found in current snapshot. Call search_elements first.",
           });
           continue;
         }

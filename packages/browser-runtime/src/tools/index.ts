@@ -47,7 +47,7 @@ import {
   switchToTabTool,
   ungroupTabsTool,
 } from "./tab";
-import { groupBrowserTools } from "./tool-groups.js";
+import { defaultTools, groupBrowserTools, leanTools } from "./tool-groups.js";
 import { downloadChatImagesTool, downloadImageTool } from "./tools/downloads";
 import { uploadFileToInputTool } from "./tools/upload-file";
 
@@ -125,10 +125,13 @@ const browserFunctionTools: BrowserFunctionTool[] = [
 
 const implementations = browserFunctionTools as unknown as FunctionTool[];
 export const allBrowserTools = groupBrowserTools(implementations);
+export const compactBrowserTools = defaultTools(allBrowserTools);
+export const leanBrowserTools = leanTools(compactBrowserTools, implementations);
 
 /** Resolve current and legacy names without advertising duplicate tools. */
 export function findBrowserTool(name: string): FunctionTool | undefined {
   return (
+    leanBrowserTools.find((tool) => tool.name === name) ??
     allBrowserTools.find((tool) => tool.name === name) ??
     implementations.find((tool) => tool.name === name)
   );
