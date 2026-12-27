@@ -121,6 +121,26 @@ MIT — see [`LICENSE`](LICENSE).
 
 ## Comparing AIPex tool profiles
 
+### Tool selection in 2.2.45
+
+These [per-task results](results/tool-profiles-2.2.45.csv) cover five runs of the same 55 tasks with AIPex MCP. Each row below includes all tasks, including failures. The Playwright comparison at the top of this page used a separate run.
+
+| Run | Passed | Agent tokens | Tool requests | Adjacent repeats | Turn limit or timeout |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prior 25 | 47/55 | 3,912,424 | 393 | 39 | 3 |
+| Prior 15 | 44/55 | 3,344,642 | 440 | 55 | 7 |
+| Control 25 | 45/55 | 4,489,482 | 434 | 1 | 5 |
+| Intermediate 15 | 45/55 | 3,312,121 | 388 | 21 | 4 |
+| **Final 15** | **49/55** | **2,861,785** | **332** | **11** | **2** |
+
+The [25-tool control](https://github.com/AIPexStudio/AIPex/commit/fcaf22a9ad13092da6efd8a7afd99cf4d1c422ef) used the previous agent. The intermediate build blocked stalled scripts but still listed them. The [final build](https://github.com/AIPexStudio/AIPex/commit/8d2e7c592cf6d0632adbd2087e066a8c02458579) also temporarily removed paused tools from model requests and improved feedback for menus and autocomplete. It passed 29/30 MiniWoB++ tasks, 10/10 capability tasks and 10/15 WebVoyager tasks.
+
+- `deepseek-chat` ran each task. Agent tokens include cached input and output. The 40 local tasks used page checks. The 15 live tasks used a blind `deepseek-v4-pro` judge whose tokens are excluded.
+- An adjacent repeat is a request with the same tool name and arguments as the previous request in that task. Requests include suppressed attempts. Of the final 332 requests, 4 were suppressed and 328 reached the bridge.
+- Live pages vary, and the builds changed both prompts and runtime behavior. These results cannot isolate the effect of tool count. Alternating between a list and a detail page can still exhaust the turn budget without producing adjacent repeats.
+
+### Run a profile comparison
+
 Build the matching local extension and bridge, then start isolated Chrome as in option A. Run the following in `benchmarks/` with `AIPEX_BRIDGE_BIN` and `AIPEX_BRIDGE_ARGS` set as above. Supply the DeepSeek key via the local environment or `.env`.
 
 ```sh
