@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { benchmarkTools, listTabs } from "../agent/aipex-tools.js";
+import { parseArgs } from "./options.js";
 import "dotenv/config";
 import { startBenchmarkServer } from "../../fixtures/server.js";
 import { runAgentTask } from "../agent/loop.js";
@@ -22,33 +24,6 @@ import type {
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const DATASETS_DIR = path.join(ROOT, "datasets");
-const RESULTS_DIR = path.join(ROOT, "results");
-
-function parseArgs(): {
-  suite: SuiteName;
-  resume: boolean;
-  only?: Set<string>;
-} {
-  const args = process.argv.slice(2);
-  let suite: SuiteName = "pilot";
-  let resume = false;
-  let only: Set<string> | undefined;
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--suite" && args[i + 1]) {
-      suite = args[++i] as SuiteName;
-    } else if (args[i] === "--resume") {
-      resume = true;
-    } else if (args[i] === "--only" && args[i + 1]) {
-      only = new Set(
-        args[++i]
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      );
-    }
-  }
-  return { suite, resume, only };
-}
 
 function loadTasks(suite: SuiteName, only?: Set<string>): AnyTask[] {
   const readJson = <T>(name: string): T =>
@@ -110,18 +85,18 @@ function saveJsonAtomic(filePath: string, data: unknown) {
 }
 
 async function main() {
-  const { suite, resume, only } = parseArgs();
+  const { suite, resume, only, aipexOnly, outDir } = parseArgs();
   const tasks = loadTasks(suite, only);
   if (tasks.length === 0) {
     throw new Error(`No tasks found for suite=${suite}`);
   }
 
-  const outFile = path.join(RESULTS_DIR, `${suite}.json`);
-  const existingRuns: RunResult[] =
+  const outFile = path.join(outDir, `${suite}.json`);
+  const previous =
     resume && fs.existsSync(outFile)
-      ? ((JSON.parse(fs.readFileSync(outFile, "utf8")) as { runs: RunResult[] })
-          .runs ?? [])
-      : [];
+      ? JSON.parse(fs.readFileSync(outFile, "utf8"))
+      : null;
+  const existingRuns: RunResult[] = previous?.runs ?? [];
   const doneKeys = new Set(existingRuns.map((r) => `${r.taskId}::${r.runner}`));
   const allRuns: RunResult[] = [...existingRuns];
 
@@ -153,7 +128,7 @@ async function main() {
       );
     }
 
-    const tabsBefore = await aipex.callTool("get_all_tabs", {});
+    const tabsBefore = await listTabs(aipex, aipexTools);
     for (const id of extractTabIdsFromAipex(tabsBefore.text)) {
       initialAipexTabIds.add(id);
     }
@@ -161,31 +136,52 @@ async function main() {
       `  Preserving ${initialAipexTabIds.size} pre-existing Chrome tabs`,
     );
 
-    console.log("Connecting to @playwright/mcp...");
-    const pConn = await pw.connect();
-    pwTools = pConn.tools;
-    console.log(
-      `  Playwright MCP connected in ${pConn.connectMs.toFixed(0)}ms (${pwTools.length} tools) | args=${pw.launchArgs.join(" ")}`,
-    );
-
+    if (!aipexOnly) {
+      console.log("Connecting to @playwright/mcp...");
+      const pConn = await pw.connect();
+      pwTools = pConn.tools;
+      console.log(
+        `  Playwright MCP connected in ${pConn.connectMs.toFixed(0)}ms (${pwTools.length} tools) | args=${pw.launchArgs.join(" ")}`,
+      );
+    }
     // Save metadata header
     const meta = {
       suite,
       generatedAt: new Date().toISOString(),
       model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
       judgeModel: process.env.DEEPSEEK_JUDGE_MODEL || "deepseek-v4-pro",
-      playwrightArgs: pw.launchArgs,
+      playwrightArgs: aipexOnly ? [] : pw.launchArgs,
+      exposedToolCount: benchmarkTools(aipexTools).length,
       aipexToolCount: aipexTools.length,
       playwrightToolCount: pwTools.length,
       initialChromeTabCount: initialAipexTabIds.size,
       totalTasks: tasks.length,
     };
 
+    if (
+      previous &&
+      aipexOnly &&
+      (previous.meta?.aipexToolCount !== meta.aipexToolCount ||
+        previous.meta?.exposedToolCount !== meta.exposedToolCount ||
+        previous.meta?.model !== meta.model ||
+        previous.meta?.judgeModel !== meta.judgeModel ||
+        previous.meta?.totalTasks !== tasks.length ||
+        existingRuns.some(
+          (run) =>
+            run.runner !== "aipex" ||
+            !tasks.some((task) => task.id === run.taskId),
+        ))
+    )
+      throw new Error("Benchmark configuration changed. Use a new --out-dir.");
+
     for (let i = 0; i < tasks.length; i++) {
       const task = tasks[i];
       // Interleave order to neutralize DeepSeek cache & network drift
-      const order: RunnerName[] =
-        i % 2 === 0 ? ["aipex", "playwright"] : ["playwright", "aipex"];
+      const order: RunnerName[] = aipexOnly
+        ? ["aipex"]
+        : i % 2 === 0
+          ? ["aipex", "playwright"]
+          : ["playwright", "aipex"];
 
       console.log(
         `\n[${i + 1}/${tasks.length}] ${task.id} (${task.category}) — order: ${order.join(" -> ")}`,
@@ -261,7 +257,7 @@ async function main() {
     }
 
     // Verify user Chrome tab integrity
-    const tabsAfter = await aipex.callTool("get_all_tabs", {});
+    const tabsAfter = await listTabs(aipex, aipexTools);
     const afterIds = extractTabIdsFromAipex(tabsAfter.text);
     const leaked = afterIds.filter((id) => !initialAipexTabIds.has(id));
     console.log(
@@ -278,7 +274,7 @@ async function main() {
     console.log(`Saved ${allRuns.length} runs to ${outFile}`);
   } finally {
     await aipex.close();
-    await pw.close();
+    if (!aipexOnly) await pw.close();
     if (server) await server.close();
   }
 }

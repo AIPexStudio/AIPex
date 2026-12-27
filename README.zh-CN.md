@@ -141,7 +141,7 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 2. 将 WebSocket URL 设置为 `ws://localhost:9223/extension`
 3. 点击 **连接**
 
-你的 AI 助手现在可以通过 MCP 使用 30+ 个浏览器自动化工具。更多配置详见 [mcp-bridge/README.md](mcp-bridge/README.md)。
+你的 AI 助手现在可以通过 MCP 使用 25 个浏览器自动化工具。更多配置详见 [mcp-bridge/README.md](mcp-bridge/README.md)。
 
 ---
 
@@ -167,7 +167,7 @@ browser-cli interact click btn-42 --tab 123
 
 AIPex 提供了一个 **`aipex-browser`** skill —— 供支持 skill 协议的 agent（如 [Claude Code](https://claude.ai/code) 及兼容 [OpenClaw](https://openclaw.dev) 的运行时）使用的即开即用自动化技能包。
 
-该 skill 内置了工具使用策略、所有 30+ 浏览器工具的完整参数 schema，以及常用自动化模式，让 agent 无需自行摸索即可高效控制浏览器。
+该 skill 内置了工具使用策略、全部 25 个浏览器工具的完整参数 schema，以及常用自动化模式，让 agent 无需自行摸索即可高效控制浏览器。
 
 详见 [`skill/SKILL.md`](skill/SKILL.md)。
 

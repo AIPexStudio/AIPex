@@ -150,7 +150,7 @@ export const requestInterventionTool = tool({
       .nullable()
       .default({})
       .describe(
-        "Intervention-specific parameters. See get_intervention_info for details.",
+        "Intervention-specific parameters. See intervention(action='info') for details.",
       ),
     timeout: z
       .number()

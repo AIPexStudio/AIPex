@@ -108,3 +108,4 @@ export {
 } from "./utils/errors.js";
 export { generateId } from "./utils/id-generator.js";
 export { safeJsonParse } from "./utils/json.js";
+export { isCaptureScreenshotTool } from "./utils/screenshot-shaping.js";

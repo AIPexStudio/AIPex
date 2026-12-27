@@ -3,15 +3,9 @@
  * Converts between aipex-react UIMessage and browser-runtime ConversationData format
  */
 
+import { isCaptureScreenshotTool } from "@aipexstudio/aipex-core";
 import type { UIMessage as ReactUIMessage } from "@aipexstudio/aipex-react/types";
 import type { UIMessage as RuntimeUIMessage } from "@aipexstudio/browser-runtime";
-
-/** Tool names whose results may include screenshot image data */
-const SCREENSHOT_TOOL_NAMES = new Set([
-  "capture_screenshot",
-  "capture_screenshot_with_highlight",
-  "capture_tab_screenshot",
-]);
 
 /** Placeholder that replaces base64 imageData in stored tool results */
 const IMAGE_DATA_PLACEHOLDER =
@@ -44,7 +38,7 @@ function extractScreenshotInfo(
   toolName: string,
   parsedOutput: unknown,
 ): ScreenshotToolInfo | null {
-  if (!SCREENSHOT_TOOL_NAMES.has(toolName)) return null;
+  if (!isCaptureScreenshotTool(toolName)) return null;
   const actual = getScreenshotActualData(parsedOutput);
   if (!actual) return null;
 
@@ -68,7 +62,7 @@ function stripImageDataFromToolOutput(
   toolName: string,
   content: string,
 ): string {
-  if (!SCREENSHOT_TOOL_NAMES.has(toolName)) return content;
+  if (!isCaptureScreenshotTool(toolName)) return content;
 
   const parsed = safeJsonParse<Record<string, unknown>>(content);
   if (!parsed) return content;

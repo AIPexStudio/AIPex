@@ -150,6 +150,16 @@
     "openSettings": "Open Settings"
   },
   "tools": {
+    "get_tabs": "Inspect Tabs",
+    "navigate": "Navigate",
+    "fill": "Fill Fields",
+    "screenshot": "Screenshot",
+    "highlight": "Highlight",
+    "download": "Download Images",
+    "intervention": "User Intervention",
+    "skill": "Skills",
+    "search_elements": "Search Elements",
+    "extract_page_data": "Extract Page Data",
     "get_all_tabs": "Get All Tabs",
     "get_current_tab": "Get Current Tab",
     "switch_to_tab": "Switch to Tab",

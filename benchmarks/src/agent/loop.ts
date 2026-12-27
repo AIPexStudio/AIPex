@@ -16,6 +16,13 @@ import type {
   RunResult,
   ToolCallRecord,
 } from "../types.js";
+import {
+  benchmarkTools,
+  isCompact,
+  listTabs,
+  openTab,
+  permittedCall,
+} from "./aipex-tools.js";
 
 const COMMON_SYSTEM_PROMPT = `You are a careful, fast browser automation agent completing a single benchmark task.
 Rules:
@@ -33,6 +40,14 @@ Tool usage hint (AIPex MCP):
 - Act using \`click\`, \`fill_element_by_uid\`, \`fill_form\`, \`select_option\`, \`drag_and_drop\` (supports UID, CSS selector, or deltaX/deltaY offsets), \`hover_element_by_uid\`, \`press_key\`, \`wait_for\`, \`upload_file_to_input\`, \`scroll_to_element\`.
 - Reserve \`evaluate_script\` + CSS \`selector\` fallbacks specifically for missing non-semantic icons/widgets when \`search_elements\` cannot find a control; do NOT loop \`wait_for\` on Cloudflare/CAPTCHA pages. Use \`computer\` only as a last resort.
 - Operate ONLY on the provided \`tabId\` (unless the task itself opens a child tab, in which case inspect \`get_all_tabs\` to find the newly opened child tab — never touch unrelated pre-existing tabs).`;
+
+const COMPACT_HINT = AIPEX_HINT.replaceAll(
+  "fill_element_by_uid",
+  "fill(action=text)",
+)
+  .replaceAll("select_option", "fill(action=select)")
+  .replaceAll("fill_form", "fill(action=form)")
+  .replaceAll("get_all_tabs", "get_tabs(action=all)");
 
 const PLAYWRIGHT_HINT = `
 Tool usage hint (Playwright MCP):
@@ -78,12 +93,10 @@ export async function runAgentTask(
 
   try {
     if (opts.runner === "aipex") {
-      const res = await opts.client.callTool("create_new_tab", {
-        url: opts.startUrl,
-      });
+      const res = await openTab(opts.client, opts.tools, opts.startUrl);
       assignedTabId = extractCreatedTabId(res.text);
       if (assignedTabId === null) {
-        const tabsRes = await opts.client.callTool("get_all_tabs", {});
+        const tabsRes = await listTabs(opts.client, opts.tools);
         const nowIds = extractTabIdsFromAipex(tabsRes.text);
         const created = nowIds.find((id) => !opts.initialAipexTabIds?.has(id));
         assignedTabId = created ?? nowIds[nowIds.length - 1] ?? null;
@@ -118,22 +131,17 @@ export async function runAgentTask(
 
   const setupMs = performance.now() - setupT0;
 
-  // Exclude destructive/unrelated tools that shouldn't close user tabs during AIPex runs
-  const usableTools = opts.tools.filter((t) => {
-    if (opts.runner === "aipex") {
-      if (t.name === "ungroup_tabs" || t.name === "organize_tabs") return false;
-      if (t.name === "request_intervention" || t.name === "cancel_intervention")
-        return false;
-      if (t.name === "load_skill" || t.name === "execute_skill_script")
-        return false;
-    }
-    return true;
-  });
+  const usableTools =
+    opts.runner === "aipex" ? benchmarkTools(opts.tools) : opts.tools;
   const openAiTools = usableTools.map(mcpToolToOpenAiTool);
 
   const systemPrompt =
     COMMON_SYSTEM_PROMPT +
-    (opts.runner === "aipex" ? AIPEX_HINT : PLAYWRIGHT_HINT);
+    (opts.runner === "aipex"
+      ? isCompact(opts.tools)
+        ? COMPACT_HINT
+        : AIPEX_HINT
+      : PLAYWRIGHT_HINT);
 
   const userContent =
     opts.runner === "aipex"
@@ -210,15 +218,21 @@ export async function runAgentTask(
 
         let stoppedByOracle = false;
         for (const tc of llmRes.toolCalls) {
-          // Guard user's pre-existing Chrome tabs from accidental close_tab calls
+          const forbidden = !permittedCall(
+            usableTools,
+            tc.name,
+            tc.argumentsParsed.action,
+          );
           if (
             opts.runner === "aipex" &&
-            tc.name === "close_tab" &&
-            typeof tc.argumentsParsed.tabId === "number" &&
-            opts.initialAipexTabIds?.has(tc.argumentsParsed.tabId)
+            (forbidden ||
+              (tc.name === "close_tab" &&
+                typeof tc.argumentsParsed.tabId === "number" &&
+                opts.initialAipexTabIds?.has(tc.argumentsParsed.tabId)))
           ) {
-            const blockedMsg =
-              "Refused: cannot close pre-existing user Chrome tab.";
+            const blockedMsg = forbidden
+              ? "Refused: unavailable benchmark tool or action."
+              : "Refused: cannot close pre-existing user Chrome tab.";
             messages.push({
               role: "tool",
               tool_call_id: tc.id,
@@ -240,7 +254,11 @@ export async function runAgentTask(
             continue;
           }
 
-          if (opts.runner === "aipex" && tc.name === "create_new_tab") {
+          if (
+            opts.runner === "aipex" &&
+            (tc.name === "create_new_tab" ||
+              (tc.name === "navigate" && tc.argumentsParsed.action === "new"))
+          ) {
             const tr = await opts.client.callTool(tc.name, tc.argumentsParsed);
             const newId = extractCreatedTabId(tr.text);
             if (newId !== null && !opts.initialAipexTabIds?.has(newId)) {
@@ -269,7 +287,8 @@ export async function runAgentTask(
             });
           } else {
             const tr = await opts.client.callTool(tc.name, tc.argumentsParsed);
-            const isTabListing = tc.name === "get_all_tabs";
+            const isTabListing =
+              tc.name === "get_all_tabs" || tc.name === "get_tabs";
             if (typeof tc.argumentsParsed.url === "string")
               visitedUrls.add(tc.argumentsParsed.url);
             if (!isTabListing) {
@@ -349,7 +368,7 @@ export async function runAgentTask(
   // 3. Cleanup ONLY benchmark-created tabs
   try {
     if (opts.runner === "aipex" && opts.initialAipexTabIds) {
-      const tabsRes = await opts.client.callTool("get_all_tabs", {});
+      const tabsRes = await listTabs(opts.client, opts.tools);
       const currentIds = extractTabIdsFromAipex(tabsRes.text);
       const toClose = new Set<number>(
         createdAipexTabs.filter((id) => !opts.initialAipexTabIds!.has(id)),
@@ -419,6 +438,8 @@ export async function runAgentTask(
     runner: opts.runner,
     runOrder: opts.runOrder,
     runId: opts.runId,
+    maxTurns: opts.maxTurns,
+    timeoutMs: opts.timeoutMs,
     startUrl: opts.startUrl,
     prompt: opts.prompt,
     pass: oracleDone ? oraclePass : false,

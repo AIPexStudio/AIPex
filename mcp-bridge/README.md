@@ -110,15 +110,30 @@ If activation or restoration cannot be verified, traversal stops and the CLI pre
 
 ## Raw CLI
 
-`aipex-cli` remains available for direct tool calls:
+`aipex-cli --list` and MCP `tools/list` expose the same 25 tools. Eight tools group related operations under a required `action` parameter. Use `aipex-cli --help <tool>` to check the arguments for each action.
 
 ```bash
 aipex-cli --list
-aipex-cli get_all_tabs
-aipex-cli create_new_tab --url https://example.com
+aipex-cli --help fill
+aipex-cli get_tabs --action all
+aipex-cli navigate --action new --url https://example.com
 aipex-cli search_elements --tabId 123 --query "button*"
-aipex-cli --json '{"name":"capture_screenshot","arguments":{}}'
+aipex-cli fill --action text --tabId 123 --uid field-42 --value "Hello"
+aipex-cli --json '{"name":"screenshot","arguments":{"action":"active"}}'
 ```
+
+| Tool | Actions |
+| --- | --- |
+| `get_tabs` | `all`, `current`, `info` |
+| `navigate` | `new`, `go`, `back`, `reload` |
+| `fill` | `text`, `form`, `select` |
+| `screenshot` | `active`, `tab`, `highlight` |
+| `highlight` | `element`, `text` |
+| `download` | `image`, `chat` |
+| `intervention` | `list`, `info`, `request`, `cancel` |
+| `skill` | `list`, `info`, `load`, `reference`, `asset` |
+
+Existing `browser-cli` commands and direct calls such as `aipex-cli get_all_tabs` still work. The bridge and daemon translate grouped calls into the original extension protocol for compatibility with AIPex 2.2.43.
 
 ## Why It Is Fast
 

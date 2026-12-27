@@ -3,10 +3,7 @@ import { WsMcpServer } from "./ws-mcp-server";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("../tools/index.js", () => ({
-  allBrowserTools: [
-    { name: "extract_page_data", invoke },
-    { name: "other", invoke },
-  ],
+  findBrowserTool: (name: string) => ({ name, invoke }),
 }));
 afterEach(() => {
   vi.useRealTimers();

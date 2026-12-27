@@ -6,15 +6,14 @@
  * class simply executes tools and returns results.
  *
  * Handles:
- *   - tools/call   -- executes a tool from allBrowserTools
+ *   - tools/call   -- executes a current or legacy browser tool
  *   - ping         -- responds with {} for keepalive
  *
  * No MCP protocol negotiation (initialize, tools/list) is needed on this
  * side — the bridge handles that entirely with static tool schemas.
  */
 
-import type { FunctionTool } from "@aipexstudio/aipex-core";
-import { allBrowserTools } from "../tools/index.js";
+import { findBrowserTool } from "../tools/index.js";
 import {
   type JSONRPCMessage,
   type JSONRPCRequest,
@@ -47,13 +46,6 @@ function getReconnectDelayMs(attempt: number): number {
   const withJitter = (base: number) =>
     Math.round(base * (0.7 + Math.random() * 0.6));
   return withJitter(Math.min(500 * 2 ** attempt, 10_000));
-}
-
-/**
- * Find a tool by name from the registered browser tools.
- */
-function findBrowserTool(name: string): FunctionTool | undefined {
-  return allBrowserTools.find((t) => t.name === name);
 }
 
 /**

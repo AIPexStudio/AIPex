@@ -108,7 +108,7 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 2. WebSocket-URL auf `ws://localhost:9223` setzen
 3. Auf **Verbinden** klicken
 
-Ihr Agent verfügt jetzt über 30+ Browser-Automatisierungstools via MCP. Siehe [mcp-bridge/README.md](mcp-bridge/README.md) für erweiterte Optionen.
+Ihr Agent verfügt jetzt über 25 Browser-Automatisierungstools via MCP. Siehe [mcp-bridge/README.md](mcp-bridge/README.md) für erweiterte Optionen.
 
 ---
 
@@ -116,7 +116,7 @@ Ihr Agent verfügt jetzt über 30+ Browser-Automatisierungstools via MCP. Siehe 
 
 AIPex liefert ein **`aipex-browser`**-Skill — ein sofort einsatzbereites Skill-Paket für Agenten, die das Skill-Protokoll unterstützen (wie [Claude Code](https://claude.ai/code) und [OpenClaw](https://openclaw.dev)-kompatible Runtimes).
 
-Das Skill enthält eine Werkzeugstrategie, vollständige Parameterschemata für alle 30+ Browser-Tools und gängige Automatisierungsmuster — sodass der Agent den Browser sofort effizient steuern kann.
+Das Skill enthält eine Werkzeugstrategie, vollständige Parameterschemata für alle 25 Browser-Tools und gängige Automatisierungsmuster — sodass der Agent den Browser sofort effizient steuern kann.
 
 Siehe [`skill/SKILL.md`](skill/SKILL.md) für die vollständige Definition.
 

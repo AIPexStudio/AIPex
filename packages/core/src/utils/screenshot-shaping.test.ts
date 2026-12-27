@@ -152,9 +152,12 @@ describe("shapeScreenshotItems", () => {
     expect(shaped[0]).toEqual(items[0]);
   });
 
-  it("should handle capture_tab_screenshot the same way", () => {
+  it.each([
+    "screenshot",
+    "capture_tab_screenshot",
+  ])("should handle %s the same way", (name) => {
     const toolResult = createScreenshotToolResult();
-    (toolResult as { name: string }).name = "capture_tab_screenshot";
+    (toolResult as { name: string }).name = name;
     const shaped = shapeScreenshotItems([toolResult]);
 
     expect(shaped.length).toBe(2);

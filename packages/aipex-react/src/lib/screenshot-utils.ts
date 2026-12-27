@@ -3,12 +3,8 @@
  * from tool results.
  */
 
-/** Tool names that produce screenshot image data */
-const SCREENSHOT_TOOL_NAMES = new Set([
-  "capture_screenshot",
-  "capture_screenshot_with_highlight",
-  "capture_tab_screenshot",
-]);
+import { isCaptureScreenshotTool } from "@aipexstudio/aipex-core";
+export { isCaptureScreenshotTool };
 
 /** URL prefix used in markdown for screenshot references */
 export const AIPEX_SCREENSHOT_URL_PREFIX = "https://aipex-screenshot.invalid/";
@@ -19,13 +15,6 @@ const SCREENSHOT_PLACEHOLDER_REGEX = /\[\[screenshot:([^\]]+)\]\]/g;
 /** Validate that a uid looks like a screenshot uid */
 export function isValidScreenshotUid(uid: string): boolean {
   return /^screenshot_\d+_[a-z0-9]{1,20}$/i.test(uid);
-}
-
-/**
- * Check if a tool is a screenshot/capture tool.
- */
-export function isCaptureScreenshotTool(toolName: string): boolean {
-  return SCREENSHOT_TOOL_NAMES.has(toolName);
 }
 
 export interface ScreenshotExtraction {
@@ -39,7 +28,7 @@ export interface ScreenshotExtraction {
 
 /**
  * Extract screenshot info from a tool result.
- * Works with capture_screenshot and capture_tab_screenshot tools.
+ * Handles both current and legacy screenshot results.
  *
  * Supports multiple result formats:
  * - Object: { success, imageData, sendToLLM, screenshotUid }

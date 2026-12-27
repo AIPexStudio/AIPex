@@ -142,9 +142,54 @@ async function stampDomElementBySelector(
   return uid;
 }
 
+// Chrome exposes native date/time segments as spinbuttons. They accept CDP
+// input events without updating the actual input value. Index their owners
+// only on the first spinbutton fill in each snapshot.
+const datePartHints = new WeakMap<
+  snapshotProvider.UnifiedSnapshot,
+  Map<string, string>
+>();
+
+function checkFillTarget(
+  snapshot: snapshotProvider.UnifiedSnapshot,
+  node: TextSnapshotNode,
+): void {
+  if (node.role.toLowerCase() !== "spinbutton") return;
+  let hints = datePartHints.get(snapshot);
+  if (!hints) {
+    hints = new Map();
+    for (const host of snapshot.idToNode.values()) {
+      const role = host.role.toLowerCase();
+      if (role !== "date" && role !== "inputtime" && role !== "datetime")
+        continue;
+      if (host.tagName && host.tagName.toLowerCase() !== "input") continue;
+      const format =
+        role === "date"
+          ? "YYYY-MM-DD"
+          : role === "inputtime"
+            ? "HH:mm"
+            : "YYYY-MM-DDTHH:mm";
+      const descendants = [...host.children];
+      for (const child of descendants) {
+        if (child.role.toLowerCase() === "spinbutton") {
+          hints.set(
+            child.id,
+            `Fill the parent ${host.role} input once with fill(action="text", tabId=${snapshot.tabId}, uid="${host.id}", value="${format}") instead of individual segments.`,
+          );
+        }
+        descendants.push(...child.children);
+      }
+    }
+    datePartHints.set(snapshot, hints);
+  }
+  const hint = hints.get(node.id);
+  if (hint) throw new Error(hint);
+}
+
 async function getElementByUid(
   tabId: number,
   uid: string,
+  purpose?: "fill",
 ): Promise<ElementHandle | null> {
   const cleanUid = normalizeUid(uid);
   // Ensure snapshot exists (auto-create if needed)
@@ -165,6 +210,8 @@ async function getElementByUid(
       `No element found for UID "${cleanUid}" in the snapshot; the page may have changed. Call search_elements again for a fresh snapshot.`,
     );
   }
+
+  if (purpose === "fill") checkFillTarget(snapshot, node);
 
   // Select handle based on snapshot mode
   const mode = await snapshotProvider.getSnapshotMode();
@@ -188,9 +235,10 @@ async function getElementByUidOrSelector(
   tabId: number,
   uid?: string,
   selector?: string,
+  purpose?: "fill",
 ): Promise<ElementHandle> {
   if (uid && uid.trim().length > 0) {
-    const handle = await getElementByUid(tabId, uid);
+    const handle = await getElementByUid(tabId, uid, purpose);
     if (!handle) {
       throw new Error(
         "Element not found in current snapshot. Call search_elements first.",
@@ -459,7 +507,7 @@ export const fillElementByUidTool = tool({
     let handle: ElementHandle | null = null;
 
     try {
-      handle = await getElementByUidOrSelector(tabId, uid, selector);
+      handle = await getElementByUidOrSelector(tabId, uid, selector, "fill");
       await handle.asLocator().fill(value, { typeMode });
       snapshotProvider.invalidateSnapshotFreshness(tabId);
       const postAction = await resolvePostActionContext(tabId, returnSnapshot);
@@ -610,7 +658,7 @@ export const fillFormTool = tool({
       let handle: ElementHandle | null = null;
 
       try {
-        handle = await getElementByUid(tabId, element.uid);
+        handle = await getElementByUid(tabId, element.uid, "fill");
 
         if (!handle) {
           results.push({

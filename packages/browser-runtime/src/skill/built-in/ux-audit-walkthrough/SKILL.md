@@ -22,7 +22,7 @@ Use this skill when the user wants to:
 When performing UX audit walkthroughs, you MUST follow this tool priority:
 
 1. **PRIMARY: Screenshot + Computer**
-   - ALWAYS use `capture_screenshot(sendToLLM=true)` FIRST to understand the current page state
+   - ALWAYS use `screenshot(action=active, sendToLLM=true)` FIRST to understand the current page state
    - Use the `computer` tool for all coordinate-based interactions (clicks, scrolls, hovers)
    - Before ANY coordinate-based action, you MUST take a fresh screenshot
    - This visual-first approach is essential for accurate UX evaluation
@@ -33,8 +33,8 @@ When performing UX audit walkthroughs, you MUST follow this tool priority:
 
 3. **Workflow for Each Step:**
    ```
-   capture_screenshot(sendToLLM=true) → Analyze UI → Record observations → 
-   computer(action) → capture_screenshot(sendToLLM=true) → Verify result
+   screenshot(action=active, sendToLLM=true) → Analyze UI → Record observations →
+   computer(action) → screenshot(action=active, sendToLLM=true) → Verify result
    ```
 
 ---

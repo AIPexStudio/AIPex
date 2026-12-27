@@ -1,12 +1,14 @@
 /**
  * Static MCP tool schemas for the bridge.
  *
- * These mirror the definitions in src/mcp/tools/unified-tool-definitions.ts
+ * These mirror the definitions in packages/browser-runtime/src/tools
  * but are expressed as plain JSON Schema so the bridge has zero dependency
  * on the extension runtime (no Zod, no Chrome APIs).
  *
  * When tools are added/removed in the extension, update this file accordingly.
  */
+
+import groups from "../../packages/browser-runtime/src/tools/tool-groups.json";
 
 export interface ToolSchema {
   name: string;
@@ -18,7 +20,7 @@ export interface ToolSchema {
   };
 }
 
-export const toolSchemas: ToolSchema[] = [
+const legacyToolSchemas: ToolSchema[] = [
   // ===== Browser Tools =====
   {
     name: "get_all_tabs",
@@ -152,8 +154,8 @@ STARTER QUERIES:
 WORKFLOW:
 1. Call search_elements with a broad pattern (include StaticText or '*' on compact widgets) to get both visible text and UIDs in 1 turn without an extra extract_page_data call
 2. Elements in the result have uid= attributes (e.g. uid=btn-42)
-3. Pass that UID to click(tabId, uid) or fill_element_by_uid(tabId, uid, value)
-4. If 0 results after 2 different patterns, fall back to capture_screenshot(sendToLLM=true)
+3. Pass that UID to click(tabId, uid) or fill(action="text", tabId, uid, value)
+4. If 0 results after 2 different patterns, fall back to screenshot(action="active", sendToLLM=true)
 
 This is the PREFERRED first step — much faster and cheaper than screenshots.`,
     inputSchema: {
@@ -378,7 +380,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         },
         elements: {
           type: "array",
-          description: "Array of elements to fill with their UIDs and values",
+          items: {
+            type: "object",
+            properties: { uid: { type: "string" }, value: { type: "string" } },
+            required: ["uid", "value"],
+          },
         },
       },
       required: ["tabId", "elements"],
@@ -455,7 +461,7 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
     name: "computer",
     description: `[HIGH-COST FALLBACK] Coordinate-based mouse/keyboard interaction using screenshot pixels.
 
-PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill_element_by_uid/hover_element_by_uid. These are faster and more reliable.
+PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill/hover_element_by_uid. These are faster and more reliable.
 
 USE THIS TOOL ONLY WHEN:
 - search_elements returned 0 matches after trying 2 different query patterns AND evaluate_script + click(selector=...) cannot locate the element
@@ -464,7 +470,7 @@ USE THIS TOOL ONLY WHEN:
 
 For drag-and-drop and sliders, prefer \`drag_and_drop\` (supports UID, CSS selector, and deltaX/deltaY offsets). For keyboard input, prefer \`press_key\`.
 
-PREREQUISITE: If you choose coordinate actions, you MUST first call capture_screenshot(sendToLLM=true). Coordinates are in screenshot pixel space.
+PREREQUISITE: If you choose coordinate actions, you MUST first call screenshot(action="active", sendToLLM=true). Coordinates are in screenshot pixel space.
 
 * Click element centers, not edges. Adjust if clicks miss.`,
     inputSchema: {
@@ -842,7 +848,25 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
       properties: {
         messages: {
           type: "array",
-          description: "Array of chat messages containing images",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              parts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    type: { type: "string" },
+                    imageData: { type: "string" },
+                    imageTitle: { type: "string" },
+                  },
+                  required: ["type"],
+                },
+              },
+            },
+            required: ["id"],
+          },
         },
         folderPrefix: {
           type: "string",
@@ -906,6 +930,7 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
             'The type of intervention to request (e.g., "monitor-operation", "voice-input", "user-selection")',
         },
         params: {
+          type: "object",
           description: "Type-specific parameters for the intervention",
         },
         timeout: {
@@ -1030,3 +1055,139 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
     },
   },
 ];
+
+// Preserve the legacy wire protocol so newer bridges can use older extensions
+// and commands. Only the compact schemas are advertised via tools/list.
+const legacyByName = new Map(
+  legacyToolSchemas.map((tool) => [tool.name, tool]),
+);
+const actionsByGroup = new Map(
+  groups.map((group) => [group.name, new Map(Object.entries(group.actions))]),
+);
+const groupByTool = new Map(
+  groups.flatMap((group) =>
+    Object.values(group.actions).map((name) => [name, group] as const),
+  ),
+);
+
+// Shared properties must describe all actions, even when the original field
+// only mentioned one (e.g. value for both text input and option selection).
+const descriptions: Record<string, string> = {
+  tabId: "",
+  url: "",
+  uid: "",
+  selector: "CSS selector",
+  value: "",
+  label: "",
+  typeMode: "Use keystrokes for strict autocomplete, otherwise fast.",
+  returnSnapshot: "Return fresh UIDs. Automatic on compact pages by default.",
+  sendToLLM: "Send image for visual analysis and coordinate actions.",
+  bypassCache: "",
+  searchText: "",
+  persist: "",
+  enabledOnly: "",
+  name: "",
+  skillName: "",
+  reason: "",
+  id: "",
+  type: "monitor-operation, voice-input or user-selection",
+  refPath: "Must start with references/",
+  assetPath: "Must start with assets/",
+  folderPrefix: "",
+  folderPath: "",
+  displayResults: "",
+};
+
+function groupSchema(group: (typeof groups)[number]): ToolSchema {
+  const actions = Object.keys(group.actions);
+  const schemas = Object.values(group.actions).map((name) => {
+    const tool = legacyByName.get(name);
+    if (!tool) throw new Error(`Missing schema for ${name}`);
+    return tool.inputSchema;
+  });
+  const properties: Record<string, unknown> = {
+    action: { type: "string", enum: actions },
+  };
+  for (const schema of schemas) {
+    for (const [key, field] of Object.entries(schema.properties)) {
+      if (Object.hasOwn(properties, key)) continue;
+      if (Object.hasOwn(descriptions, key)) {
+        const { description: _, ...rest } = field as Record<string, unknown>;
+        properties[key] = descriptions[key]
+          ? { ...rest, description: descriptions[key] }
+          : rest;
+      } else {
+        properties[key] = field;
+      }
+    }
+  }
+  const common = (schemas[0].required ?? []).filter((key) =>
+    schemas.every((schema) => schema.required?.includes(key)),
+  );
+  return {
+    name: group.name,
+    description: group.description,
+    inputSchema: {
+      type: "object",
+      properties,
+      required: ["action", ...common],
+    },
+  };
+}
+
+export const toolSchemas: ToolSchema[] = legacyToolSchemas.flatMap((tool) => {
+  const group = groupByTool.get(tool.name);
+  if (!group) return [tool];
+  return Object.values(group.actions)[0] === tool.name
+    ? [groupSchema(group)]
+    : [];
+});
+
+export function findToolSchema(name: string) {
+  return (
+    legacyByName.get(name) ?? toolSchemas.find((tool) => tool.name === name)
+  );
+}
+
+export function resolveToolCall(name: string, args: Record<string, unknown>) {
+  const actions = actionsByGroup.get(name);
+  if (!actions) return { name, args };
+
+  const { action, ...params } = args;
+  const target = typeof action === "string" ? actions.get(action) : undefined;
+  if (!target) {
+    throw new Error(
+      `${name} requires action: ${[...actions.keys()].join(", ")}`,
+    );
+  }
+  const schema = legacyByName.get(target)!.inputSchema;
+  const fields = findToolSchema(name)!.inputSchema.properties;
+  for (const [key, value] of Object.entries(params)) {
+    // Models can pad an action with nulls for the group's other parameters.
+    if (value === null && Object.hasOwn(fields, key)) {
+      delete params[key];
+    } else if (!Object.hasOwn(schema.properties, key)) {
+      throw new Error(`${name} action=${action} does not accept ${key}`);
+    }
+  }
+  for (const key of schema.required ?? []) {
+    if (params[key] == null) {
+      throw new Error(`${name} action=${action} requires ${key}`);
+    }
+  }
+  if (
+    target === "fill_element_by_uid" &&
+    (params.uid != null) === (params.selector != null)
+  ) {
+    throw new Error("fill action=text requires exactly one of uid or selector");
+  }
+  if (
+    target === "select_option" &&
+    (params.label != null) === (params.value != null)
+  ) {
+    throw new Error(
+      "fill action=select requires exactly one of label or value",
+    );
+  }
+  return { name: target, args: params };
+}

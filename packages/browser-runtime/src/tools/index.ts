@@ -47,12 +47,13 @@ import {
   switchToTabTool,
   ungroupTabsTool,
 } from "./tab";
+import { groupBrowserTools } from "./tool-groups.js";
 import { downloadChatImagesTool, downloadImageTool } from "./tools/downloads";
 import { uploadFileToInputTool } from "./tools/upload-file";
 
 /**
- * All browser tools registered for AI use
- * Total: 35 tools (31 core + 4 intervention tools)
+ * Browser tools before grouping. Individual implementations remain callable
+ * by older WebSocket clients.
  *
  * Disabled tools (per aipex):
  * - duplicate_tab (not in aipex)
@@ -71,7 +72,7 @@ type BrowserFunctionTool = FunctionTool<
 >;
 
 const browserFunctionTools: BrowserFunctionTool[] = [
-  // Browser/Tab Management (7 tools)
+  // Browser/Tab Management
   // Note: organize_tabs temporarily disabled (stub/not shipped)
   getAllTabsTool,
   getCurrentTabTool,
@@ -84,7 +85,7 @@ const browserFunctionTools: BrowserFunctionTool[] = [
   closeTabTool,
   ungroupTabsTool,
 
-  // UI Operations (10 tools) - computer tool replaces visual XY tools
+  // UI Operations - computer tool replaces visual XY tools
   searchElementsTool,
   clickTool,
   fillElementByUidTool,
@@ -122,8 +123,16 @@ const browserFunctionTools: BrowserFunctionTool[] = [
   ...skillTools,
 ] as const;
 
-export const allBrowserTools: FunctionTool[] =
-  browserFunctionTools as unknown as FunctionTool[];
+const implementations = browserFunctionTools as unknown as FunctionTool[];
+export const allBrowserTools = groupBrowserTools(implementations);
+
+/** Resolve current and legacy names without advertising duplicate tools. */
+export function findBrowserTool(name: string): FunctionTool | undefined {
+  return (
+    allBrowserTools.find((tool) => tool.name === name) ??
+    implementations.find((tool) => tool.name === name)
+  );
+}
 
 export type { BrowserFunctionTool };
 

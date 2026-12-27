@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fillText, listTabs, openTab } from "../agent/aipex-tools.js";
+import { parseArgs } from "./options.js";
 import "dotenv/config";
 import { startBenchmarkServer } from "../../fixtures/server.js";
 import {
@@ -9,8 +11,8 @@ import {
 } from "../mcp/client.js";
 import type { RunnerName } from "../types.js";
 
-const ROOT = path.resolve(import.meta.dirname, "..", "..");
-const OUT_FILE = path.join(ROOT, "results", "coldstart.json");
+const { aipexOnly, outDir } = parseArgs();
+const OUT_FILE = path.join(outDir, "coldstart.json");
 
 function stats(vals: number[]) {
   if (vals.length === 0)
@@ -64,21 +66,19 @@ async function runColdStartTrial(runner: RunnerName, targetUrl: string) {
   let createdTab: number | null = null;
 
   try {
-    const { connectMs } = await client.connect();
+    const { connectMs, tools } = await client.connect();
 
     if (runner === "aipex") {
-      const tabsBefore = await client.callTool("get_all_tabs", {});
+      const tabsBefore = await listTabs(client, tools);
       for (const id of extractTabIdsFromAipex(tabsBefore.text)) {
         initialIds.add(id);
       }
 
       const openT0 = performance.now();
-      const tabRes = await client.callTool("create_new_tab", {
-        url: targetUrl,
-      });
+      const tabRes = await openTab(client, tools, targetUrl);
       createdTab = extractCreatedTabId(tabRes.text);
       if (createdTab === null) {
-        const tabsNow = await client.callTool("get_all_tabs", {});
+        const tabsNow = await listTabs(client, tools);
         createdTab =
           extractTabIdsFromAipex(tabsNow.text).find(
             (id) => !initialIds.has(id),
@@ -163,8 +163,11 @@ async function main() {
     const targetUrl = `${server.mainOrigin}/cap/cap-large-dom-5000?runId=coldstart`;
     console.log("=== S1: Cold-Start-to-Done (N=5 per runner) ===");
     for (let i = 0; i < 5; i++) {
-      const order: RunnerName[] =
-        i % 2 === 0 ? ["aipex", "playwright"] : ["playwright", "aipex"];
+      const order: RunnerName[] = aipexOnly
+        ? ["aipex"]
+        : i % 2 === 0
+          ? ["aipex", "playwright"]
+          : ["playwright", "aipex"];
       for (const runner of order) {
         const trial = await runColdStartTrial(runner, targetUrl);
         coldTrials.push(trial);
@@ -210,21 +213,21 @@ async function main() {
     const initialIds = new Set<number>();
 
     try {
-      await aipex.connect();
-      const tabsBefore = await aipex.callTool("get_all_tabs", {});
+      const { tools } = await aipex.connect();
+      const tabsBefore = await listTabs(aipex, tools);
       for (const id of extractTabIdsFromAipex(tabsBefore.text)) {
         initialIds.add(id);
       }
-      await pw.connect();
+      if (!aipexOnly) await pw.connect();
 
       for (const sc of scales) {
         console.log(`\n  Scale: ${sc.scale}`);
 
         // AIPex warm test
-        const tabRes = await aipex.callTool("create_new_tab", { url: sc.url });
+        const tabRes = await openTab(aipex, tools, sc.url);
         let tabId = extractCreatedTabId(tabRes.text);
         if (tabId === null) {
-          const tabsNow = await aipex.callTool("get_all_tabs", {});
+          const tabsNow = await listTabs(aipex, tools);
           tabId =
             extractTabIdsFromAipex(tabsNow.text).find(
               (id) => !initialIds.has(id),
@@ -259,14 +262,14 @@ async function main() {
           const fUid = extractAipexUid(fSnap.text, "Filter");
           if (fUid) {
             for (let i = 0; i < 5; i++) {
-              const r = await aipex.callTool("fill_element_by_uid", {
+              const r = await fillText(aipex, tools, {
                 tabId: tabId!,
                 uid: fUid,
                 value: i % 2 === 0 ? "Elena" : "",
               });
               if (!r.isError) aFillTimes.push(r.latencyMs);
             }
-            await aipex.callTool("fill_element_by_uid", {
+            await fillText(aipex, tools, {
               tabId: tabId!,
               uid: fUid,
               value: "",
@@ -307,6 +310,8 @@ async function main() {
               ? ` click_p50=${stats(aClickTimes).p50}ms`
               : ""),
         );
+
+        if (aipexOnly) continue;
 
         // Playwright warm test
         await pw.callTool("browser_navigate", { url: sc.url });
@@ -371,7 +376,7 @@ async function main() {
       }
     } finally {
       await aipex.close();
-      await pw.close();
+      if (!aipexOnly) await pw.close();
     }
 
     const summary = {
@@ -405,33 +410,35 @@ async function main() {
               .map((t) => t.payloadChars),
           ),
         },
-        playwright: {
-          connectMs: stats(
-            coldTrials
-              .filter((t) => t.runner === "playwright")
-              .map((t) => t.connectMs),
-          ),
-          openPageMs: stats(
-            coldTrials
-              .filter((t) => t.runner === "playwright")
-              .map((t) => t.openPageMs),
-          ),
-          discoverElementMs: stats(
-            coldTrials
-              .filter((t) => t.runner === "playwright")
-              .map((t) => t.discoverElementMs),
-          ),
-          totalColdToDoneMs: stats(
-            coldTrials
-              .filter((t) => t.runner === "playwright")
-              .map((t) => t.totalColdToDoneMs),
-          ),
-          payloadChars: stats(
-            coldTrials
-              .filter((t) => t.runner === "playwright")
-              .map((t) => t.payloadChars),
-          ),
-        },
+        playwright: aipexOnly
+          ? undefined
+          : {
+              connectMs: stats(
+                coldTrials
+                  .filter((t) => t.runner === "playwright")
+                  .map((t) => t.connectMs),
+              ),
+              openPageMs: stats(
+                coldTrials
+                  .filter((t) => t.runner === "playwright")
+                  .map((t) => t.openPageMs),
+              ),
+              discoverElementMs: stats(
+                coldTrials
+                  .filter((t) => t.runner === "playwright")
+                  .map((t) => t.discoverElementMs),
+              ),
+              totalColdToDoneMs: stats(
+                coldTrials
+                  .filter((t) => t.runner === "playwright")
+                  .map((t) => t.totalColdToDoneMs),
+              ),
+              payloadChars: stats(
+                coldTrials
+                  .filter((t) => t.runner === "playwright")
+                  .map((t) => t.payloadChars),
+              ),
+            },
       },
       warmPrimitives: warmResults,
     };

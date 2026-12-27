@@ -33,7 +33,7 @@ export const takeSnapshotTool = tool({
 
 export const searchElementsTool = tool({
   name: "search_elements",
-  description: `[FAST - USE FIRST] Search for elements in the current page using a query string with grep/glob pattern support. Returns all matching elements with their UIDs for direct interaction via click/fill_element_by_uid.
+  description: `[FAST - USE FIRST] Search for elements in the current page using a query string with grep/glob pattern support. Returns all matching elements with their UIDs for direct interaction via click or fill(action="text").
 
 Example queries:
 - Broad scan (text + interactive UIDs in 1 call): '{button,link,input,textbox,StaticText}*' (or '*' on compact forms/widgets)

@@ -32,7 +32,11 @@ import {
 import { WebSocket } from "ws";
 import { toolFailure, toolTimeoutMs } from "./lib/tool-result.js";
 
-import { toolSchemas } from "./tool-schemas.js";
+import {
+  findToolSchema,
+  resolveToolCall,
+  toolSchemas,
+} from "./tool-schemas.js";
 
 // ── CLI args ────────────────────────────────────────────────────────────────
 
@@ -284,8 +288,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
 
-  const tool = toolSchemas.find((t) => t.name === name);
-  if (!tool) {
+  if (!findToolSchema(name)) {
     return {
       content: [{ type: "text", text: `Tool "${name}" not found` }],
       isError: true,
@@ -293,14 +296,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
 
   try {
+    const call = resolveToolCall(name, args ?? {});
     await ensureDaemonConnection();
 
-    const result = (await sendToolCallToDaemon(
-      name,
-      (args ?? {}) as Record<string, unknown>,
-    )) as Record<string, unknown> | undefined;
+    const result = (await sendToolCallToDaemon(call.name, call.args)) as
+      | Record<string, unknown>
+      | undefined;
 
-    const failure = toolFailure(name, result, args ?? {});
+    const failure = toolFailure(call.name, result, call.args);
     if (failure && !result?.isError) {
       return {
         content: result?.content ?? [{ type: "text", text: failure }],

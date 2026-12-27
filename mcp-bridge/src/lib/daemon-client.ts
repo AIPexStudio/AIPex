@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
+import { resolveToolCall } from "../tool-schemas.js";
 import { toolFailure, toolTimeoutMs } from "./tool-result.js";
 
 const ENTRYPOINT_PATH = "/entrypoint.sh";
@@ -15,17 +16,6 @@ const MAX_BACKOFF_MS = 5_000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function isRetryableError(msg: string): boolean {
-  const lower = msg.toLowerCase();
-  return (
-    lower.includes("not connected") ||
-    lower.includes("extension is not connected") ||
-    lower.includes("no extension") ||
-    lower.includes("econnrefused") ||
-    lower.includes("fetch failed")
-  );
 }
 
 function spawnDaemon(port: number, host: string): void {
@@ -73,13 +63,29 @@ export function isIdempotentReadOnlyTool(
   name: string,
   args: Record<string, unknown>,
 ): boolean {
-  if (READ_ONLY_IDEMPOTENT_TOOLS.has(name)) {
-    return true;
+  try {
+    const call = resolveToolCall(name, args);
+    return (
+      READ_ONLY_IDEMPOTENT_TOOLS.has(call.name) ||
+      (call.name === "extract_page_data" && call.args.includeTabs === false)
+    );
+  } catch {
+    return false;
   }
-  if (name === "extract_page_data" && args.includeTabs === false) {
-    return true;
-  }
-  return false;
+}
+
+// The daemon rejects requests before dispatch when no extension is connected.
+// Other connection errors can occur after a browser action has already run.
+export function isRetryableError(
+  message: string,
+  name: string,
+  args: Record<string, unknown>,
+): boolean {
+  if (/^(?:aipex )?extension is not connected\b/i.test(message)) return true;
+  return (
+    isIdempotentReadOnlyTool(name, args) &&
+    /not connected|no extension|econnrefused|fetch failed/i.test(message)
+  );
 }
 
 function attemptWsToolCall(
@@ -168,7 +174,7 @@ function attemptWsToolCall(
           if (response.error) {
             const errMsg =
               response.error.message ?? JSON.stringify(response.error);
-            if (isRetryableError(errMsg)) {
+            if (isRetryableError(errMsg, name, args)) {
               ws.close();
               resolve({ retry: true });
               return;
@@ -246,6 +252,16 @@ export async function callTool(
   const host = opts.host ?? "127.0.0.1";
   const wsUrl = process.env.BROWSER_CLI_WS_URL ?? `ws://${host}:${port}/cli`;
 
+  let call: ReturnType<typeof resolveToolCall>;
+  try {
+    call = resolveToolCall(toolName, args);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
   const deadline = Date.now() + MAX_RETRY_TIMEOUT_MS;
   let backoff = INITIAL_BACKOFF_MS;
   let attempt = 0;
@@ -254,7 +270,7 @@ export async function callTool(
   while (true) {
     attempt++;
 
-    const outcome = await attemptWsToolCall(wsUrl, toolName, args);
+    const outcome = await attemptWsToolCall(wsUrl, call.name, call.args);
 
     if (!outcome.retry) {
       return outcome.result!;

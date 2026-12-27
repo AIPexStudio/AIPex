@@ -41,3 +41,36 @@ This benchmark evaluates **real-browser AI agent automation**, not Playwright's 
 - Cross-engine browser matrices (`Firefox`, `WebKit`)
 - Network mocking/interception (`page.route`) and HAR/trace capture
 - Headless CI farms running dozens of isolated parallel workers
+
+## 6. Paired AIPex catalog benchmarks
+
+Use the same runner checkout for both builds. Build each extension and its matching MCP bridge first. The two arms can use different ports and isolated Chrome profiles. Keep the same Chrome binary, locale, network settings, model, judge, datasets and per-task budgets. Each arm gets its own output directory. The existing AIPex vs Playwright results stay in `results/`.
+
+From `benchmarks/`, set `AIPEX_ROOT` to the absolute path of the build under test and choose a fresh directory under `OUT`. Use a Chrome for Testing binary with unpacked extension support. In a separate terminal, launch one isolated browser per suite. Wait for `TEST_CHROME_READY` before starting the runner. Stop the launcher with Ctrl+C after the suite.
+
+```sh
+export AIPEX_ROOT=/absolute/path/to/checkout
+export TEST_DAEMON_PORT=19224 TEST_CDP_PORT=19292
+TEST_HEADLESS=1 npx tsx scripts/launch-test-chrome.ts
+```
+
+In the runner terminal, set the same root and daemon port. Configure DeepSeek in the benchmark's ignored local environment file. Repeat for `capabilities`, `webvoyager`, and optionally `coldstart` with the same output directory for this build. Change ports for concurrent runs.
+
+```sh
+export AIPEX_ROOT=/absolute/path/to/checkout
+export AIPEX_BRIDGE_BIN="$AIPEX_ROOT/mcp-bridge/dist/bridge.js"
+export AIPEX_BRIDGE_ARGS="--port 19224"
+export BENCH_PORT_MAIN=19401 BENCH_PORT_CROSS=19402
+export OUT="$PWD/out/before"
+npm run bench:miniwob -- --aipex-only --out-dir "$OUT"
+```
+
+Repeat with the second build and `OUT="$PWD/out/after"`. Compare the three task suites with the following command.
+
+```sh
+npx tsx src/report/compare-tools.ts --before out/before --after out/after --out out/comparison
+```
+
+The runner selects names from the advertised catalog for tab setup, cleanup, fill primitives and agent hints. The benchmark excludes ungrouping, requesting or cancelling intervention, loading skills, and running skill scripts. Grouped intervention and skill schemas expose only the permitted actions. Both catalogs provide the same 38 allowed operations through 38 legacy or 23 compact tool names. The full catalogs have 43 and 25 names respectively.
+
+Compare one run per task, including errors and timeouts. The report checks task IDs, prompts, seeds, URLs, model names and available budgets. The first-turn prompt includes the system prompt, usage hints, tool schemas, task and target URL. Total tokens sum all executor turns and exclude the judge. For a separate schema measurement, send the same short user message with each full catalog and no previous messages. A single paired run does not establish statistical significance. Keep reruns separate, especially for live pages and model-judged answers.

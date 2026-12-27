@@ -150,6 +150,16 @@
     "openSettings": "打开设置"
   },
   "tools": {
+    "get_tabs": "查看标签页",
+    "navigate": "页面导航",
+    "fill": "填写表单",
+    "screenshot": "截图",
+    "highlight": "高亮显示",
+    "download": "下载图片",
+    "intervention": "用户介入",
+    "skill": "技能",
+    "search_elements": "查找页面元素",
+    "extract_page_data": "提取页面数据",
     "get_all_tabs": "获取所有标签页",
     "get_current_tab": "获取当前标签页",
     "switch_to_tab": "切换到标签页",

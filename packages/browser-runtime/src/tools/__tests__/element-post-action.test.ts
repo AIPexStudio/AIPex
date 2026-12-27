@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TextSnapshotNode } from "../../automation/types";
 
 const {
   isAttachedMock,
@@ -46,6 +47,8 @@ vi.mock("../../automation/snapshot-provider", () => ({
 }));
 
 import {
+  fillElementByUidTool,
+  fillFormTool,
   resolvePostActionContext,
   selectOptionTool,
   shouldAttachPostActionSnapshot,
@@ -239,5 +242,136 @@ describe("selectOptionTool", () => {
     expect(parsed.selectedValue).toBe("e");
     expect(parsed.selectedLabel).toBe("Earth");
     expect(invalidateSnapshotFreshnessMock).toHaveBeenCalledWith(20);
+  });
+});
+
+describe("native date/time fill targets", () => {
+  const context = {} as Parameters<typeof fillElementByUidTool.invoke>[0];
+  const segmentIds = ["year", "month", "day"];
+
+  function setSnapshot(role: string, tagName = "input") {
+    const parts: TextSnapshotNode[] = segmentIds.map((id, index) => ({
+      id,
+      role: "spinbutton",
+      backendDOMNodeId: 12 + index,
+      children: [],
+    }));
+    const host: TextSnapshotNode = {
+      id: "parent",
+      role,
+      tagName,
+      backendDOMNodeId: 10,
+      children: [
+        {
+          id: "wrapper",
+          role: "none",
+          children: [{ id: "group", role: "generic", children: parts }],
+        },
+      ],
+    };
+    const number: TextSnapshotNode = {
+      id: "number",
+      role: "spinbutton",
+      tagName: "input",
+      backendDOMNodeId: 11,
+      children: [],
+    };
+    const idToNode = new Map(
+      [host, ...parts, number].map((node) => [node.id, node]),
+    );
+    const scans = vi.spyOn(idToNode, "values");
+    getSnapshotMock.mockReturnValue({ idToNode, tabId: 20 });
+    getNodeByUidMock.mockImplementation((_tabId: number, uid: string) =>
+      idToNode.get(uid),
+    );
+    return scans;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSnapshotModeMock.mockResolvedValue("cdp");
+    safeAttachDebuggerMock.mockResolvedValue(true);
+    isAttachedMock.mockReturnValue(false);
+    sendCommandMock.mockImplementation(async (method: string) => {
+      if (method === "DOM.resolveNode")
+        return { object: { objectId: "native" } };
+      if (method === "Runtime.callFunctionOn")
+        return { result: { value: { status: "filled" } } };
+      return {};
+    });
+  });
+
+  it.each([
+    ["Date", "YYYY-MM-DD"],
+    ["InputTime", "HH:mm"],
+    ["DateTime", "YYYY-MM-DDTHH:mm"],
+  ])("redirects %s segment fills to the parent UID without writing", async (role, format) => {
+    setSnapshot(role);
+    const result = await fillElementByUidTool.invoke(
+      context,
+      JSON.stringify({ tabId: 20, uid: "uid=year", value: "10" }),
+    );
+    expect(String(result)).toContain('uid="parent"');
+    expect(String(result)).toContain(format);
+    expect(sendCommandMock).not.toHaveBeenCalled();
+    expect(invalidateSnapshotFreshnessMock).not.toHaveBeenCalled();
+  });
+
+  it("reports each rejected segment and still fills a standalone number input", async () => {
+    const scans = setSnapshot("Date");
+    const result = await fillFormTool.invoke(
+      context,
+      JSON.stringify({
+        tabId: 20,
+        elements: [...segmentIds, "number"].map((uid) => ({
+          uid,
+          value: "12",
+        })),
+      }),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      successCount: 1,
+      failureCount: 3,
+      results: [
+        ...segmentIds.map((uid) => ({
+          uid,
+          success: false,
+          error: expect.stringMatching(/parent.*YYYY-MM-DD/),
+        })),
+        { uid: "number", success: true },
+      ],
+    });
+    expect(scans).toHaveBeenCalledTimes(1);
+    expect(sendCommandMock).toHaveBeenCalledWith(
+      "DOM.resolveNode",
+      expect.objectContaining({ backendNodeId: 11 }),
+    );
+  });
+
+  it("does not block custom widgets reusing a native segment UID in a new snapshot", async () => {
+    const input = JSON.stringify({ tabId: 20, uid: "year", value: "2024" });
+    setSnapshot("Date");
+    expect(String(await fillElementByUidTool.invoke(context, input))).toContain(
+      "YYYY-MM-DD",
+    );
+    setSnapshot("Date", "div");
+    expect(await fillElementByUidTool.invoke(context, input)).toMatchObject({
+      success: true,
+    });
+  });
+
+  it("fills the date input itself without scanning the snapshot", async () => {
+    const scans = setSnapshot("Date");
+    const result = await fillElementByUidTool.invoke(
+      context,
+      JSON.stringify({
+        tabId: 20,
+        uid: "parent",
+        value: "2024-04-10",
+      }),
+    );
+    expect(result).toMatchObject({ success: true });
+    expect(scans).not.toHaveBeenCalled();
   });
 });

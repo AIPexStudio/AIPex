@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const AIPEX_ROOT = path.resolve(import.meta.dirname, "..", "..");
+const AIPEX_ROOT =
+  process.env.AIPEX_ROOT || path.resolve(import.meta.dirname, "..", "..");
 const EXT_DIR = path.join(AIPEX_ROOT, "packages", "browser-ext", "dist");
 const DAEMON_JS = path.join(AIPEX_ROOT, "mcp-bridge", "dist", "daemon.js");
 
@@ -71,7 +72,6 @@ function findChromeBinary(): string {
 }
 
 const CHROME_BIN = findChromeBinary();
-const USER_DATA_DIR = "/tmp/aipex-test-profile";
 const CDP_PORT = Number(process.env.TEST_CDP_PORT || 9292);
 const DAEMON_PORT = Number(process.env.TEST_DAEMON_PORT || 9224);
 const WS_EXT_URL = `ws://127.0.0.1:${DAEMON_PORT}/extension`;
@@ -132,20 +132,21 @@ async function main() {
   if (!fs.existsSync(CHROME_BIN))
     throw new Error(`Missing CHROME_BIN: ${CHROME_BIN}`);
 
-  // Clean temp profile
-  fs.rmSync(USER_DATA_DIR, { recursive: true, force: true });
-  fs.mkdirSync(USER_DATA_DIR, { recursive: true });
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "aipex-test-"));
+  const { DEEPSEEK_API_KEY: _apiKey, ...env } = process.env;
 
   console.log(`Starting isolated AIPex daemon on 127.0.0.1:${DAEMON_PORT}...`);
   const daemon: ChildProcess = spawn(
     process.execPath,
     [DAEMON_JS, "--port", String(DAEMON_PORT), "--host", "127.0.0.1"],
-    { stdio: ["ignore", "pipe", "pipe"] },
+    { stdio: ["ignore", "pipe", "pipe"], env: { ...env, HOME: profile } },
   );
   daemon.stdout?.on("data", (d) => process.stdout.write(`[daemon] ${d}`));
   daemon.stderr?.on("data", (d) => process.stderr.write(`[daemon] ${d}`));
 
   await sleep(600);
+  if (daemon.exitCode !== null || daemon.signalCode)
+    throw new Error("Isolated daemon stopped before Chrome launched");
 
   console.log(
     `Launching Google Chrome for Testing with extension ${EXT_DIR}...`,
@@ -153,16 +154,17 @@ async function main() {
   const chrome: ChildProcess = spawn(
     CHROME_BIN,
     [
-      `--user-data-dir=${USER_DATA_DIR}`,
+      `--user-data-dir=${profile}`,
       `--remote-debugging-port=${CDP_PORT}`,
       "--window-size=1280,820",
+      ...(process.env.TEST_HEADLESS === "1" ? ["--headless=new"] : []),
       `--disable-extensions-except=${EXT_DIR}`,
       `--load-extension=${EXT_DIR}`,
       "--no-first-run",
       "--no-default-browser-check",
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "pipe"] },
+    { stdio: ["ignore", "ignore", "pipe"], env },
   );
   chrome.stderr?.on("data", (d) => {
     const s = String(d);
@@ -171,17 +173,24 @@ async function main() {
     }
   });
 
-  const cleanup = () => {
-    try {
-      chrome.kill("SIGTERM");
-    } catch {}
-    try {
-      daemon.kill("SIGTERM");
-    } catch {}
-    process.exit(0);
+  let exitCode = 1;
+  const cleanup = (code = 0) => {
+    exitCode = code;
+    chrome.kill("SIGTERM");
+    daemon.kill("SIGTERM");
   };
-  process.on("SIGINT", cleanup);
-  process.on("SIGTERM", cleanup);
+  chrome.once("close", () => {
+    daemon.kill("SIGTERM");
+    fs.rmSync(profile, { recursive: true, force: true });
+    process.exit(exitCode);
+  });
+  daemon.once("exit", () => chrome.kill("SIGTERM"));
+  process.once("SIGINT", () => cleanup());
+  process.once("SIGTERM", () => cleanup());
+  process.once("exit", () => {
+    chrome.kill("SIGTERM");
+    daemon.kill("SIGTERM");
+  });
 
   // Discover extension ID from /json/list (service worker or page target)
   let extId: string | null = null;
@@ -210,7 +219,7 @@ async function main() {
     console.error(
       "Failed to discover unpacked extension ID via CDP /json/list",
     );
-    cleanup();
+    cleanup(1);
     return;
   }
   console.log(`Discovered extension ID: ${extId}`);
@@ -231,7 +240,7 @@ async function main() {
   });
 
   await sleep(1500);
-  const connectRes = await cdpEvaluate(
+  const connectRes = (await cdpEvaluate(
     newTarget.webSocketDebuggerUrl,
     `new Promise(async (resolve) => {
       try {
@@ -242,8 +251,12 @@ async function main() {
         resolve({ error: String(e) });
       }
     })`,
-  );
+  )) as { connect?: { success?: boolean } };
   console.log("Bridge connect response:", JSON.stringify(connectRes));
+  if (!connectRes?.connect?.success) {
+    cleanup(1);
+    return;
+  }
 
   // Wait a moment and keep alive
   await sleep(500);

@@ -20,6 +20,7 @@
   },
   "files": [
     "dist/src/**/*.js",
+    "dist/src/tools/tool-groups.json",
     "dist/src/**/*.d.ts",
     "!dist/src/**/*.test.js",
     "!dist/src/**/*.test.d.ts"

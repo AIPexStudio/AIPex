@@ -174,7 +174,10 @@ describe("message-adapter", () => {
   });
 
   describe("round-trip: toStorageFormat -> fromStorageFormat", () => {
-    it("should preserve screenshotUid through round-trip", () => {
+    it.each([
+      "screenshot",
+      "capture_screenshot",
+    ])("should preserve screenshotUid for %s through round-trip", (name) => {
       const original = [
         {
           id: "msg-1",
@@ -183,7 +186,7 @@ describe("message-adapter", () => {
             {
               type: "tool" as const,
               toolCallId: "call-1",
-              toolName: "capture_screenshot",
+              toolName: name,
               input: { sendToLLM: true },
               output: {
                 success: true,
@@ -214,7 +217,7 @@ describe("message-adapter", () => {
       // imageData was stripped during storage, so inline screenshot is gone
       expect(toolPart.screenshot).toBeUndefined();
       expect(toolPart.state).toBe("completed");
-      expect(toolPart.toolName).toBe("capture_screenshot");
+      expect(toolPart.toolName).toBe(name);
     });
 
     it("should handle capture_tab_screenshot round-trip", () => {

@@ -1,5 +1,5 @@
 import type { ToolSchema } from "../tool-schemas.js";
-import { toolSchemas } from "../tool-schemas.js";
+import { findToolSchema } from "../tool-schemas.js";
 
 export interface CommandArg {
   name: string;
@@ -58,7 +58,7 @@ export function getAllGroups(): Map<string, CommandGroup> {
 }
 
 export function getToolSchema(toolName: string): ToolSchema | undefined {
-  return toolSchemas.find((t) => t.name === toolName);
+  return findToolSchema(toolName);
 }
 
 export function parseOptions(

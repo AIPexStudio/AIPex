@@ -27,6 +27,8 @@ export interface LlmCallRecord {
 }
 
 export interface RunResult {
+  maxTurns?: number;
+  timeoutMs?: number;
   taskId: string;
   suite: "miniwob" | "capabilities" | "webvoyager";
   category: string;

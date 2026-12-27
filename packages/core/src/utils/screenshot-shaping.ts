@@ -17,10 +17,16 @@ import { safeJsonParse } from "./json.js";
 
 /** Tool names whose results may include screenshot image data */
 const SCREENSHOT_TOOL_NAMES = new Set([
+  "screenshot",
   "capture_screenshot",
   "capture_screenshot_with_highlight",
   "capture_tab_screenshot",
 ]);
+
+/** Includes legacy names so saved chats can still restore images. */
+export function isCaptureScreenshotTool(name: string): boolean {
+  return SCREENSHOT_TOOL_NAMES.has(name);
+}
 
 /** Placeholder that replaces imageData in the tool result */
 const IMAGE_DATA_PLACEHOLDER =
@@ -56,7 +62,7 @@ export function shapeScreenshotItems(
       [key: string]: unknown;
     };
 
-    if (!SCREENSHOT_TOOL_NAMES.has(funcResult.name)) {
+    if (!isCaptureScreenshotTool(funcResult.name)) {
       result.push(item);
       continue;
     }

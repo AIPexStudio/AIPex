@@ -8,7 +8,7 @@
  *   aipex-cli <tool_name> [--param value ...]
  *   aipex-cli --list
  *   aipex-cli --help <tool_name>
- *   aipex-cli --json '{"name":"create_new_tab","arguments":{"url":"..."}}'
+ *   aipex-cli --json '{"name":"navigate","arguments":{"action":"new","url":"..."}}'
  */
 
 import { fork, spawn } from "node:child_process";
@@ -16,9 +16,17 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
+import {
+  isIdempotentReadOnlyTool,
+  isRetryableError,
+} from "./lib/daemon-client.js";
 import { toolFailure, toolTimeoutMs } from "./lib/tool-result.js";
 
-import { toolSchemas } from "./tool-schemas.js";
+import {
+  findToolSchema,
+  resolveToolCall,
+  toolSchemas,
+} from "./tool-schemas.js";
 
 const DEFAULT_WS_URL = "ws://localhost:9223/cli";
 const ENTRYPOINT_PATH = "/entrypoint.sh";
@@ -89,11 +97,11 @@ Usage:
   aipex-cli --json '{"name":"...","arguments":{...}}'
 
 Examples:
-  aipex-cli get_all_tabs
-  aipex-cli create_new_tab --url https://google.com
+  aipex-cli get_tabs --action all
+  aipex-cli navigate --action new --url https://google.com
   aipex-cli click --tabId 123 --uid btn-42
   aipex-cli search_elements --tabId 123 --query "button*"
-  aipex-cli capture_screenshot
+  aipex-cli screenshot --action active
 
 Environment:
   AIPEX_WS_URL              Daemon WebSocket URL (default: ws://localhost:9223/cli)
@@ -110,7 +118,7 @@ function printToolList(): void {
 }
 
 function printToolHelp(name: string): void {
-  const tool = toolSchemas.find((t) => t.name === name);
+  const tool = findToolSchema(name);
   if (!tool) {
     process.stderr.write(`Unknown tool: ${name}\n`);
     process.stderr.write(`Run 'aipex-cli --list' to see available tools.\n`);
@@ -127,7 +135,9 @@ function printToolHelp(name: string): void {
   process.stdout.write("  Parameters:\n");
   for (const [key, schema] of Object.entries(props)) {
     const s = schema as Record<string, unknown>;
-    const typeStr = (s.type as string) ?? "any";
+    const typeStr = Array.isArray(s.enum)
+      ? s.enum.join(" | ")
+      : ((s.type as string) ?? "any");
     const reqStr = required.has(key) ? " (required)" : "";
     const desc = (s.description as string) ?? "";
     process.stdout.write(`    --${key}  <${typeStr}>${reqStr}\n`);
@@ -141,7 +151,7 @@ function parseToolArgs(
   rawArgs: string[],
   toolName: string,
 ): Record<string, unknown> {
-  const tool = toolSchemas.find((t) => t.name === toolName);
+  const tool = findToolSchema(toolName);
   const props = tool?.inputSchema.properties ?? {};
   const result: Record<string, unknown> = {};
 
@@ -152,6 +162,10 @@ function parseToolArgs(
       process.exit(1);
     }
     const key = arg.slice(2);
+    if (key === "action" && Object.hasOwn(result, key)) {
+      process.stderr.write("Specify --action only once.\n");
+      process.exit(1);
+    }
     const value = rawArgs[++i];
     if (value === undefined) {
       process.stderr.write(`Missing value for --${key}\n`);
@@ -201,17 +215,6 @@ function coerceValue(
 
 // ── WebSocket tool call ─────────────────────────────────────────────────────
 
-function isRetryableError(msg: string): boolean {
-  const lower = msg.toLowerCase();
-  return (
-    lower.includes("not connected") ||
-    lower.includes("extension is not connected") ||
-    lower.includes("no extension") ||
-    lower.includes("econnrefused") ||
-    lower.includes("fetch failed")
-  );
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -223,6 +226,8 @@ function attemptWsToolCall(
 ): Promise<{ retry: boolean; code: number }> {
   return new Promise((resolve) => {
     let settled = false;
+    let requestSent = false;
+    let callTimer: ReturnType<typeof setTimeout> | undefined;
     const ws = new WebSocket(wsUrl);
 
     const connectTimer = setTimeout(() => {
@@ -233,21 +238,22 @@ function attemptWsToolCall(
       }
     }, 5_000);
 
-    ws.on("error", () => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(connectTimer);
-        resolve({ retry: true, code: 1 });
+    const handleDisconnect = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(connectTimer);
+      if (callTimer) clearTimeout(callTimer);
+      const retry = !requestSent || isIdempotentReadOnlyTool(name, args);
+      if (!retry) {
+        process.stderr.write(
+          `Connection closed after '${name}' was sent. Execution state is unknown and it was not retried.\n`,
+        );
       }
-    });
+      resolve({ retry, code: 1 });
+    };
 
-    ws.on("close", () => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(connectTimer);
-        resolve({ retry: true, code: 1 });
-      }
-    });
+    ws.on("error", handleDisconnect);
+    ws.on("close", handleDisconnect);
 
     ws.on("open", () => {
       clearTimeout(connectTimer);
@@ -257,9 +263,10 @@ function attemptWsToolCall(
         method: "tools/call",
         params: { name, arguments: args },
       };
+      requestSent = true;
       ws.send(JSON.stringify(msg));
 
-      const callTimer = setTimeout(() => {
+      callTimer = setTimeout(() => {
         if (!settled) {
           settled = true;
           process.stderr.write(
@@ -281,7 +288,7 @@ function attemptWsToolCall(
           if (response.error) {
             const errMsg =
               response.error.message ?? JSON.stringify(response.error);
-            if (isRetryableError(errMsg)) {
+            if (isRetryableError(errMsg, name, args)) {
               ws.close();
               resolve({ retry: true, code: 1 });
               return;
@@ -353,6 +360,15 @@ async function runTool(
   name: string,
   args: Record<string, unknown>,
 ): Promise<void> {
+  let call: ReturnType<typeof resolveToolCall>;
+  try {
+    call = resolveToolCall(name, args);
+  } catch (error) {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    process.exit(1);
+  }
   const wsUrl = process.env.AIPEX_WS_URL ?? DEFAULT_WS_URL;
   const deadline = Date.now() + MAX_RETRY_TIMEOUT_MS;
   let backoff = INITIAL_BACKOFF_MS;
@@ -362,7 +378,7 @@ async function runTool(
   while (true) {
     attempt++;
 
-    const result = await attemptWsToolCall(wsUrl, name, args);
+    const result = await attemptWsToolCall(wsUrl, call.name, call.args);
 
     if (!result.retry) {
       process.exit(result.code);

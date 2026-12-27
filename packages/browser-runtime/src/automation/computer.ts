@@ -227,7 +227,7 @@ async function performClick(
     return {
       success: false,
       error:
-        "Could not determine viewport dimensions. Take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -345,7 +345,7 @@ async function performHover(
     return {
       success: false,
       error:
-        "Could not determine viewport dimensions. Take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -405,7 +405,7 @@ async function performDrag(
     return {
       success: false,
       error:
-        "Could not determine viewport dimensions. Take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -514,7 +514,7 @@ async function performScroll(
     return {
       success: false,
       error:
-        "Could not determine viewport dimensions. Take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
