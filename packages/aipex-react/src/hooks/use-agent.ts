@@ -113,7 +113,7 @@ export function useAgent({
   // Extract key settings values that should trigger agent re-creation
   const aiToken = settings.aiToken;
   const aiModel = settings.aiModel;
-  const aiProvider = settings.aiProvider;
+  const { aiProvider, aiHost, providerType } = settings;
   const byokEnabled = settings.byokEnabled;
 
   // For BYOK mode, require token + model. For non-BYOK (proxy) mode, always proceed.
@@ -143,6 +143,8 @@ export function useAgent({
       aiToken,
       aiModel,
       aiProvider,
+      aiHost,
+      providerType,
     };
 
     try {
@@ -168,6 +170,10 @@ export function useAgent({
         contextManager,
         maxTurns,
         ...agentOptionsRef.current,
+        resolveTools: (message) =>
+          agentOptionsRef.current.resolveTools?.(message) ??
+          agentOptionsRef.current.tools ??
+          toolsRef.current,
       });
 
       setAgent(newAgent);
@@ -184,6 +190,8 @@ export function useAgent({
     aiToken,
     aiModel,
     aiProvider,
+    aiHost,
+    providerType,
     instructions,
     name,
     maxTurns,

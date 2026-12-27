@@ -7,6 +7,8 @@ export interface AIProviderConfig {
   models: readonly string[];
   tokenPlaceholder: string;
   docs: string;
+  /** Provider catalog for finding model IDs not included in the suggestions. */
+  modelDocs?: string;
   providerType: ProviderType;
 }
 
@@ -16,7 +18,7 @@ export const AI_PROVIDERS = {
     icon: "⚙️",
     host: "",
     models: [] as const,
-    tokenPlaceholder: "Your API Key",
+    tokenPlaceholder: "",
     docs: "",
     providerType: "openai",
   },
@@ -24,34 +26,44 @@ export const AI_PROVIDERS = {
     name: "OpenAI",
     icon: "🤖",
     host: "https://api.openai.com/v1",
-    models: ["gpt-4o", "gpt-4-turbo", "gpt-4", "gpt-3.5-turbo"] as const,
+    models: [
+      "gpt-6-luna",
+      "gpt-6.2-sol",
+      "gpt-6.3-astra",
+      "gpt-5.4-mini",
+    ] as const,
     tokenPlaceholder: "sk-...",
     docs: "https://platform.openai.com/api-keys",
+    modelDocs: "https://developers.openai.com/api/docs/models",
     providerType: "openai",
   },
   anthropic: {
     name: "Anthropic",
     icon: "🧠",
-    host: "https://api.anthropic.com",
+    host: "https://api.anthropic.com/v1",
     models: [
-      "claude-sonnet-4-20250514",
-      "claude-3-5-sonnet-20241022",
-      "claude-3-opus-20240229",
+      "claude-sonnet-5-6",
+      "claude-haiku-5-5",
+      "claude-opus-5-6",
     ] as const,
     tokenPlaceholder: "sk-ant-...",
-    docs: "https://console.anthropic.com/settings/keys",
+    docs: "https://platform.claude.com/settings/keys",
+    modelDocs: "https://platform.claude.com/docs/en/models/overview",
     providerType: "claude",
   },
   google: {
     name: "Google",
     icon: "🔍",
+    host: "https://generativelanguage.googleapis.com/v1beta",
     models: [
-      "gemini-2.5-flash-exp",
-      "gemini-1.5-pro",
-      "gemini-1.5-flash",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-helium",
+      "gemini-4-neon",
     ] as const,
-    tokenPlaceholder: "AIza...",
-    docs: "https://aistudio.google.com/app/apikey",
+    tokenPlaceholder: "",
+    docs: "https://aistudio.google.com/apikey",
+    modelDocs: "https://ai.google.dev/gemini-api/docs/models",
     providerType: "google",
   },
   openrouter: {
@@ -59,14 +71,14 @@ export const AI_PROVIDERS = {
     icon: "🔀",
     host: "https://openrouter.ai/api/v1",
     models: [
-      "anthropic/claude-3.5-sonnet",
-      "openai/gpt-4o",
-      "google/gemini-pro-1.5",
-      "meta-llama/llama-3.1-70b-instruct",
-      "deepseek/deepseek-chat",
+      "openai/gpt-5.4-mini",
+      "anthropic/claude-sonnet-5.6",
+      "google/gemini-4-neon",
+      "deepseek/deepseek-v4.1-flash-1214",
     ] as const,
     tokenPlaceholder: "sk-or-v1-...",
-    docs: "https://openrouter.ai/keys",
+    docs: "https://openrouter.ai/settings/keys",
+    modelDocs: "https://openrouter.ai/models",
     providerType: "openai",
   },
   requesty: {
@@ -74,13 +86,13 @@ export const AI_PROVIDERS = {
     icon: "🔀",
     host: "https://router.requesty.ai/v1",
     models: [
-      "openai/gpt-4o-mini",
-      "anthropic/claude-sonnet-4-5",
-      "google/gemini-2.5-flash",
-      "deepseek/deepseek-chat",
+      "openai/gpt-5.4-mini",
+      "anthropic/claude-sonnet-5-6",
+      "google/gemma-4-31b-it",
     ] as const,
-    tokenPlaceholder: "sk-...",
+    tokenPlaceholder: "",
     docs: "https://app.requesty.ai/api-keys",
+    modelDocs: "https://www.requesty.ai/models",
     providerType: "openai",
   },
   martllm: {
@@ -101,69 +113,68 @@ export const AI_PROVIDERS = {
     name: "DeepSeek",
     icon: "🔍",
     host: "https://api.deepseek.com/v1",
-    models: ["deepseek-chat", "deepseek-coder"] as const,
+    models: ["deepseek-flash", "deepseek-v4-pro"] as const,
     tokenPlaceholder: "sk-...",
     docs: "https://platform.deepseek.com/api_keys",
+    modelDocs: "https://api-docs.deepseek.com/",
     providerType: "openai",
   },
   groq: {
     name: "Groq",
     icon: "⚡",
     host: "https://api.groq.com/openai/v1",
-    models: [
-      "llama-3.3-70b-versatile",
-      "llama-3.1-8b-instant",
-      "mixtral-8x7b-32768",
-    ] as const,
+    models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] as const,
     tokenPlaceholder: "gsk_...",
     docs: "https://console.groq.com/keys",
+    modelDocs: "https://console.groq.com/docs/models",
     providerType: "openai",
   },
   together: {
     name: "Together AI",
     icon: "🤝",
-    host: "https://api.together.xyz/v1",
+    host: "https://api.together.ai/v1",
     models: [
-      "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
-      "mistralai/Mixtral-8x7B-Instruct-v0.1",
-      "deepseek-ai/deepseek-coder-33b-instruct",
+      "deepseek-ai/DeepSeek-V4.1-Flash",
+      "zai-org/GLM-5.3-Flash",
+      "moonshotai/Kimi-K3.1-Pro",
     ] as const,
-    tokenPlaceholder: "...",
-    docs: "https://api.together.xyz/settings/api-keys",
+    tokenPlaceholder: "",
+    docs: "https://api.together.ai/settings/projects/~current/api-keys",
+    modelDocs: "https://docs.together.ai/docs/serverless/models",
     providerType: "openai",
   },
   mistral: {
     name: "Mistral AI",
     icon: "🌬️",
-    host: "https://api.mistral.ai/v1",
-    models: [
-      "mistral-large-latest",
-      "mistral-medium-latest",
-      "mistral-small-latest",
-    ] as const,
-    tokenPlaceholder: "...",
+    host: "https://api.mistral.ai/openai/v1",
+    models: ["mistral-small-latest", "mistral-large-latest"] as const,
+    tokenPlaceholder: "",
     docs: "https://console.mistral.ai/api-keys",
+    modelDocs: "https://docs.mistral.ai/models",
     providerType: "openai",
   },
   cohere: {
     name: "Cohere",
     icon: "🔗",
-    host: "https://api.cohere.ai/v1",
-    models: ["command-r-plus", "command-r", "command"] as const,
-    tokenPlaceholder: "...",
+    host: "https://api.cohere.ai/compatibility/v1",
+    models: ["command-a-plus-05-2026", "command-a-03-2025"] as const,
+    tokenPlaceholder: "",
     docs: "https://dashboard.cohere.com/api-keys",
+    modelDocs: "https://docs.cohere.com/docs/models",
     providerType: "openai",
   },
   perplexity: {
     name: "Perplexity",
     icon: "🔎",
-    host: "https://api.perplexity.ai",
+    host: "https://api.perplexity.ai/orchestrator/v1",
     models: [
-      "llama-3.1-sonar-large-128k-online",
-      "llama-3.1-sonar-small-128k-online",
+      "perplexity/glm-5.3-flash",
+      "perplexity/glm-5.3",
+      "openai/gpt-6-luna",
     ] as const,
-    tokenPlaceholder: "pplx-...",
-    docs: "https://www.perplexity.ai/settings/api",
+    tokenPlaceholder: "",
+    docs: "https://console.perplexity.ai/",
+    modelDocs: "https://docs.perplexity.ai/docs/orchestrator/models",
     providerType: "openai",
   },
   fireworks: {
@@ -171,32 +182,34 @@ export const AI_PROVIDERS = {
     icon: "🎆",
     host: "https://api.fireworks.ai/inference/v1",
     models: [
-      "accounts/fireworks/models/llama-v3p1-70b-instruct",
-      "accounts/fireworks/models/mixtral-8x7b-instruct",
+      "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+      "accounts/fireworks/models/kimi-k3p1-pro",
+      "accounts/fireworks/models/glm-5p3",
     ] as const,
-    tokenPlaceholder: "fw_...",
-    docs: "https://fireworks.ai/api-keys",
+    tokenPlaceholder: "",
+    docs: "https://app.fireworks.ai/settings/users/api-keys",
+    modelDocs: "https://docs.fireworks.ai/guides/recommended-models",
     providerType: "openai",
   },
   replicate: {
     name: "Replicate",
     icon: "🔁",
     host: "https://api.replicate.com/v1",
-    models: [
-      "meta/llama-2-70b-chat",
-      "mistralai/mixtral-8x7b-instruct-v0.1",
-    ] as const,
+    models: [] as const,
     tokenPlaceholder: "r8_...",
     docs: "https://replicate.com/account/api-tokens",
+    modelDocs: "https://replicate.com/docs/reference/http",
     providerType: "openai",
   },
   azure: {
     name: "Azure OpenAI",
     icon: "☁️",
-    host: "https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
-    models: ["gpt-4", "gpt-35-turbo"] as const,
-    tokenPlaceholder: "YOUR-API-KEY",
+    host: "",
+    models: [] as const,
+    tokenPlaceholder: "",
     docs: "https://portal.azure.com",
+    modelDocs:
+      "https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/how-to/use-chat-completions",
     providerType: "openai",
   },
 } as const satisfies Record<string, AIProviderConfig>;
@@ -204,23 +217,26 @@ export const AI_PROVIDERS = {
 export type AIProviderKey = keyof typeof AI_PROVIDERS;
 
 export function detectProviderFromHost(host: string): AIProviderKey {
-  if (host.includes("api.openai.com")) return "openai";
-  if (host.includes("anthropic.com")) return "anthropic";
-  if (host.includes("generativelanguage.googleapis.com")) return "google";
-  if (host.includes("openrouter.ai")) return "openrouter";
-  if (host.includes("requesty.ai")) return "requesty";
-  if (host.includes("api.martllm.com")) return "martllm";
-  if (host.includes("deepseek.com")) return "deepseek";
-  if (host.includes("groq.com")) return "groq";
-  if (host.includes("together.xyz")) return "together";
-  if (host.includes("mistral.ai")) return "mistral";
-  if (host.includes("cohere.ai")) return "cohere";
-  if (host.includes("perplexity.ai")) return "perplexity";
-  if (host.includes("fireworks.ai")) return "fireworks";
-  if (host.includes("replicate.com")) return "replicate";
-  if (host.includes("azure.com")) return "azure";
-  if (host.includes("minimaxi.com") || host.includes("minimax.io")) {
-    return host.includes("anthropic") ? "anthropic" : "openai";
+  let url: URL;
+  try {
+    url = new URL(host);
+  } catch {
+    return "custom";
+  }
+  const domain = url.hostname;
+  for (const [key, provider] of Object.entries(AI_PROVIDERS)) {
+    if (provider.host && new URL(provider.host).hostname === domain) {
+      return key as AIProviderKey;
+    }
+  }
+  if (domain === "api.together.xyz") return "together";
+  if (
+    domain.endsWith(".openai.azure.com") ||
+    domain.endsWith(".services.ai.azure.com")
+  )
+    return "azure";
+  if (/(^|\.)minimax(i\.com|\.io)$/.test(domain)) {
+    return url.pathname.includes("anthropic") ? "anthropic" : "openai";
   }
   return "custom";
 }

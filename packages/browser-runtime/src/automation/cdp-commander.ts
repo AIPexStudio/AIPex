@@ -23,7 +23,10 @@ export function rejectPendingCommands(tabId: number, reason: string): void {
 }
 
 export class CdpCommander {
-  constructor(readonly tabId: number) {}
+  constructor(
+    readonly tabId: number,
+    readonly sessionId?: string,
+  ) {}
 
   async sendCommand<T = unknown>(
     command: string,
@@ -48,29 +51,31 @@ export class CdpCommander {
       }
       pendingCommands.get(this.tabId)!.add(pendingEntry);
 
-      chrome.debugger.sendCommand(
-        { tabId: this.tabId },
-        command,
-        params,
-        (result) => {
-          clearTimeout(timeoutId);
+      const debuggee: chrome.debugger.Debuggee = this.sessionId
+        ? ({
+            tabId: this.tabId,
+            sessionId: this.sessionId,
+          } as chrome.debugger.Debuggee)
+        : { tabId: this.tabId };
 
-          const pending = pendingCommands.get(this.tabId);
-          if (pending) {
-            pending.delete(pendingEntry);
-          }
+      chrome.debugger.sendCommand(debuggee, command, params, (result) => {
+        clearTimeout(timeoutId);
 
-          if (chrome.runtime.lastError) {
-            reject(
-              new Error(
-                `Failed to send CDP command '${command}': ${chrome.runtime.lastError.message}`,
-              ),
-            );
-          } else {
-            resolve(result as T);
-          }
-        },
-      );
+        const pending = pendingCommands.get(this.tabId);
+        if (pending) {
+          pending.delete(pendingEntry);
+        }
+
+        if (chrome.runtime.lastError) {
+          reject(
+            new Error(
+              `Failed to send CDP command '${command}': ${chrome.runtime.lastError.message}`,
+            ),
+          );
+        } else {
+          resolve(result as T);
+        }
+      });
     });
   }
 }

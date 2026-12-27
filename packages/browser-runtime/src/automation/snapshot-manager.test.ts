@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SnapshotManager } from "./snapshot-manager";
+import { formatSnapshot as formatUnifiedSnapshot } from "./snapshot-provider";
 import type { AccessibilityTree, TextSnapshot } from "./types";
 
 // Mock dependencies - hoisted to ensure they're available before imports
@@ -1146,6 +1147,136 @@ describe("SnapshotManager", () => {
 
     it("should return false if snapshot does not exist", () => {
       expect(snapshotManager.isValidUid(999, "any-uid")).toBe(false);
+    });
+
+    it("should retain empty listitem, focusable generic, date/inputtime, and 1-char StaticText with uid=", async () => {
+      const mockAXTree: AccessibilityTree = {
+        nodes: [
+          {
+            nodeId: "1",
+            ignored: false,
+            role: { type: "string", value: "RootWebArea" },
+            name: { type: "string", value: "Widgets" },
+            childIds: ["2", "3", "4", "5", "6"],
+            backendDOMNodeId: 1,
+          },
+          {
+            nodeId: "2",
+            ignored: false,
+            role: { type: "string", value: "listitem" },
+            name: { type: "string", value: "" },
+            parentId: "1",
+            backendDOMNodeId: 2,
+          },
+          {
+            nodeId: "3",
+            ignored: false,
+            role: { type: "string", value: "generic" },
+            name: { type: "string", value: "" },
+            properties: [
+              { name: "focusable", value: { type: "boolean", value: true } },
+            ],
+            parentId: "1",
+            backendDOMNodeId: 3,
+          },
+          {
+            nodeId: "4",
+            ignored: false,
+            role: { type: "string", value: "Date" },
+            name: { type: "string", value: "" },
+            properties: [
+              { name: "readonly", value: { type: "boolean", value: true } },
+            ],
+            parentId: "1",
+            backendDOMNodeId: 4,
+          },
+          {
+            nodeId: "5",
+            ignored: false,
+            role: { type: "string", value: "InputTime" },
+            name: { type: "string", value: "" },
+            parentId: "1",
+            backendDOMNodeId: 5,
+          },
+          {
+            nodeId: "6",
+            ignored: false,
+            role: { type: "string", value: "StaticText" },
+            name: { type: "string", value: ">" },
+            parentId: "1",
+            backendDOMNodeId: 6,
+          },
+        ],
+      };
+
+      mockSendCommand.mockImplementation(async (command: string) => {
+        if (command === "Accessibility.getFullAXTree") return mockAXTree;
+        if (command === "Runtime.evaluate") return { result: { value: false } };
+        if (command === "DOM.resolveNode") return { object: { objectId: "o" } };
+        if (command === "Runtime.callFunctionOn")
+          return { result: { value: true } };
+        return undefined;
+      });
+
+      const snapshot = await snapshotManager.createSnapshot(42, false);
+      const formatted = snapshotManager.formatSnapshot(snapshot);
+      expect(formatted).toMatch(/uid=e[A-Za-z0-9]{7} listitem/);
+      expect(formatted).toMatch(/uid=e[A-Za-z0-9]{7} generic.*focusable/);
+      expect(formatted).toMatch(/uid=e[A-Za-z0-9]{7} Date.*<input>.*readonly/);
+      expect(formatted).toMatch(/uid=e[A-Za-z0-9]{7} InputTime.*<input>/);
+      expect(formatted).toMatch(/uid=e[A-Za-z0-9]{7} StaticText ">"/);
+    });
+
+    it("should keep snapshot-provider formatSnapshot in sync with <input>, single readonly, description, haspopup, listitem, focusable, and 1-char text", () => {
+      const root = {
+        id: "eRoot001",
+        role: "RootWebArea",
+        name: "Sync Test",
+        children: [
+          { id: "eLi00001", role: "listitem", name: "", children: [] },
+          {
+            id: "eGen0001",
+            role: "generic",
+            name: "",
+            focusable: true,
+            children: [],
+          },
+          {
+            id: "eDate001",
+            role: "Date",
+            name: "",
+            readonly: true,
+            description: "MM/DD/YYYY",
+            children: [],
+          },
+          {
+            id: "eTime001",
+            role: "InputTime",
+            name: "",
+            haspopup: "menu",
+            children: [],
+          },
+          { id: "eTxt0001", role: "StaticText", name: ">", children: [] },
+        ],
+      };
+      const idToNode = new Map<string, any>([[root.id, root]]);
+      for (const c of root.children) idToNode.set(c.id, c);
+      const formatted = formatUnifiedSnapshot({
+        root,
+        idToNode,
+        tabId: 1,
+        mode: "cdp",
+      });
+      expect(formatted).toContain('uid=eLi00001 listitem ""');
+      expect(formatted).toContain('uid=eGen0001 generic "" focusable');
+      expect(formatted).toContain(
+        'uid=eDate001 Date "" <input> description="MM/DD/YYYY" readonly',
+      );
+      expect(formatted).not.toContain("readonly readonly");
+      expect(formatted).toContain(
+        'uid=eTime001 InputTime "" <input> haspopup="menu"',
+      );
+      expect(formatted).toContain('uid=eTxt0001 StaticText ">"');
     });
   });
 });

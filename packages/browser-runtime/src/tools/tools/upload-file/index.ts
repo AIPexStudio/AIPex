@@ -2,24 +2,71 @@ import { tool } from "@aipexstudio/aipex-core";
 import { z } from "zod";
 import { CdpCommander } from "../../../automation/cdp-commander";
 import { debuggerManager } from "../../../automation/debugger-manager";
+import * as snapshotProvider from "../../../automation/snapshot-provider";
+
+function isFileInputNode(node?: {
+  nodeName?: string;
+  attributes?: string[];
+}): boolean {
+  if (!node || node.nodeName?.toUpperCase() !== "INPUT") return false;
+  const attrs = node.attributes ?? [];
+  for (let i = 0; i + 1 < attrs.length; i += 2) {
+    if (attrs[i]?.toLowerCase() === "type") {
+      return attrs[i + 1]?.toLowerCase() === "file";
+    }
+  }
+  return false;
+}
+
+interface ResolvedFileInput {
+  cdp: CdpCommander;
+  nodeId?: number;
+  backendNodeId?: number;
+  error?: string;
+}
 
 /**
  * Resolve the target file input element on the page.
  *
  * Strategy:
- * 1. If uid provided: try UID-based lookup via [data-aipex-nodeid]
- * 2. Fallback: CSS querySelectorAll('input[type=file]')[inputIndex]
- *    This finds ALL file inputs including display:none hidden ones.
+ * 1. If uid provided:
+ *    a) Primary: look up backendDOMNodeId from snapshotProvider (works on >300-node
+ *       pages without data-aipex-nodeid DOM stamping and inside cross-origin iframes).
+ *    b) Secondary: query [data-aipex-nodeid="..."] on the DOM.
+ *    c) NEVER silently fall back to input_index=0 when an explicit uid cannot be resolved.
+ * 2. Only when uid is omitted: CSS querySelectorAll('input[type=file]')[inputIndex].
  */
-async function resolveFileInputNodeId(
-  _tabId: number,
+async function resolveFileInput(
+  tabId: number,
   cdp: CdpCommander,
   rootNodeId: number,
   uid: string | undefined,
   inputIndex: number,
-): Promise<{ nodeId: number; error?: string }> {
-  if (uid) {
-    const esc = uid.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+): Promise<ResolvedFileInput> {
+  const cleanUid = uid?.trim().replace(/^uid=/i, "") ?? "";
+
+  if (cleanUid) {
+    const snapNode = snapshotProvider.getNodeByUid(tabId, cleanUid);
+    if (snapNode?.backendDOMNodeId) {
+      const targetCdp = snapNode.sessionId
+        ? new CdpCommander(tabId, snapNode.sessionId)
+        : cdp;
+      if (snapNode.sessionId) {
+        await targetCdp.sendCommand("DOM.enable", {});
+      }
+      const desc = await targetCdp.sendCommand<{
+        node?: { nodeName?: string; attributes?: string[] };
+      }>("DOM.describeNode", { backendNodeId: snapNode.backendDOMNodeId });
+      if (!isFileInputNode(desc?.node)) {
+        return {
+          cdp: targetCdp,
+          error: `Element UID "${cleanUid}" is not an <input type="file"> element.`,
+        };
+      }
+      return { cdp: targetCdp, backendNodeId: snapNode.backendDOMNodeId };
+    }
+
+    const esc = cleanUid.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
     const result = await cdp.sendCommand<{ nodeId: number }>(
       "DOM.querySelector",
       {
@@ -28,8 +75,29 @@ async function resolveFileInputNodeId(
       },
     );
     if (result.nodeId) {
-      return { nodeId: result.nodeId };
+      const desc = await cdp.sendCommand<{
+        node?: { nodeName?: string; attributes?: string[] };
+      }>("DOM.describeNode", { nodeId: result.nodeId });
+      if (!isFileInputNode(desc?.node)) {
+        return {
+          cdp,
+          error: `Element UID "${cleanUid}" is not an <input type="file"> element.`,
+        };
+      }
+      return { cdp, nodeId: result.nodeId };
     }
+
+    return {
+      cdp,
+      error: `File input UID "${cleanUid}" not found in current snapshot or DOM. Run search_elements again, or omit uid and pass input_index.`,
+    };
+  }
+
+  if (inputIndex < 0) {
+    return {
+      cdp,
+      error: `Invalid input_index ${inputIndex} — must be >= 0`,
+    };
   }
 
   const result = await cdp.sendCommand<{ nodeIds: number[] }>(
@@ -39,17 +107,17 @@ async function resolveFileInputNodeId(
   const nodeIds = result.nodeIds ?? [];
   if (nodeIds.length === 0) {
     return {
-      nodeId: 0,
+      cdp,
       error: 'No <input type="file"> found on this page',
     };
   }
   if (inputIndex >= nodeIds.length) {
     return {
-      nodeId: 0,
+      cdp,
       error: `input_index ${inputIndex} out of range — page has ${nodeIds.length} file input(s)`,
     };
   }
-  return { nodeId: nodeIds[inputIndex]! };
+  return { cdp, nodeId: nodeIds[inputIndex]! };
 }
 
 export const uploadFileToInputTool = tool({
@@ -60,9 +128,8 @@ Uses Chrome DevTools Protocol to set the file directly — no file content is re
 
 WORKFLOW:
 1. Provide the tabId and a local file_path
-2. The tool automatically finds the file input (including hidden ones)
-3. If the page has multiple file inputs, use input_index to select which one (0 = first)
-4. Optionally provide uid from a snapshot if you know the exact element
+2. Pass uid from search_elements (works on large pages and cross-origin iframes). An explicit uid never falls back to input_index=0 if stale or missing.
+3. If omitting uid on a page with multiple file inputs, pass input_index (0 = first)
 
 NOTE: Most websites hide the actual <input type="file"> behind a styled button. This tool handles both visible and hidden file inputs automatically.
 
@@ -82,14 +149,13 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
       .optional()
       .describe(
         "UID of the <input type='file'> element from the page snapshot. " +
-          "OPTIONAL — if omitted, the tool automatically finds the file input.",
+          "If provided and not found (or not a file input), fails immediately rather than falling back to input_index=0.",
       ),
     input_index: z
       .number()
       .optional()
       .describe(
-        "0-based index to select which file input to target when the page has multiple. " +
-          "Defaults to 0. Only used when uid is not provided or not found.",
+        "0-based index to select which file input to target when uid is omitted and the page has multiple file inputs. Defaults to 0.",
       ),
   }),
   execute: async ({ tabId, file_path, uid, input_index }) => {
@@ -109,7 +175,7 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
         depth: 0,
       })) as { root: { nodeId: number } };
 
-      const resolved = await resolveFileInputNodeId(
+      const resolved = await resolveFileInput(
         tabId,
         cdp,
         root.nodeId,
@@ -117,17 +183,24 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
         inputIndex,
       );
 
-      if (!resolved.nodeId) {
+      if (!resolved.nodeId && !resolved.backendNodeId) {
         return {
           success: false,
           message: resolved.error ?? "File input element not found",
         };
       }
 
-      await cdp.sendCommand("DOM.setFileInputFiles", {
-        nodeId: resolved.nodeId,
-        files: [file_path],
-      });
+      if (resolved.backendNodeId) {
+        await resolved.cdp.sendCommand("DOM.setFileInputFiles", {
+          backendNodeId: resolved.backendNodeId,
+          files: [file_path],
+        });
+      } else {
+        await resolved.cdp.sendCommand("DOM.setFileInputFiles", {
+          nodeId: resolved.nodeId!,
+          files: [file_path],
+        });
+      }
 
       const filename = file_path.split(/[\\/]/).pop() ?? file_path;
       return {
@@ -155,6 +228,8 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
         };
       }
       return { success: false, message: `CDP error: ${msg}` };
+    } finally {
+      debuggerManager.safeDetachDebugger(tabId, false);
     }
   },
 });

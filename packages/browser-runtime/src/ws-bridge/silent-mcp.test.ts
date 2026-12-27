@@ -28,13 +28,16 @@ vi.mock("../automation", () => ({
   },
 }));
 vi.mock("../tools/ui-operations", () => ({}));
-vi.mock("../tools/index.js", async () => ({
-  allBrowserTools: [
+vi.mock("../tools/index.js", async () => {
+  const tools = [
     (await import("../tools/extract-page-data")).extractPageDataTool,
     (await import("../tools/snapshot")).searchElementsTool,
     (await import("../tools/element")).clickTool,
-  ],
-}));
+  ];
+  return {
+    findBrowserTool: (name: string) => tools.find((t) => t.name === name),
+  };
+});
 
 const forbidden = vi.fn();
 const sendMessage = vi.fn();

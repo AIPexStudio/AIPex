@@ -14,40 +14,24 @@ metadata:
 
 # AIPex Browser Control
 
-AIPex is a Chrome extension that exposes 30+ browser automation tools over the Model Context Protocol (MCP). Once connected, the agent can control any Chrome tab using natural language — clicking, typing, navigating, capturing screenshots, downloading content, and more.
+Use the AIPex Chrome extension to navigate, fill forms, inspect pages, export content, or test a browser workflow. The MCP bridge publishes **25 tools**. Eight of them group **26 operations** under an `action` argument.
 
-**Architecture:**
+```text
+MCP client → aipex-mcp-bridge → local daemon → AIPex extension → Chrome
 ```
-Agent (MCP client) ──stdio──▶ aipex-mcp-bridge ──WebSocket──▶ AIPex Chrome Extension ──▶ Browser APIs
-```
-
----
-
-## When to Use This Skill
-
-Use this skill when the user wants to:
-
-- Navigate to URLs, click links, fill forms, or interact with any web page
-- Automate multi-step browser workflows
-- Extract or download data from web pages
-- Capture screenshots of browser tabs
-- Manage multiple tabs across browser windows
-- Perform browser-assisted testing (accessibility, UX, regression)
-
----
 
 ## Prerequisites
 
 - **AIPex Chrome extension** installed (available on the Chrome Web Store or via developer build)
 - **Node.js >= 18** installed on the local machine
 
-The user is assumed to have AIPex installed. The agent only needs to complete the two connection steps below.
+If the bridge is already configured, verify the connection in Step 2 and reuse it.
 
 ---
 
-## Step 1: Register the MCP Server
+## Step 1. Register the MCP server
 
-Add the following to the agent's MCP configuration. No manual installation is needed — `npx` downloads and runs `aipex-mcp-bridge` automatically.
+Use the configuration for your client. The `npx` command runs the bridge and starts a shared local daemon when needed.
 
 ### Cursor (`.cursor/mcp.json`)
 
@@ -109,7 +93,7 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 
 ### Custom port (optional)
 
-The bridge listens on `localhost:9223` by default. To use a different port:
+The daemon listens on `localhost:9223` by default. To change ports, pass `--port` to the bridge.
 
 ```json
 {
@@ -122,136 +106,115 @@ The bridge listens on `localhost:9223` by default. To use a different port:
 }
 ```
 
-Then use `ws://localhost:9224` in Step 2.
+Use `ws://localhost:9224/extension` in Step 2 for this configuration.
 
----
+## Step 2. Connect and verify
 
-## Step 2: Connect the AIPex Extension to the Bridge
+1. Start the MCP server in the client.
+2. Open the AIPex extension options in Chrome and find the WebSocket connection settings.
+3. Enter `ws://localhost:9223/extension` or the matching custom URL, then click **Connect**.
+4. Call `get_tabs` with `{"action":"current"}`. A response with the active tab's ID, URL and title confirms the connection. The bridge can list tools even while the extension is disconnected.
 
-After the MCP server is registered and running:
+## Choose a tool
 
-1. Open Chrome and click the **AIPex** extension icon
-2. Go to **Options** (or right-click the icon → "Extension options")
-3. Find the **WebSocket Connection** section
-4. Enter: `ws://localhost:9223`
-5. Click **Connect**
-
-The bridge and extension will handshake, and all browser tools will become available to the agent.
-
-**Verifying the connection:** If only a single tool called `check_aipex_connection` is visible, the extension has not yet connected. Follow Step 2 again, then reload the MCP server in agent settings.
-
----
-
-## Tool Usage Strategy (IMPORTANT)
-
-Always follow this priority order to minimize token cost and latency:
-
-### Priority 1 — `search_elements` (always try first)
-
-Query the page's accessibility tree to find elements and get their UIDs. Fast, cheap, requires no screenshot.
-
-```
-search_elements(tabId, "{button,input,textarea,select,a}*")
-```
-
-### Priority 2 — UID-based interaction (preferred)
-
-Use UIDs returned by `search_elements` to interact directly:
-
-- `click(tabId, uid)` — click any element
-- `fill_element_by_uid(tabId, uid, value)` — type into inputs
-- `hover_element_by_uid(tabId, uid)` — reveal menus or tooltips
-
-### Priority 3 — `capture_screenshot` + `computer` (high-cost fallback only)
-
-Use only when `search_elements` fails after two different query attempts, or when pixel-level interaction is required (canvas, drag-and-drop, sliders).
-
-1. `capture_screenshot(sendToLLM=true)` — see the page
-2. `computer(action, coordinate)` — click/type at pixel coordinates
-
-### Standard Workflow
-
-```
-get_all_tabs()
-  → search_elements(tabId, "<pattern>")
-  → click(tabId, uid)  OR  fill_element_by_uid(tabId, uid, value)
-  → [capture_screenshot(sendToLLM=true) to verify if needed]
-```
-
----
-
-## Available Tool Categories
-
-| Category | Tools | Description |
+| Goal | Start with | Next step |
 |---|---|---|
-| Tab Management | 8 tools | Open, close, switch, pin, group tabs |
-| UI Interaction | 7 tools | Click, fill, hover, keyboard, coordinate-based |
-| Page Content | 4 tools | Metadata, scroll, highlight elements/text |
-| Screenshots | 2 tools | Capture visible tab or specific tab |
-| Downloads | 3 tools | Save text as markdown, download images |
-| Human Intervention | 4 tools | Request user input mid-automation |
+| Find or interact with controls | `search_elements` with `tabId` and a glob query | Use the returned UID with `click`, `fill` or `hover_element_by_uid`. |
+| Read articles, cards, results or tables | `extract_page_data` with `includeTabs: false` and `includeRawText: true` | Request `format: "json"` for structured data. Markdown is the default. |
+| Inspect visual layout or a canvas | `screenshot` with `action: "active"` and `sendToLLM: true` | Use `computer` only when interaction needs screenshot coordinates. |
+| Wait for dynamic content | `wait_for` with `selector`, `text` or `textGone` | Refresh UIDs after a page change. Stop and report a bot challenge instead of polling. |
 
-**Key tools by category:**
+**Page tabs can change state.** By default, `extract_page_data` traverses verified tabs **inside the page** and attempts to restore the initial selection. To read only the current view, always set `includeTabs` to `false` and omit `targetTab`. To inspect open **browser tabs**, use `get_tabs`.
 
-| Category | Key Tools |
+## Tool inventory
+
+Supply the required `action` and only the arguments for that action. The separate `computer` tool has its own pointer and keyboard actions.
+
+| Grouped tool | Actions |
 |---|---|
-| Tab | `get_all_tabs`, `switch_to_tab`, `create_new_tab`, `close_tab` |
-| UI | `search_elements`, `click`, `fill_element_by_uid`, `computer` |
-| Page | `get_page_metadata`, `scroll_to_element`, `highlight_element` |
-| Screenshot | `capture_screenshot`, `capture_tab_screenshot` |
-| Download | `download_text_as_markdown`, `download_image` |
-| Intervention | `request_intervention`, `list_interventions` |
+| `get_tabs` | `all`, `current`, `info` |
+| `navigate` | `new`, `go`, `back`, `reload` |
+| `fill` | `text`, `form`, `select` |
+| `screenshot` | `active`, `tab`, `highlight` |
+| `highlight` | `element`, `text` |
+| `download` | `image`, `chat` |
+| `intervention` | `list`, `info`, `request`, `cancel` |
+| `skill` | `list`, `info`, `load`, `reference`, `asset` |
 
-To load complete parameter schemas and examples for every tool:
+| Other tools | Names |
+|---|---|
+| Browser tabs | `switch_to_tab`, `close_tab`, `ungroup_tabs` |
+| Controls | `search_elements`, `click`, `hover_element_by_uid`, `press_key`, `drag_and_drop`, `get_editor_value`, `upload_file_to_input` |
+| Page content and state | `extract_page_data`, `get_page_metadata`, `scroll_to_element`, `wait_for`, `evaluate_script` |
+| Visual interaction | `computer` |
+| Skill scripts | `execute_skill_script` |
 
-```
-read_skill_reference("aipex-browser", "references/tools-reference.md")
-```
+See [the tool reference](references/tools-reference.md) for parameters and examples. If this skill is installed in AIPex, read that file with `skill` and the following arguments.
 
----
-
-## Common Patterns
-
-### Navigate to a URL and click a button
-
-```
-create_new_tab("https://example.com")
-→ search_elements(tabId, "*[Ss]ubmit*")
-→ click(tabId, uid)
+```json
+{"action":"reference","skillName":"aipex-browser","refPath":"references/tools-reference.md"}
 ```
 
-### Fill a login form
+## Example workflows
 
-```
-get_all_tabs()
-→ search_elements(tabId, "{input,textbox}*")
-→ fill_element_by_uid(tabId, emailUid, "user@example.com")
-→ fill_element_by_uid(tabId, passwordUid, "secret")
-→ search_elements(tabId, "*[Ll]ogin*")
-→ click(tabId, uid)
-```
+The examples below use MCP tool names and JSON arguments. Replace `42` with the returned tab ID and sample UIDs with values from the latest snapshot.
 
-### Extract page content to markdown
+### Open a page and follow a link
 
-```
-get_page_metadata()
-→ download_text_as_markdown(content, "page-extract")
+```text
+navigate {"action":"new","url":"https://example.com"}
+search_elements {"tabId":42,"query":"link*"}
+click {"tabId":42,"uid":"link-1"}
 ```
 
-### Visual verification
+Use the new tab's `tabId` directly. In background mode the new tab may stay inactive. For a small widget, use `query: "*"` to see the instructions and controls together. A returned `snapshotPreview` may already contain the next UID.
 
-```
-capture_screenshot(sendToLLM=true)
+### Fill a form
+
+```text
+get_tabs {"action":"current"}
+search_elements {"tabId":42,"query":"{textbox,input,combobox,button}*"}
+fill {"action":"form","tabId":42,"elements":[{"uid":"name-1","value":"Alex"},{"uid":"city-2","value":"London"}]}
+fill {"action":"select","tabId":42,"uid":"country-3","label":"United Kingdom"}
 ```
 
----
+Check the result before submitting. For one field, use `fill` with `action: "text"`, a `value`, and either a `uid` or a CSS `selector`.
+
+### Read and export a page
+
+```text
+extract_page_data {"tabId":42,"includeTabs":false,"includeRawText":true}
+```
+
+The command-line tools ship with `aipex-mcp-bridge`. With the package installed globally, `aipex-cli` accepts the same arguments as MCP. The higher-level `browser-cli` can also save Markdown to a file.
+
+```bash
+aipex-cli --list
+aipex-cli --help fill
+aipex-cli get_tabs --action all
+aipex-cli search_elements --tabId 42 --query 'button*'
+browser-cli page extract --tab 42 --include-tabs false --include-raw-text true --out page.md
+```
+
+### Resolve hard-to-find controls
+
+1. Try two different `search_elements` patterns. A broad query such as `{button,link,input,textbox,StaticText}*` includes visible instructions.
+2. For a control without a UID, try a CSS selector with `click`, `fill` (`text`) or `hover_element_by_uid`. Use `evaluate_script` only to locate a missing non-semantic control.
+3. Prefer `press_key` for shortcuts and `drag_and_drop` for sliders or sortable lists. For a canvas or unresolved visual control, switch to focus mode, confirm the target tab is active, and use a fresh screenshot. Only send screenshots when the visible content is appropriate to share.
+
+```text
+screenshot {"action":"active","sendToLLM":true}
+computer {"action":"left_click","coordinate":[320,180]}
+```
+
+Choose the actual target center in screenshot pixels. Capture again after a layout change.
 
 ## Troubleshooting
 
-| Symptom | Likely Cause | Fix |
-|---|---|---|
-| Only `check_aipex_connection` visible | Extension not connected to bridge | Open AIPex Options → set WebSocket URL → Connect |
-| Port 9223 already in use | Port conflict on machine | Use `--port 9224` in MCP config and `ws://localhost:9224` in extension |
-| `search_elements` returns 0 results | Page uses canvas or non-semantic HTML | Fall back to `capture_screenshot(sendToLLM=true)` + `computer` tool |
-| Connection drops frequently | Service worker sleep cycle | AIPex uses keepalive pings; reconnect extension from Options if needed |
-| Tools appear but calls time out | Bridge not receiving WebSocket messages | Restart bridge: reload MCP server in agent settings |
+| Symptom | What to check |
+|---|---|
+| Tools are listed but calls fail | Run `browser-cli status` or call `get_tabs` with `action: "current"`. Verify the extension URL ends in `/extension` and reconnect in Options. |
+| Port conflict | Identify whether an AIPex daemon is already running. If needed, set the same custom port in the bridge and extension. |
+| A grouped tool rejects arguments | Check the action's row in the reference and omit fields used by other actions. If the grouped tools are missing, check the bridge version and refresh the MCP client's tool list. |
+| A UID no longer works | Use the newest `snapshotPreview` or search the updated page again. |
+| Screenshots or coordinates are disabled | Use focus mode for visual tools. Prefer UID-based actions in background mode. |

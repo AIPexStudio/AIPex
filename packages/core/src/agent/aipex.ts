@@ -44,6 +44,7 @@ export class AIPex {
     contextManager?: ContextManager,
     maxTurns?: number,
     plugins: AgentPlugin[] = [],
+    private readonly resolveTools?: AIPexOptions["resolveTools"],
   ) {
     this.agent = agent;
     this.conversationManager = conversationManager;
@@ -69,6 +70,7 @@ export class AIPex {
       options.contextManager,
       options.maxTurns,
       options.plugins ?? [],
+      options.resolveTools,
     );
   }
 
@@ -119,6 +121,7 @@ export class AIPex {
   private async *runExecution(
     input: string | AgentInputItem[],
     session: Session | null,
+    userMessage: string,
   ): AsyncGenerator<AgentEvent> {
     const startTime = Date.now();
     const metrics = this.initMetrics(startTime, session);
@@ -138,7 +141,11 @@ export class AIPex {
     >();
 
     try {
-      const result = await run(this.agent, input, {
+      // Share session history, never mutable tool state, across concurrent calls.
+      const agent = this.resolveTools
+        ? this.agent.clone({ tools: await this.resolveTools(userMessage) })
+        : this.agent;
+      const result = await run(agent, input, {
         maxTurns: this.maxTurns,
         session: runSession,
         stream: true,
@@ -438,7 +445,7 @@ export class AIPex {
         itemCount: session.getItemCount(),
       };
 
-      yield* this.runExecution(finalInput, session);
+      yield* this.runExecution(finalInput, session, input);
       return;
     }
 
@@ -450,7 +457,7 @@ export class AIPex {
       yield { type: "session_created", sessionId: session.id };
     }
 
-    yield* this.runExecution(finalInput, session);
+    yield* this.runExecution(finalInput, session, input);
   }
 
   /**

@@ -50,6 +50,10 @@ function validateHostUrl(url: string | undefined): string | undefined {
 
   // Block common internal/private hostnames
   const hostname = parsed.hostname.toLowerCase();
+  if (hostname.replace(/\.$/, "") === "your-resource.openai.azure.com") {
+    throw new Error("Replace YOUR-RESOURCE with your Azure resource name");
+  }
+
   const blocked = [
     "localhost",
     "127.0.0.1",
@@ -95,23 +99,69 @@ export async function getProxyCookieHeader(): Promise<string> {
   }
 }
 
+export type ResolvedProviderSdk =
+  | "google"
+  | "anthropic"
+  | "openai"
+  | "openai-compatible";
+
+/**
+ * Determine which AI SDK protocol adapter to use.
+ * `providerType` is authoritative when explicitly provided (e.g., switching
+ * between BYOK models in the chat selector); falls back to `aiProvider` for
+ * legacy configs and tests.
+ */
+export function resolveProviderSdk(settings: AppSettings): ResolvedProviderSdk {
+  if (settings.providerType === "google") return "google";
+  if (settings.providerType === "claude") return "anthropic";
+
+  const provider = settings.aiProvider ?? "openai";
+  if (settings.providerType === "openai") {
+    if (
+      provider === "openai" ||
+      provider === "google" ||
+      provider === "anthropic"
+    ) {
+      return "openai";
+    }
+    return "openai-compatible";
+  }
+
+  switch (provider) {
+    case "google":
+      return "google";
+    case "anthropic":
+      return "anthropic";
+    case "openai":
+      return "openai";
+    default:
+      return "openai-compatible";
+  }
+}
+
 /**
  * Create an AI SDK provider for BYOK mode.
  */
 export function createAIProvider(settings: AppSettings) {
+  const sdk = resolveProviderSdk(settings);
   const provider = settings.aiProvider ?? "openai";
   const apiKey = settings.aiToken ?? "";
   const baseURL = validateHostUrl(settings.aiHost || undefined);
 
-  switch (provider) {
+  switch (sdk) {
     case "anthropic":
-      return createAnthropic({ apiKey, baseURL });
+      // Older presets used the bare origin. The SDK appends only /messages.
+      return createAnthropic({
+        apiKey,
+        baseURL:
+          baseURL === "https://api.anthropic.com" ? `${baseURL}/v1` : baseURL,
+      });
     case "google":
       return createGoogleGenerativeAI({ apiKey, baseURL });
     case "openai":
       return createOpenAI({ apiKey, baseURL });
     default:
-      // For custom providers, baseURL is required
+      // For custom / OpenAI-compatible providers, baseURL is required
       if (!baseURL) {
         throw new Error(
           `Custom provider "${provider}" requires aiHost to be specified`,

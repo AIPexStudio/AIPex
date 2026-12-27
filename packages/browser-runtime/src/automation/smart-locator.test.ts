@@ -122,6 +122,132 @@ describe("SmartLocator", () => {
       await expect(locator.fill("test value")).resolves.toBeUndefined();
     });
 
+    it("should return immediately when tryFastNativeFill reports filled", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          if (command === "DOM.enable") return undefined;
+          if (command === "DOM.scrollIntoViewIfNeeded") return undefined;
+          if (command === "DOM.resolveNode") {
+            return { object: { objectId: "obj1" } };
+          }
+          if (command === "Runtime.callFunctionOn") {
+            expect(params.functionDeclaration).toContain("keydown");
+            expect(params.functionDeclaration).toContain("keyup");
+            expect(params.functionDeclaration).toContain("type === 'date'");
+            expect(params.functionDeclaration).toContain("type === 'time'");
+            return { result: { value: { status: "filled" } } };
+          }
+          if (command === "Runtime.releaseObject") return undefined;
+          return undefined;
+        },
+      );
+
+      await expect(locator.fill("01/26/2010")).resolves.toBeUndefined();
+    });
+
+    it("should click and throw READONLY_INPUT_CLICKED for readonly inputs", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      let clickedViaJs = false;
+
+      mockSendCommand.mockImplementation(async (command: string) => {
+        if (command === "DOM.enable") return undefined;
+        if (command === "DOM.scrollIntoViewIfNeeded") return undefined;
+        if (command === "DOM.resolveNode") {
+          return { object: { objectId: "obj1" } };
+        }
+        if (command === "DOM.getContentQuads") {
+          return { quads: [] };
+        }
+        if (command === "DOM.getBoxModel") {
+          return {};
+        }
+        if (command === "Runtime.callFunctionOn") {
+          if (!clickedViaJs) {
+            clickedViaJs = true;
+            return { result: { value: { status: "readonly" } } };
+          }
+          return { result: { value: true } };
+        }
+        if (command === "Runtime.releaseObject") return undefined;
+        return undefined;
+      });
+
+      await expect(locator.fill("12/23/2016")).rejects.toThrow(
+        "READONLY_INPUT_CLICKED",
+      );
+      expect(clickedViaJs).toBe(true);
+    });
+
+    it("should enforce readonly guard in keystrokes mode", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      let callCount = 0;
+
+      mockSendCommand.mockImplementation(async (command: string) => {
+        if (command === "DOM.resolveNode")
+          return { object: { objectId: "obj1" } };
+        if (command === "DOM.getContentQuads") return { quads: [] };
+        if (command === "DOM.getBoxModel") return {};
+        if (command === "Runtime.callFunctionOn") {
+          callCount++;
+          return {
+            result: {
+              value:
+                callCount === 1 ? { readOnly: true, tagName: "INPUT" } : true,
+            },
+          };
+        }
+        return undefined;
+      });
+
+      await expect(
+        locator.fill("foo", { typeMode: "keystrokes" }),
+      ).rejects.toThrow("READONLY_INPUT_CLICKED");
+      expect(callCount).toBeGreaterThanOrEqual(2);
+    });
+
+    it("should dispatch Backspace instead of empty insertText when clearing in keystrokes mode", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      const calls: Array<{ command: string; params: any }> = [];
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          calls.push({ command, params });
+          if (command === "DOM.resolveNode")
+            return { object: { objectId: "obj1" } };
+          if (command === "Runtime.callFunctionOn")
+            return { result: { value: { readOnly: false, tagName: "INPUT" } } };
+          if (command === "Runtime.evaluate")
+            return { result: { value: true } };
+          return undefined;
+        },
+      );
+
+      await expect(
+        locator.fill("", { typeMode: "keystrokes" }),
+      ).resolves.toBeUndefined();
+
+      const backspaceDown = calls.find(
+        (c) =>
+          c.command === "Input.dispatchKeyEvent" &&
+          c.params?.type === "keyDown" &&
+          c.params?.key === "Backspace",
+      );
+      const backspaceUp = calls.find(
+        (c) =>
+          c.command === "Input.dispatchKeyEvent" &&
+          c.params?.type === "keyUp" &&
+          c.params?.key === "Backspace",
+      );
+      const insertTextEmpty = calls.find(
+        (c) => c.command === "Input.insertText",
+      );
+      expect(backspaceDown).toBeDefined();
+      expect(backspaceUp).toBeDefined();
+      expect(insertTextEmpty).toBeUndefined();
+    });
+
     it("should throw error when fill fails", async () => {
       const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
 
@@ -133,6 +259,70 @@ describe("SmartLocator", () => {
       });
 
       await expect(locator.fill("test value")).rejects.toThrow();
+    });
+
+    it("should fail on unmatched <select> option without falling back to insertText", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      const calls: Array<{ command: string; params: any }> = [];
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          calls.push({ command, params });
+          if (command === "DOM.resolveNode") {
+            return { object: { objectId: "obj-select" } };
+          }
+          if (command === "Runtime.callFunctionOn") {
+            return {
+              result: {
+                value: {
+                  status: "select_not_found",
+                  available: ["Red [r]", "Blue [b]"],
+                },
+              },
+            };
+          }
+          return undefined;
+        },
+      );
+
+      await expect(locator.fill("Green")).rejects.toThrow(
+        /Option "Green" not found in <select>.*Red \[r\], Blue \[b\]/,
+      );
+      expect(calls.some((c) => c.command === "Input.insertText")).toBe(false);
+      expect(calls.some((c) => c.command === "DOM.focus")).toBe(false);
+    });
+
+    it("should fail on unmatched <select> option in keystrokes mode too", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      const calls: Array<{ command: string; params: any }> = [];
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          calls.push({ command, params });
+          if (command === "DOM.resolveNode") {
+            return { object: { objectId: "obj-select" } };
+          }
+          if (command === "Runtime.callFunctionOn") {
+            const callIdx = calls.filter(
+              (c) => c.command === "Runtime.callFunctionOn",
+            ).length;
+            return {
+              result: {
+                value:
+                  callIdx === 1
+                    ? { readOnly: false, tagName: "SELECT" }
+                    : { status: "select_not_found", available: ["A", "B"] },
+              },
+            };
+          }
+          return undefined;
+        },
+      );
+
+      await expect(
+        locator.fill("Z", { typeMode: "keystrokes" }),
+      ).rejects.toThrow(/Option "Z" not found in <select>/);
+      expect(calls.some((c) => c.command === "Input.insertText")).toBe(false);
     });
   });
 
@@ -207,7 +397,7 @@ describe("SmartLocator", () => {
       await expect(locator.click({ count: 2 })).resolves.toBeUndefined();
     });
 
-    it("should throw error when element not visible", async () => {
+    it("should fall back to JS click when bounding box has zero size", async () => {
       const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
 
       mockSendCommand.mockImplementation(async (command: string) => {
@@ -225,7 +415,7 @@ describe("SmartLocator", () => {
         return undefined;
       });
 
-      await expect(locator.click()).rejects.toThrow();
+      await expect(locator.click()).resolves.toBeUndefined();
     });
 
     it("should handle covered elements by falling back to JS click", async () => {
@@ -531,7 +721,7 @@ describe("SmartLocator", () => {
 
       locator.dispose();
 
-      expect(mockSafeDetachDebugger).toHaveBeenCalledWith(tabId, true);
+      expect(mockSafeDetachDebugger).toHaveBeenCalledWith(tabId, false);
     });
   });
 });
@@ -575,6 +765,6 @@ describe("SmartElementHandle", () => {
     const handle = new SmartElementHandle(tabId, mockNode, backendDOMNodeId);
     handle.dispose();
 
-    expect(mockSafeDetachDebugger).toHaveBeenCalledWith(tabId, true);
+    expect(mockSafeDetachDebugger).toHaveBeenCalledWith(tabId, false);
   });
 });

@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { WebSocket, WebSocketServer } from "ws";
 import { toolTimeoutMs } from "./lib/tool-result.js";
 
-import { toolSchemas } from "./tool-schemas.js";
+import { resolveToolCall, toolSchemas } from "./tool-schemas.js";
 
 // ── CLI args ────────────────────────────────────────────────────────────────
 
@@ -274,7 +274,21 @@ function handleBridgeMessage(socket: WebSocket, raw: string) {
     const params = (msg.params ?? {}) as Record<string, unknown>;
     const name = params.name as string;
     const args = (params.arguments ?? {}) as Record<string, unknown>;
-    forwardToolCall(socket, id ?? 0, name, args);
+    let call: ReturnType<typeof resolveToolCall>;
+    try {
+      call = resolveToolCall(name, args);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      socket.send(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message },
+        }),
+      );
+      return;
+    }
+    forwardToolCall(socket, id ?? 0, call.name, call.args);
     return;
   }
 

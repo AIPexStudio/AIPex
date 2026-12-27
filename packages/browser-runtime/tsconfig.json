@@ -6,7 +6,7 @@
     "emitDeclarationOnly": false,
     "outDir": "./dist"
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "src/tools/tool-groups.json"],
   "exclude": [
     "src/skill/components/**",
     "src/**/__tests__/**",

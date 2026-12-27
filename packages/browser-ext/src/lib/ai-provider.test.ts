@@ -1,11 +1,36 @@
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { describe, expect, it, vi } from "vitest";
-import { createAIProvider, createEmptyToolArgsFinalizer } from "./ai-provider";
+import {
+  createAIProvider,
+  createEmptyToolArgsFinalizer,
+  resolveProviderSdk,
+} from "./ai-provider";
+
+vi.mock("@ai-sdk/anthropic", { spy: true });
 
 // Provide minimal mock for import.meta.env
 vi.stubGlobal("import", { meta: { env: { PROD: false } } });
 
 describe("createAIProvider", () => {
   describe("URL validation", () => {
+    it.each([
+      "https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
+      "https://your-resource.openai.azure.com/openai/v1",
+    ])("rejects the Azure placeholder before any request to %s", (aiHost) => {
+      expect(() => createAIProvider({ aiProvider: "azure", aiHost })).toThrow(
+        "Azure resource",
+      );
+    });
+
+    it("allows a configured Azure resource", () => {
+      expect(() =>
+        createAIProvider({
+          aiProvider: "azure",
+          aiHost: "https://my-resource.openai.azure.com/openai/v1",
+        }),
+      ).not.toThrow();
+    });
+
     it("accepts valid https URLs", () => {
       expect(() =>
         createAIProvider({
@@ -68,6 +93,19 @@ describe("createAIProvider", () => {
   });
 
   describe("provider creation", () => {
+    it.each([
+      ["https://api.anthropic.com", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/v1", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/custom", "https://api.anthropic.com/custom"],
+      ["https://gateway.example.com", "https://gateway.example.com"],
+    ])("passes the correct Anthropic base URL for %s", (aiHost, baseURL) => {
+      createAIProvider({ aiProvider: "anthropic", aiHost });
+      expect(createAnthropic).toHaveBeenLastCalledWith(
+        expect.objectContaining({ baseURL }),
+      );
+    });
+
     it("creates openai provider by default", () => {
       const provider = createAIProvider({
         aiProvider: "openai",
@@ -108,6 +146,35 @@ describe("createAIProvider", () => {
         aiHost: "https://my-proxy.example.com",
       });
       expect(provider).toBeDefined();
+    });
+
+    it("uses providerType as authoritative SDK selector when switching BYOK models", () => {
+      expect(
+        resolveProviderSdk({
+          aiProvider: "openai",
+          providerType: "google",
+          aiModel: "gemini-2.5-flash",
+          aiToken: "AIza-test",
+        }),
+      ).toBe("google");
+
+      expect(
+        resolveProviderSdk({
+          aiProvider: "openai",
+          providerType: "claude",
+          aiModel: "claude-sonnet-4",
+          aiToken: "sk-ant-test",
+        }),
+      ).toBe("anthropic");
+
+      expect(
+        resolveProviderSdk({
+          aiProvider: "google",
+          providerType: "openai",
+          aiModel: "gpt-4o",
+          aiToken: "sk-test",
+        }),
+      ).toBe("openai");
     });
   });
 });

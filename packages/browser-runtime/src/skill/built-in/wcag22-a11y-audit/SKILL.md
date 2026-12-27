@@ -29,7 +29,7 @@ Use this skill when the user wants to:
    - Best for: 1.1.1, 2.1.1, 4.1.2 and element identification for other SCs
 
 2. **SECONDARY: Visual Analysis (Screenshot + LLM)**
-   - Use `capture_screenshot(sendToLLM=true)` for visual inspection
+   - Use `screenshot(action=active, sendToLLM=true)` for visual inspection
    - Essential for: 1.4.3, 1.4.11, 2.4.7 (contrast and focus visibility)
    - Insert `[[screenshot:N]]` placeholders in the report for evidence
 
@@ -122,7 +122,7 @@ Before starting the audit, confirm with the user:
 
 1. **Capture page states**:
    ```
-   capture_screenshot(sendToLLM=true)
+   screenshot(action=active, sendToLLM=true)
    ```
    - Default state
    - Hover/focus states (use `computer` to trigger)
@@ -172,7 +172,7 @@ Before starting the audit, confirm with the user:
 
 2. **Capture states**:
    ```
-   capture_screenshot(sendToLLM=true)
+   screenshot(action=active, sendToLLM=true)
    ```
    - Document default, hover, focus, active, disabled states
 
@@ -263,7 +263,7 @@ Before starting the audit, confirm with the user:
 
 3. **Capture evidence**:
    ```
-   capture_screenshot(sendToLLM=true)
+   screenshot(action=active, sendToLLM=true)
    ```
    - Screenshot when entering
    - Screenshot showing focus location
@@ -295,7 +295,7 @@ Before starting the audit, confirm with the user:
 
 2. **Compare with visual order**:
    ```
-   capture_screenshot(sendToLLM=true)
+   screenshot(action=active, sendToLLM=true)
    ```
    - Focus sequence should match left-to-right, top-to-bottom reading order
    - Related elements should be adjacent in focus order
@@ -336,7 +336,7 @@ Before starting the audit, confirm with the user:
 
 2. **At each focused element**:
    ```
-   capture_screenshot(sendToLLM=true)
+   screenshot(action=active, sendToLLM=true)
    ```
    - Verify focus indicator is clearly visible
    - Check various element types: buttons, links, inputs, custom controls

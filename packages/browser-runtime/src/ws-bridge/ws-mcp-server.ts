@@ -6,15 +6,15 @@
  * class simply executes tools and returns results.
  *
  * Handles:
- *   - tools/call   -- executes a tool from allBrowserTools
+ *   - tools/call   -- executes a current or legacy browser tool
  *   - ping         -- responds with {} for keepalive
  *
  * No MCP protocol negotiation (initialize, tools/list) is needed on this
  * side — the bridge handles that entirely with static tool schemas.
  */
 
-import type { FunctionTool } from "@aipexstudio/aipex-core";
-import { allBrowserTools } from "../tools/index.js";
+import { isCaptureScreenshotTool } from "@aipexstudio/aipex-core";
+import { findBrowserTool } from "../tools/index.js";
 import {
   type JSONRPCMessage,
   type JSONRPCRequest,
@@ -49,37 +49,41 @@ function getReconnectDelayMs(attempt: number): number {
   return withJitter(Math.min(500 * 2 ** attempt, 10_000));
 }
 
-/**
- * Find a tool by name from the registered browser tools.
- */
-function findBrowserTool(name: string): FunctionTool | undefined {
-  return allBrowserTools.find((t) => t.name === name);
+function imageBlock(url: string) {
+  const header = /^data:(image\/[\w.+-]+);base64,/i.exec(url);
+  if (!header || url.length === header[0].length) return;
+  return {
+    type: "image",
+    mimeType: header[1],
+    data: url.slice(header[0].length),
+  };
 }
 
-/**
- * Format a tool execution result into MCP content blocks.
- */
-function buildMcpContent(
-  data: unknown,
-): Array<{ type: string; text?: string; data?: string; mimeType?: string }> {
-  if (data === null || data === undefined) {
-    return [{ type: "text", text: "null" }];
-  }
-
+function buildMcpContent(name: string, data: unknown) {
   if (typeof data === "string") {
-    // Check if it's a base64 data URL (screenshot)
-    if (data.startsWith("data:image/")) {
-      const commaIndex = data.indexOf(",");
-      if (commaIndex > 0) {
-        const mimeType = data.slice(5, data.indexOf(";"));
-        const base64Data = data.slice(commaIndex + 1);
-        return [{ type: "image", data: base64Data, mimeType }];
-      }
-    }
-    return [{ type: "text", text: data }];
+    return [imageBlock(data) ?? { type: "text", text: data }];
   }
 
-  return [{ type: "text", text: JSON.stringify(data, null, 2) }];
+  try {
+    if (
+      isCaptureScreenshotTool(name) &&
+      data &&
+      typeof data === "object" &&
+      "imageData" in data
+    ) {
+      const { imageData, ...metadata } = data;
+      const image =
+        typeof imageData === "string" ? imageBlock(imageData) : undefined;
+      const content = { type: "text", text: JSON.stringify(metadata) };
+      // Keep the screenshot reference for text clients. Never serialize pixels as text.
+      return image && !("sendToLLM" in metadata && metadata.sendToLLM === false)
+        ? [content, image]
+        : [content];
+    }
+    return [{ type: "text", text: JSON.stringify(data) ?? "null" }];
+  } catch {
+    return [{ type: "text", text: String(data) }];
+  }
 }
 
 export class WsMcpServer {
@@ -320,13 +324,14 @@ export class WsMcpServer {
         timeoutPromise,
       ]);
       const failed =
-        name === "extract_page_data" &&
+        (name === "extract_page_data" ||
+          (name === "read_page" && args.mode === "content")) &&
         (!result ||
           typeof result !== "object" ||
           !("success" in result) ||
           result.success !== true);
       await this.sendResult(request.id, {
-        content: buildMcpContent(result),
+        content: buildMcpContent(name, result),
         ...(failed ? { isError: true } : {}),
       });
     } catch (error) {

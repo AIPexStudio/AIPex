@@ -143,6 +143,36 @@ function isLongField(field: ExtractedField): boolean {
   return false;
 }
 
+// The visible text fallback also contains rendered prose. Remove only whole,
+// ordered block matches, leaving repeated blocks and unmatched fragments intact.
+function extraVisibleText(section: ExtractedPageSection): string[] {
+  const raw = section.rawText?.trim();
+  if (!raw) return [];
+  const blocks = section.contentBlocks;
+  if (!blocks?.length) return raw.split(/\r?\n/);
+  const extra: string[] = [];
+  let cursor = 0;
+  for (const block of blocks) {
+    if (cursor >= raw.length) break;
+    if (!block) continue;
+    const start = raw.indexOf(block, cursor);
+    if (start < 0) continue;
+    const end = start + block.length;
+    // Don't remove substrings from longer names or numbers.
+    if (
+      (start > 0 && !/\s/.test(raw[start - 1]!)) ||
+      (end < raw.length && !/\s/.test(raw[end]!))
+    )
+      continue;
+    const before = raw.slice(cursor, start).trim();
+    if (before) extra.push(before);
+    cursor = end;
+  }
+  const rest = raw.slice(cursor).trim();
+  if (rest) extra.push(rest);
+  return extra;
+}
+
 export function formatExtractedResultAsMarkdown(
   result: ExtractedPageResult,
   timestamp?: string,
@@ -228,12 +258,13 @@ export function formatExtractedResultAsMarkdown(
     if (section.contentBlocks?.length) {
       for (const line of section.contentBlocks) lines.push("", `> ${line}`);
     }
-    if (section.rawText?.trim()) {
+    const extra = extraVisibleText(section);
+    if (extra.length) {
       lines.push(
         "",
         `${labelHeading} 页面正文`,
         "",
-        ...section.rawText.split(/\r?\n/).map((line) => `> ${line}`),
+        ...extra.map((line) => `> ${line}`),
       );
     }
     if (
@@ -379,7 +410,7 @@ async function runExtractSingle(
 export const extractPageDataTool = tool({
   name: "extract_page_data",
   description:
-    'Extract visible text in DOM order, fields, tables and visible same-origin frames in the background. Defaults to Markdown and traversal of verified in-page tabs and child tabs with restoration. Use includeTabs=false for a read without navigation or format="json" for structured data. targetTab selects one in-page tab and leaves it selected. Never activates the browser tab, attaches a debugger or moves the pointer. Starting-page edits are protected. Set dismissUnsavedPrompt=false to stop at every prompt.',
+    "PREFERRED tool for reading full page content, articles, listings, cards, and tables on information-retrieval/content pages — ALWAYS pass includeTabs=false and includeRawText=true for fast read-only extraction (1 call instead of writing JS scrapers). Warning: includeTabs=true (default) physically clicks in-page tabs; do NOT use extract_page_data for interactive widget discovery (use search_elements first).",
   parameters: z.object({
     tabId: z
       .number()

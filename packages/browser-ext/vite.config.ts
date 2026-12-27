@@ -15,32 +15,29 @@ export default defineConfig({
         {
           src: "assets/*",
           dest: "assets",
+          rename: { stripBase: true },
         },
         {
           src: "host-access-config.json",
           dest: ".",
         },
-        // VAD assets for voice mode
+        // The voice runtime loads these files directly from the two asset URLs.
         {
-          src: "node_modules/@ricky0123/vad-web/dist/vad.worklet.bundle.min.js",
+          src: [
+            "node_modules/@ricky0123/vad-web/dist/vad.worklet.bundle.min.js",
+            "node_modules/@ricky0123/vad-web/dist/silero_vad_legacy.onnx",
+            "node_modules/@ricky0123/vad-web/dist/silero_vad_v5.onnx",
+          ],
           dest: "assets/vad",
+          rename: { stripBase: true },
         },
         {
-          src: "node_modules/@ricky0123/vad-web/dist/silero_vad_legacy.onnx",
-          dest: "assets/vad",
-        },
-        {
-          src: "node_modules/@ricky0123/vad-web/dist/silero_vad_v5.onnx",
-          dest: "assets/vad",
-        },
-        // ONNX runtime WASM files for VAD
-        {
-          src: "node_modules/onnxruntime-web/dist/*.wasm",
+          src: [
+            "node_modules/onnxruntime-web/dist/*.wasm",
+            "node_modules/onnxruntime-web/dist/*.mjs",
+          ],
           dest: "assets/onnx",
-        },
-        {
-          src: "node_modules/onnxruntime-web/dist/*.mjs",
-          dest: "assets/onnx",
+          rename: { stripBase: true },
         },
       ],
     }),

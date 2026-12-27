@@ -174,6 +174,45 @@ function screenshotToCssPixels(
 }
 
 /**
+ * Retrieve cached screenshot metadata or fall back to 1:1 viewport CSS pixels.
+ */
+async function ensureScreenshotMetadata(
+  tabId: number,
+): Promise<ScreenshotMetadata | null> {
+  const cached = screenshotCache.get(tabId);
+  if (cached) {
+    if (Date.now() - cached.timestamp > 5 * 60 * 1000) {
+      console.warn(
+        "⚠️ [Computer] Screenshot metadata is stale, coordinates may be inaccurate",
+      );
+    }
+    return cached;
+  }
+  try {
+    const res = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => ({ width: window.innerWidth, height: window.innerHeight }),
+    });
+    const vp = res[0]?.result;
+    if (vp && vp.width > 0 && vp.height > 0) {
+      const meta: ScreenshotMetadata = {
+        imageWidth: vp.width,
+        imageHeight: vp.height,
+        viewportWidth: vp.width,
+        viewportHeight: vp.height,
+        timestamp: Date.now(),
+        tabId,
+      };
+      screenshotCache.set(tabId, meta);
+      return meta;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+/**
  * Perform a click action
  */
 async function performClick(
@@ -183,19 +222,13 @@ async function performClick(
   button: "left" | "right",
   clickCount: number = 1,
 ): Promise<ComputerResult> {
-  const metadata = screenshotCache.get(tabId);
+  const metadata = await ensureScreenshotMetadata(tabId);
   if (!metadata) {
     return {
       success: false,
       error:
-        "No screenshot metadata found. Please take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
-  }
-
-  if (Date.now() - metadata.timestamp > 5 * 60 * 1000) {
-    console.warn(
-      "⚠️ [Computer] Screenshot metadata is stale, coordinates may be inaccurate",
-    );
   }
 
   const { xCss, yCss } = screenshotToCssPixels(x, y, metadata);
@@ -307,12 +340,12 @@ async function performHover(
   x: number,
   y: number,
 ): Promise<ComputerResult> {
-  const metadata = screenshotCache.get(tabId);
+  const metadata = await ensureScreenshotMetadata(tabId);
   if (!metadata) {
     return {
       success: false,
       error:
-        "No screenshot metadata found. Please take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -367,12 +400,12 @@ async function performDrag(
   endX: number,
   endY: number,
 ): Promise<ComputerResult> {
-  const metadata = screenshotCache.get(tabId);
+  const metadata = await ensureScreenshotMetadata(tabId);
   if (!metadata) {
     return {
       success: false,
       error:
-        "No screenshot metadata found. Please take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -476,12 +509,12 @@ async function performScroll(
   direction: "up" | "down" | "left" | "right",
   amount?: number,
 ): Promise<ComputerResult> {
-  const metadata = screenshotCache.get(tabId);
+  const metadata = await ensureScreenshotMetadata(tabId);
   if (!metadata) {
     return {
       success: false,
       error:
-        "No screenshot metadata found. Please take a screenshot first using capture_screenshot(sendToLLM=true).",
+        "Could not determine viewport dimensions. Take a screenshot first using screenshot(action=active, sendToLLM=true).",
     };
   }
 
@@ -589,7 +622,7 @@ async function performType(
 /**
  * Press key(s)
  */
-async function performKey(
+export async function performKey(
   tabId: number,
   keySequence: string,
 ): Promise<ComputerResult> {
@@ -715,7 +748,7 @@ async function performKey(
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
 
-    await debuggerManager.safeDetachDebugger(tabId);
+    debuggerManager.safeDetachDebugger(tabId, false);
 
     return {
       success: true,
@@ -753,23 +786,38 @@ async function performScrollTo(
   tabId: number,
   uid: string,
 ): Promise<ComputerResult> {
-  console.log(`📜 [Computer] Scrolling to element with UID: ${uid}`);
+  const cleanUid = uid.trim().replace(/^uid=/i, "");
+  console.log(`📜 [Computer] Scrolling to element with UID: ${cleanUid}`);
 
   try {
     const result = await chrome.scripting.executeScript({
       target: { tabId },
-      func: (uid: string) => {
-        const element = document.querySelector(`[data-aipex-uid="${uid}"]`);
+      func: (targetUid: string) => {
+        const sel = `[data-aipex-nodeid="${CSS.escape(targetUid)}"]`;
+        const findDeep = (root: Document | ShadowRoot): Element | null => {
+          const direct =
+            root.querySelector(sel) ||
+            root.querySelector(`[data-aipex-uid="${CSS.escape(targetUid)}"]`);
+          if (direct) return direct;
+          for (const el of root.querySelectorAll("*")) {
+            if (el.shadowRoot) {
+              const found = findDeep(el.shadowRoot);
+              if (found) return found;
+            }
+          }
+          return null;
+        };
+        const element = findDeep(document);
         if (!element) {
           return {
             success: false,
-            error: `Element with UID "${uid}" not found`,
+            error: `Element with UID "${targetUid}" not found`,
           };
         }
         element.scrollIntoView({ behavior: "smooth", block: "center" });
         return { success: true };
       },
-      args: [uid],
+      args: [cleanUid],
     });
 
     const scriptResult = result[0]?.result as

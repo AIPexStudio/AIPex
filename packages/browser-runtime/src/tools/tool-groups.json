@@ -1,0 +1,76 @@
+[
+  {
+    "name": "get_tabs",
+    "description": "Inspect browser tabs. action=all lists tabs, current returns the active tab, info returns details for tabId.",
+    "actions": {
+      "all": "get_all_tabs",
+      "current": "get_current_tab",
+      "info": "get_tab_info"
+    }
+  },
+  {
+    "name": "navigate",
+    "description": "Navigate the browser. new opens url in a new tab; go loads url in tabId; back and reload require tabId. Only reload accepts bypassCache.",
+    "actions": {
+      "new": "create_new_tab",
+      "go": "navigate_tab",
+      "back": "go_back",
+      "reload": "reload_tab"
+    }
+  },
+  {
+    "name": "fill",
+    "description": "Fill a control in tabId. text: use uid or selector and value. For native date/time fields target the whole input once (YYYY-MM-DD or HH:mm), never individual spinbuttons. form: elements [{uid,value}] for independent plain inputs only. For autocomplete use text with typeMode=keystrokes and click a suggestion before the next field. select: choose an option by uid and either its visible label or exact value. Get UIDs via search_elements. Use returned snapshotPreview directly when available.",
+    "actions": {
+      "text": "fill_element_by_uid",
+      "form": "fill_form",
+      "select": "select_option"
+    }
+  },
+  {
+    "name": "screenshot",
+    "description": "Visual fallback when search_elements cannot help. active captures the active page, tab captures tabId, highlight marks selector on the active page with optional cropping. Use sendToLLM=true for visual analysis.",
+    "actions": {
+      "active": "capture_screenshot",
+      "tab": "capture_tab_screenshot",
+      "highlight": "capture_screenshot_with_highlight"
+    }
+  },
+  {
+    "name": "highlight",
+    "description": "Highlight content matching a CSS selector on the active page. element marks an element; text marks searchText within it.",
+    "actions": {
+      "element": "highlight_element",
+      "text": "highlight_text_inline"
+    }
+  },
+  {
+    "name": "download",
+    "description": "Download images. image saves imageData with optional filename and folderPath. chat saves images from messages, with optional folderPrefix, filenamingStrategy and displayResults.",
+    "actions": {
+      "image": "download_image",
+      "chat": "download_chat_images"
+    }
+  },
+  {
+    "name": "intervention",
+    "description": "Manage human intervention. list shows available interventions, info describes type, request asks the user for help with type and reason, cancel stops the current request or the specified id.",
+    "actions": {
+      "list": "list_interventions",
+      "info": "get_intervention_info",
+      "request": "request_intervention",
+      "cancel": "cancel_intervention"
+    }
+  },
+  {
+    "name": "skill",
+    "description": "Discover or read skills. list shows installed skills. info takes skillName. load takes name and returns instructions. reference takes skillName and refPath; asset takes skillName and assetPath. Run scripts with execute_skill_script.",
+    "actions": {
+      "list": "list_skills",
+      "info": "get_skill_info",
+      "load": "load_skill",
+      "reference": "read_skill_reference",
+      "asset": "get_skill_asset"
+    }
+  }
+]

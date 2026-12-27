@@ -32,7 +32,11 @@ import {
 import { WebSocket } from "ws";
 import { toolFailure, toolTimeoutMs } from "./lib/tool-result.js";
 
-import { toolSchemas } from "./tool-schemas.js";
+import {
+  findToolSchema,
+  resolveToolCall,
+  toolSchemas,
+} from "./tool-schemas.js";
 
 // ── CLI args ────────────────────────────────────────────────────────────────
 
@@ -284,8 +288,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
 
-  const tool = toolSchemas.find((t) => t.name === name);
-  if (!tool) {
+  if (!findToolSchema(name)) {
     return {
       content: [{ type: "text", text: `Tool "${name}" not found` }],
       isError: true,
@@ -293,33 +296,59 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
 
   try {
+    const call = resolveToolCall(name, args ?? {});
     await ensureDaemonConnection();
 
-    const result = (await sendToolCallToDaemon(
-      name,
-      (args ?? {}) as Record<string, unknown>,
-    )) as Record<string, unknown> | undefined;
+    const result = (await sendToolCallToDaemon(call.name, call.args)) as
+      | Record<string, unknown>
+      | undefined;
 
-    const failure = toolFailure(name, result, args ?? {});
+    const failure = toolFailure(call.name, result, call.args);
     if (failure && !result?.isError) {
       return {
         content: result?.content ?? [{ type: "text", text: failure }],
         isError: true,
       };
     }
-    if (result?.content) {
-      return result as {
-        content: Array<{
-          type: string;
-          text?: string;
-          data?: string;
-          mimeType?: string;
-        }>;
+    if (result?.content && Array.isArray(result.content)) {
+      const normalizedContent = result.content.map((item) => {
+        if (item && typeof item === "object") {
+          const b = item as Record<string, unknown>;
+          if (b.type === "image" && typeof b.data === "string") {
+            return {
+              type: "image",
+              data: b.data,
+              mimeType:
+                typeof b.mimeType === "string" && b.mimeType
+                  ? b.mimeType
+                  : "image/png",
+            };
+          }
+          if (b.type === "text") {
+            return {
+              type: "text",
+              text:
+                typeof b.text === "string"
+                  ? b.text
+                  : JSON.stringify(b.text ?? ""),
+            };
+          }
+          return { type: "text", text: JSON.stringify(b) };
+        }
+        return { type: "text", text: String(item ?? "") };
+      });
+      return {
+        content: normalizedContent,
+        ...(typeof result.isError === "boolean"
+          ? { isError: result.isError }
+          : {}),
       };
     }
 
     return {
-      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      content: [
+        { type: "text", text: JSON.stringify(result ?? null, null, 2) },
+      ],
     };
   } catch (error) {
     return {

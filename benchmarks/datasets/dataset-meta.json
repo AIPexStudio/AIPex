@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-26T12:20:51.041Z",
+  "miniwob": {
+    "repo": "https://github.com/Farama-Foundation/MiniWoB-plusplus.git",
+    "commit": "b128d8472480aa7df5152d87d3b4f0d5995eaa7d",
+    "selectedCount": 30,
+    "seed": "42"
+  },
+  "webvoyager": {
+    "sourceUrl": "https://raw.githubusercontent.com/MinorJerry/WebVoyager/main/data/WebVoyager_data.jsonl",
+    "sha256": "69b19fd86c23f1a500244a3724e039aa7ca6a1223d03e11eb10e308d4f11c488",
+    "totalUpstreamCount": 643,
+    "selectedCount": 15,
+    "selectionCriteria": "Evergreen, globally accessible, objectively verifiable tasks without login walls or hardcoded 2023 dates across 6 domains (GitHub, ArXiv, HuggingFace, Cambridge Dictionary, BBC News, Allrecipes).",
+    "selectedIds": [
+      "GitHub--0",
+      "GitHub--2",
+      "GitHub--8",
+      "ArXiv--5",
+      "ArXiv--6",
+      "ArXiv--10",
+      "Huggingface--3",
+      "Huggingface--7",
+      "Huggingface--9",
+      "Cambridge Dictionary--4",
+      "Cambridge Dictionary--6",
+      "BBC News--5",
+      "BBC News--6",
+      "Allrecipes--3",
+      "Allrecipes--4"
+    ]
+  },
+  "capabilities": {
+    "selectedCount": 10
+  }
+}

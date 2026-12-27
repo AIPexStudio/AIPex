@@ -1,0 +1,2993 @@
+{
+  "meta": {
+    "suite": "capabilities",
+    "generatedAt": "2026-12-27T01:03:29.627Z",
+    "model": "deepseek-chat",
+    "judgeModel": "deepseek-v4-pro",
+    "playwrightArgs": [
+      "--isolated",
+      "--browser",
+      "chrome",
+      "--viewport-size",
+      "1280x720"
+    ],
+    "aipexToolCount": 43,
+    "playwrightToolCount": 25,
+    "initialChromeTabCount": 3,
+    "totalTasks": 10
+  },
+  "runs": [
+    {
+      "taskId": "cap-shadow-dom",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "aipex",
+      "runOrder": 1,
+      "runId": "cap-shadow-dom_aipex_3507ee75",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-shadow-dom?runId=cap-shadow-dom_aipex_3507ee75",
+      "prompt": "Inside the nested open Shadow DOM on this page, fill the secret code input with \"SHADOW-OK-99\" and click the \"Verify Shadow Form\" button.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "shadow_dom_ok",
+      "oracleDetails": {
+        "value": "SHADOW-OK-99"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 4,
+      "setupMs": 669.3175409999999,
+      "wallTimeMs": 3135.1674999999996,
+      "timeToOracleMs": 3135.166833,
+      "totalLlmTimeMs": 1552.0562079999995,
+      "totalToolTimeMs": 431.5197080000007,
+      "totalPromptTokens": 24277,
+      "totalCompletionTokens": 323,
+      "totalTokens": 24600,
+      "cachedPromptTokens": 15744,
+      "cacheMissPromptTokens": 8533,
+      "totalRawPayloadChars": 2923,
+      "totalSentPayloadChars": 2923,
+      "maxSinglePayloadChars": 799,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-shadow-dom?runId=cap-shadow-dom_aipex_3507ee75"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244638,
+            "query": "*"
+          },
+          "latencyMs": 124.48162500000035,
+          "rawPayloadChars": 711,
+          "sentPayloadChars": 711,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=euAQH3nE RootWebArea \\\"Shadow DOM Test\\\" focusable focused\\n  ✓none\\n   ✓uid"
+        },
+        {
+          "turn": 1,
+          "name": "extract_page_data",
+          "args": {
+            "tabId": 545244638,
+            "includeTabs": false,
+            "includeRawText": true
+          },
+          "latencyMs": 9.503416000000016,
+          "rawPayloadChars": 738,
+          "sentPayloadChars": 738,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"format\": \"markdown\",\n  \"mode\": \"single\",\n  \"tabId\": 545244638,\n  \"title\": \"Shadow DOM Test\",\n  \"url\": \"http://127.0.0.1:4101/cap/cap-sha"
+        },
+        {
+          "turn": 2,
+          "name": "fill_element_by_uid",
+          "args": {
+            "tabId": 545244638,
+            "uid": "eObii9tY",
+            "value": "SHADOW-OK-99"
+          },
+          "latencyMs": 145.70749999999998,
+          "rawPayloadChars": 675,
+          "sentPayloadChars": 675,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element filled successfully\",\n  \"snapshotPreview\": \"*uid=euAQH3nE RootWebArea \\\"Shadow DOM Test\\\" focusable focused\\n   uid=e"
+        },
+        {
+          "turn": 3,
+          "name": "click",
+          "args": {
+            "tabId": 545244638,
+            "uid": "e5Jt4gC0"
+          },
+          "latencyMs": 151.82716700000037,
+          "rawPayloadChars": 799,
+          "sentPayloadChars": 799,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=euAQH3nE RootWebArea \\\"Shadow DOM Test\\\" focusable focused\\n   uid="
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 705.5605,
+          "promptTokens": 7539,
+          "completionTokens": 140,
+          "totalTokens": 7679,
+          "cachedTokens": 0,
+          "cacheMissTokens": 7539,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 497.8517499999998,
+          "promptTokens": 8201,
+          "completionTokens": 103,
+          "totalTokens": 8304,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 649,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 348.64395799999966,
+          "promptTokens": 8537,
+          "completionTokens": 80,
+          "totalTokens": 8617,
+          "cachedTokens": 8192,
+          "cacheMissTokens": 345,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:29.628Z",
+      "finishedAt": "2026-12-27T01:03:33.446Z"
+    },
+    {
+      "taskId": "cap-shadow-dom",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "playwright",
+      "runOrder": 2,
+      "runId": "cap-shadow-dom_playwright_28d2fcbe",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-shadow-dom?runId=cap-shadow-dom_playwright_28d2fcbe",
+      "prompt": "Inside the nested open Shadow DOM on this page, fill the secret code input with \"SHADOW-OK-99\" and click the \"Verify Shadow Form\" button.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "shadow_dom_ok",
+      "oracleDetails": {
+        "value": "SHADOW-OK-99"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 1090.2510829999992,
+      "wallTimeMs": 3308.0559159999993,
+      "timeToOracleMs": 3308.0538749999996,
+      "totalLlmTimeMs": 911.085333,
+      "totalToolTimeMs": 1136.9993330000007,
+      "totalPromptTokens": 15377,
+      "totalCompletionTokens": 194,
+      "totalTokens": 15571,
+      "cachedPromptTokens": 14720,
+      "cacheMissPromptTokens": 657,
+      "totalRawPayloadChars": 1415,
+      "totalSentPayloadChars": 1415,
+      "maxSinglePayloadChars": 752,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-shadow-dom?runId=cap-shadow-dom_playwright_28d2fcbe"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 12.530250000000706,
+          "rawPayloadChars": 551,
+          "sentPayloadChars": 551,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-shadow-dom?runId=cap-shadow-dom_playwright_28d2fcbe\n- Page Title: Shadow DOM Test\n- Console: 1 errors, 0 warn"
+        },
+        {
+          "turn": 2,
+          "name": "browser_type",
+          "args": {
+            "element": "Secret Code textbox",
+            "target": "e9",
+            "text": "SHADOW-OK-99"
+          },
+          "latencyMs": 47.859041000000616,
+          "rawPayloadChars": 112,
+          "sentPayloadChars": 112,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('textbox', { name: 'Secret Code' }).fill('SHADOW-OK-99');\n```"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "element": "Verify Shadow Form button",
+            "target": "e10"
+          },
+          "latencyMs": 1076.6100419999993,
+          "rawPayloadChars": 752,
+          "sentPayloadChars": 752,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Verify Shadow Form' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-sha"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 305.41858299999967,
+          "promptTokens": 4925,
+          "completionTokens": 38,
+          "totalTokens": 4963,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 189,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 312.80141600000024,
+          "promptTokens": 5153,
+          "completionTokens": 97,
+          "totalTokens": 5250,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 289,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 292.8653340000001,
+          "promptTokens": 5299,
+          "completionTokens": 59,
+          "totalTokens": 5358,
+          "cachedTokens": 5120,
+          "cacheMissTokens": 179,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:33.447Z",
+      "finishedAt": "2026-12-27T01:03:37.878Z"
+    },
+    {
+      "taskId": "cap-same-origin-iframe",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "playwright",
+      "runOrder": 1,
+      "runId": "cap-same-origin-iframe_playwright_9cae27f1",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-same-origin-iframe?runId=cap-same-origin-iframe_playwright_9cae27f1",
+      "prompt": "Inside the embedded same-origin iframe on this page, enter \"IFRAME-SAME-7\" into the note input and click \"Submit Same-Origin\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "same_origin_iframe_ok",
+      "oracleDetails": {
+        "value": "IFRAME-SAME-7"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 684.0491659999989,
+      "wallTimeMs": 3253.7167090000003,
+      "timeToOracleMs": 3253.7135420000013,
+      "totalLlmTimeMs": 959.1817920000012,
+      "totalToolTimeMs": 1134.0416669999995,
+      "totalPromptTokens": 15537,
+      "totalCompletionTokens": 170,
+      "totalTokens": 15707,
+      "cachedPromptTokens": 14720,
+      "cacheMissPromptTokens": 817,
+      "totalRawPayloadChars": 1292,
+      "totalSentPayloadChars": 1292,
+      "maxSinglePayloadChars": 702,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-same-origin-iframe?runId=cap-same-origin-iframe_playwright_9cae27f1"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 14.121625000001586,
+          "rawPayloadChars": 702,
+          "sentPayloadChars": 702,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-same-origin-iframe?runId=cap-same-origin-iframe_playwright_9cae27f1\n- Page Title: Same-Origin Iframe Test\n###"
+        },
+        {
+          "turn": 2,
+          "name": "browser_type",
+          "args": {
+            "element": "Same-Origin Note textbox",
+            "target": "f2e3",
+            "text": "IFRAME-SAME-7"
+          },
+          "latencyMs": 43.98137499999939,
+          "rawPayloadChars": 183,
+          "sentPayloadChars": 183,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.locator('iframe[title=\"Same-Origin Form Frame\"]').contentFrame().getByRole('textbox', { name: 'Same-Origin Note' }).fil"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "element": "Submit Same-Origin button",
+            "target": "f2e4"
+          },
+          "latencyMs": 1075.9386669999985,
+          "rawPayloadChars": 407,
+          "sentPayloadChars": 407,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.locator('iframe[title=\"Same-Origin Form Frame\"]').contentFrame().getByRole('button', { name: 'Submit Same-Origin' }).cl"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 300.2935000000016,
+          "promptTokens": 4933,
+          "completionTokens": 24,
+          "totalTokens": 4957,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 197,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 359.7920419999991,
+          "promptTokens": 5226,
+          "completionTokens": 84,
+          "totalTokens": 5310,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 362,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 299.0962500000005,
+          "promptTokens": 5378,
+          "completionTokens": 62,
+          "totalTokens": 5440,
+          "cachedTokens": 5120,
+          "cacheMissTokens": 258,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:37.879Z",
+      "finishedAt": "2026-12-27T01:03:41.848Z"
+    },
+    {
+      "taskId": "cap-same-origin-iframe",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "aipex",
+      "runOrder": 2,
+      "runId": "cap-same-origin-iframe_aipex_5eda1011",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-same-origin-iframe?runId=cap-same-origin-iframe_aipex_5eda1011",
+      "prompt": "Inside the embedded same-origin iframe on this page, enter \"IFRAME-SAME-7\" into the note input and click \"Submit Same-Origin\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "same_origin_iframe_ok",
+      "oracleDetails": {
+        "value": "IFRAME-SAME-7"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 668.9224159999994,
+      "wallTimeMs": 2466.0305000000008,
+      "timeToOracleMs": 2466.0300000000007,
+      "totalLlmTimeMs": 1056.4399999999969,
+      "totalToolTimeMs": 365.73108200000024,
+      "totalPromptTokens": 23712,
+      "totalCompletionTokens": 202,
+      "totalTokens": 23914,
+      "cachedPromptTokens": 22784,
+      "cacheMissPromptTokens": 928,
+      "totalRawPayloadChars": 2626,
+      "totalSentPayloadChars": 2626,
+      "maxSinglePayloadChars": 950,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-same-origin-iframe?runId=cap-same-origin-iframe_aipex_5eda1011"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244640,
+            "query": "*"
+          },
+          "latencyMs": 126.74354099999982,
+          "rawPayloadChars": 859,
+          "sentPayloadChars": 859,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=ekuu8bMd RootWebArea \\\"Same-Origin Iframe Test\\\" focusable focused\\n  ✓none\\"
+        },
+        {
+          "turn": 2,
+          "name": "fill_element_by_uid",
+          "args": {
+            "tabId": 545244640,
+            "uid": "eeW7lx6V",
+            "value": "IFRAME-SAME-7"
+          },
+          "latencyMs": 107.01200000000063,
+          "rawPayloadChars": 817,
+          "sentPayloadChars": 817,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element filled successfully\",\n  \"snapshotPreview\": \"→uid=ekuu8bMd RootWebArea \\\"Same-Origin Iframe Test\\\" focusable\\n   uid=e"
+        },
+        {
+          "turn": 3,
+          "name": "click",
+          "args": {
+            "tabId": 545244640,
+            "uid": "e75auuyf"
+          },
+          "latencyMs": 131.9755409999998,
+          "rawPayloadChars": 950,
+          "sentPayloadChars": 950,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"→uid=ekuu8bMd RootWebArea \\\"Same-Origin Iframe Test\\\" focusable\\n   uid="
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 378.4006249999984,
+          "promptTokens": 7546,
+          "completionTokens": 57,
+          "totalTokens": 7603,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 250,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 342.0467499999995,
+          "promptTokens": 7896,
+          "completionTokens": 86,
+          "totalTokens": 7982,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 344,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 335.99262499999895,
+          "promptTokens": 8270,
+          "completionTokens": 59,
+          "totalTokens": 8329,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 334,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:41.849Z",
+      "finishedAt": "2026-12-27T01:03:44.995Z"
+    },
+    {
+      "taskId": "cap-cross-origin-iframe",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "aipex",
+      "runOrder": 1,
+      "runId": "cap-cross-origin-iframe_aipex_99ffe581",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-cross-origin-iframe?runId=cap-cross-origin-iframe_aipex_99ffe581",
+      "prompt": "Inside the embedded cross-origin iframe (served from port 4102), enter \"CROSS-OK-42\" into the verification code input and click \"Submit Cross-Origin\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "cross_origin_iframe_ok",
+      "oracleDetails": {
+        "value": "CROSS-OK-42"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 669.6473750000005,
+      "wallTimeMs": 2477.0060840000006,
+      "timeToOracleMs": 2477.005250000002,
+      "totalLlmTimeMs": 1252.970831999999,
+      "totalToolTimeMs": 405.57804200000464,
+      "totalPromptTokens": 23787,
+      "totalCompletionTokens": 238,
+      "totalTokens": 24025,
+      "cachedPromptTokens": 22784,
+      "cacheMissPromptTokens": 1003,
+      "totalRawPayloadChars": 2686,
+      "totalSentPayloadChars": 2686,
+      "maxSinglePayloadChars": 930,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-cross-origin-iframe?runId=cap-cross-origin-iframe_aipex_99ffe581"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244642,
+            "query": "{iframe,input,button,textbox,StaticText}*"
+          },
+          "latencyMs": 125.59866700000202,
+          "rawPayloadChars": 883,
+          "sentPayloadChars": 883,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=ewSaIoFR RootWebArea \\\"Cross-Origin Iframe Test\\\" focusable focused\\n   ✓uid"
+        },
+        {
+          "turn": 2,
+          "name": "fill_element_by_uid",
+          "args": {
+            "tabId": 545244642,
+            "uid": "evgfmpA1",
+            "value": "CROSS-OK-42"
+          },
+          "latencyMs": 126.55587500000183,
+          "rawPayloadChars": 873,
+          "sentPayloadChars": 873,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element filled successfully\",\n  \"snapshotPreview\": \"→uid=ewSaIoFR RootWebArea \\\"Cross-Origin Iframe Test\\\" focusable\\n   uid="
+        },
+        {
+          "turn": 3,
+          "name": "click",
+          "args": {
+            "tabId": 545244642,
+            "uid": "eoEgHsD2"
+          },
+          "latencyMs": 153.4235000000008,
+          "rawPayloadChars": 930,
+          "sentPayloadChars": 930,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"→uid=ewSaIoFR RootWebArea \\\"Cross-Origin Iframe Test\\\" focusable\\n   uid"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 435.833290999999,
+          "promptTokens": 7548,
+          "completionTokens": 81,
+          "totalTokens": 7629,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 252,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 398.9467909999985,
+          "promptTokens": 7921,
+          "completionTokens": 98,
+          "totalTokens": 8019,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 369,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 418.1907500000016,
+          "promptTokens": 8318,
+          "completionTokens": 59,
+          "totalTokens": 8377,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 382,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:44.996Z",
+      "finishedAt": "2026-12-27T01:03:48.158Z"
+    },
+    {
+      "taskId": "cap-cross-origin-iframe",
+      "suite": "capabilities",
+      "category": "encapsulation",
+      "runner": "playwright",
+      "runOrder": 2,
+      "runId": "cap-cross-origin-iframe_playwright_44a7d652",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-cross-origin-iframe?runId=cap-cross-origin-iframe_playwright_44a7d652",
+      "prompt": "Inside the embedded cross-origin iframe (served from port 4102), enter \"CROSS-OK-42\" into the verification code input and click \"Submit Cross-Origin\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "cross_origin_iframe_ok",
+      "oracleDetails": {
+        "value": "CROSS-OK-42"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 691.9836660000001,
+      "wallTimeMs": 3329.364042000001,
+      "timeToOracleMs": 3329.362874999999,
+      "totalLlmTimeMs": 1308.009833,
+      "totalToolTimeMs": 1122.1496249999982,
+      "totalPromptTokens": 15567,
+      "totalCompletionTokens": 170,
+      "totalTokens": 15737,
+      "cachedPromptTokens": 14848,
+      "cacheMissPromptTokens": 719,
+      "totalRawPayloadChars": 1383,
+      "totalSentPayloadChars": 1383,
+      "maxSinglePayloadChars": 775,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-cross-origin-iframe?runId=cap-cross-origin-iframe_playwright_44a7d652"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 14.068332999999257,
+          "rawPayloadChars": 775,
+          "sentPayloadChars": 775,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-cross-origin-iframe?runId=cap-cross-origin-iframe_playwright_44a7d652\n- Page Title: Cross-Origin Iframe Test\n"
+        },
+        {
+          "turn": 2,
+          "name": "browser_type",
+          "args": {
+            "element": "Cross-Origin Verification Code textbox",
+            "target": "f4e3",
+            "text": "CROSS-OK-42"
+          },
+          "latencyMs": 45.585917000000336,
+          "rawPayloadChars": 196,
+          "sentPayloadChars": 196,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.locator('iframe[title=\"Cross-Origin Form Frame\"]').contentFrame().getByRole('textbox', { name: 'Cross-Origin Verificati"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "element": "Submit Cross-Origin button",
+            "target": "f4e4"
+          },
+          "latencyMs": 1062.4953749999986,
+          "rawPayloadChars": 412,
+          "sentPayloadChars": 412,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.locator('iframe[title=\"Cross-Origin Form Frame\"]').contentFrame().getByRole('button', { name: 'Submit Cross-Origin' })."
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 492.2063750000016,
+          "promptTokens": 4935,
+          "completionTokens": 24,
+          "totalTokens": 4959,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 199,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 418.50445799999943,
+          "promptTokens": 5240,
+          "completionTokens": 84,
+          "totalTokens": 5324,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 376,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 397.29899999999907,
+          "promptTokens": 5392,
+          "completionTokens": 62,
+          "totalTokens": 5454,
+          "cachedTokens": 5248,
+          "cacheMissTokens": 144,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:48.158Z",
+      "finishedAt": "2026-12-27T01:03:52.212Z"
+    },
+    {
+      "taskId": "cap-hidden-file-upload",
+      "suite": "capabilities",
+      "category": "files_modals",
+      "runner": "playwright",
+      "runOrder": 1,
+      "runId": "cap-hidden-file-upload_playwright_c1f7188d",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-hidden-file-upload?runId=cap-hidden-file-upload_playwright_c1f7188d",
+      "prompt": "Upload the local file \"<BENCHMARK_ROOT>/fixtures/assets/sample-upload.txt\" to the file upload input on this page (it may be visually hidden behind a styled button) and then click \"Complete Upload\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "file_upload_ok",
+      "oracleDetails": {
+        "fileName": "sample-upload.txt",
+        "matched": true
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 4,
+      "toolCallCount": 4,
+      "setupMs": 668.708125000001,
+      "wallTimeMs": 5090.851500000001,
+      "timeToOracleMs": 5090.8499999999985,
+      "totalLlmTimeMs": 1331.908374999999,
+      "totalToolTimeMs": 2132.6756669999995,
+      "totalPromptTokens": 21350,
+      "totalCompletionTokens": 238,
+      "totalTokens": 21588,
+      "cachedPromptTokens": 20096,
+      "cacheMissPromptTokens": 1254,
+      "totalRawPayloadChars": 3190,
+      "totalSentPayloadChars": 3190,
+      "maxSinglePayloadChars": 1516,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-hidden-file-upload?runId=cap-hidden-file-upload_playwright_c1f7188d"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 7.8009169999968435,
+          "rawPayloadChars": 642,
+          "sentPayloadChars": 642,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-hidden-file-upload?runId=cap-hidden-file-upload_playwright_c1f7188d\n- Page Title: Hidden File Upload Test\n###"
+        },
+        {
+          "turn": 2,
+          "name": "browser_evaluate",
+          "args": {
+            "function": "() => Array.from(document.querySelectorAll('input[type=file]')).map(e => e.outerHTML)"
+          },
+          "latencyMs": 513.9803749999992,
+          "rawPayloadChars": 321,
+          "sentPayloadChars": 321,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\n[\n  \"<input id=\\\"hidden-file\\\" type=\\\"file\\\" aria-label=\\\"Upload verification file\\\" style=\\\"position:absolute;width:1px;height:1px;opacity:0;overflo"
+        },
+        {
+          "turn": 3,
+          "name": "browser_run_code_unsafe",
+          "args": {
+            "code": "async (page) => { await page.setInputFiles('#hidden-file', '<BENCHMARK_ROOT>/fixtures/assets/sample-upload.txt'); return await page.textContent('body'); }"
+          },
+          "latencyMs": 532.0134170000019,
+          "rawPayloadChars": 1516,
+          "sentPayloadChars": 1516,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\n\"\\n  \\n    Hidden File Upload\\n        Upload sample-upload.txt via the visually hidden file input behind the custom button, then complete the upload"
+        },
+        {
+          "turn": 4,
+          "name": "browser_click",
+          "args": {
+            "element": "Complete Upload button",
+            "target": "#complete-upload-btn"
+          },
+          "latencyMs": 1078.8809580000016,
+          "rawPayloadChars": 711,
+          "sentPayloadChars": 711,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.locator('#complete-upload-btn').click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-hidden-file-upload?runI"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 298.1572500000002,
+          "promptTokens": 4952,
+          "completionTokens": 24,
+          "totalTokens": 4976,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 216,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 302.1870830000007,
+          "promptTokens": 5192,
+          "completionTokens": 60,
+          "totalTokens": 5252,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 328,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 388.33245899999747,
+          "promptTokens": 5355,
+          "completionTokens": 93,
+          "totalTokens": 5448,
+          "cachedTokens": 5120,
+          "cacheMissTokens": 235,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 343.2315830000007,
+          "promptTokens": 5851,
+          "completionTokens": 61,
+          "totalTokens": 5912,
+          "cachedTokens": 5376,
+          "cacheMissTokens": 475,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:52.213Z",
+      "finishedAt": "2026-12-27T01:03:58.004Z"
+    },
+    {
+      "taskId": "cap-hidden-file-upload",
+      "suite": "capabilities",
+      "category": "files_modals",
+      "runner": "aipex",
+      "runOrder": 2,
+      "runId": "cap-hidden-file-upload_aipex_3aa10d47",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-hidden-file-upload?runId=cap-hidden-file-upload_aipex_3aa10d47",
+      "prompt": "Upload the local file \"<BENCHMARK_ROOT>/fixtures/assets/sample-upload.txt\" to the file upload input on this page (it may be visually hidden behind a styled button) and then click \"Complete Upload\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "file_upload_ok",
+      "oracleDetails": {
+        "fileName": "sample-upload.txt",
+        "matched": true
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 4,
+      "toolCallCount": 4,
+      "setupMs": 669.3038750000014,
+      "wallTimeMs": 4162.491667000002,
+      "timeToOracleMs": 4162.490875000003,
+      "totalLlmTimeMs": 1831.6795420000017,
+      "totalToolTimeMs": 404.84712599999693,
+      "totalPromptTokens": 32036,
+      "totalCompletionTokens": 366,
+      "totalTokens": 32402,
+      "cachedPromptTokens": 30976,
+      "cacheMissPromptTokens": 1060,
+      "totalRawPayloadChars": 2730,
+      "totalSentPayloadChars": 2730,
+      "maxSinglePayloadChars": 919,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-hidden-file-upload?runId=cap-hidden-file-upload_aipex_3aa10d47"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244644,
+            "query": "{button,input,textbox,textarea,select,a,link,StaticText}*"
+          },
+          "latencyMs": 120.69845899999927,
+          "rawPayloadChars": 919,
+          "sentPayloadChars": 919,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=eMjTzNsZ RootWebArea \\\"Hidden File Upload Test\\\" focusable focused\\n   ✓uid="
+        },
+        {
+          "turn": 2,
+          "name": "upload_file_to_input",
+          "args": {
+            "tabId": 545244644,
+            "uid": "elNvRiSb",
+            "file_path": "<BENCHMARK_ROOT>/fixtures/assets/sample-upload.txt"
+          },
+          "latencyMs": 22.797749999997905,
+          "rawPayloadChars": 147,
+          "sentPayloadChars": 147,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"File \\\"sample-upload.txt\\\" successfully uploaded to the file input element\",\n  \"filename\": \"sample-upload.txt\"\n}"
+        },
+        {
+          "turn": 3,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244644,
+            "query": "{button,StaticText}*"
+          },
+          "latencyMs": 111.007916999999,
+          "rawPayloadChars": 759,
+          "sentPayloadChars": 759,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"   uid=eu8oukkG heading \\\"Hidden File Upload\\\" <h1> level=\\\"1\\\"\\n    ✓uid=eALAkwX9"
+        },
+        {
+          "turn": 4,
+          "name": "click",
+          "args": {
+            "tabId": 545244644,
+            "uid": "eQHDmkcx"
+          },
+          "latencyMs": 150.34300000000076,
+          "rawPayloadChars": 905,
+          "sentPayloadChars": 905,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eMjTzNsZ RootWebArea \\\"Hidden File Upload Test\\\" focusable focused\\"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 506.31275000000096,
+          "promptTokens": 7567,
+          "completionTokens": 91,
+          "totalTokens": 7658,
+          "cachedTokens": 7424,
+          "cacheMissTokens": 143,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 350.81254199999967,
+          "promptTokens": 7937,
+          "completionTokens": 122,
+          "totalTokens": 8059,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 385,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 371.5402920000015,
+          "promptTokens": 8108,
+          "completionTokens": 77,
+          "totalTokens": 8185,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 172,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 603.0139579999995,
+          "promptTokens": 8424,
+          "completionTokens": 76,
+          "totalTokens": 8500,
+          "cachedTokens": 8064,
+          "cacheMissTokens": 360,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:03:58.005Z",
+      "finishedAt": "2026-12-27T01:04:02.852Z"
+    },
+    {
+      "taskId": "cap-dynamic-ajax",
+      "suite": "capabilities",
+      "category": "async_dom",
+      "runner": "aipex",
+      "runOrder": 1,
+      "runId": "cap-dynamic-ajax_aipex_affc792c",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_aipex_affc792c",
+      "prompt": "Click the \"Fetch Verification Code\" button, wait until the loading spinner finishes (about 1.5 seconds) and the 8-character code appears, then enter that exact code into the verification input and click \"Verify Code\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "ajax_ok",
+      "oracleDetails": {
+        "expected": "9C844F2F",
+        "actual": "9C844F2F"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 6,
+      "toolCallCount": 6,
+      "setupMs": 669.3045000000056,
+      "wallTimeMs": 6514.967792000003,
+      "timeToOracleMs": 6514.9671670000025,
+      "totalLlmTimeMs": 3082.936457999989,
+      "totalToolTimeMs": 1294.6665430000066,
+      "totalPromptTokens": 49876,
+      "totalCompletionTokens": 448,
+      "totalTokens": 50324,
+      "cachedPromptTokens": 48128,
+      "cacheMissPromptTokens": 1748,
+      "totalRawPayloadChars": 4776,
+      "totalSentPayloadChars": 4776,
+      "maxSinglePayloadChars": 1069,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_aipex_affc792c"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244646,
+            "query": "{button,input,textbox,StaticText}*"
+          },
+          "latencyMs": 118.34783299999981,
+          "rawPayloadChars": 812,
+          "sentPayloadChars": 812,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"   uid=egaSGnyM heading \\\"Dynamic AJAX Verification\\\" <h1> level=\\\"1\\\"\\n    ✓uid=e"
+        },
+        {
+          "turn": 2,
+          "name": "click",
+          "args": {
+            "tabId": 545244646,
+            "uid": "eiytpfs5"
+          },
+          "latencyMs": 149.5226249999978,
+          "rawPayloadChars": 855,
+          "sentPayloadChars": 855,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eGqZch0F RootWebArea \\\"Dynamic AJAX Spinner Test\\\" focusable focuse"
+        },
+        {
+          "turn": 3,
+          "name": "wait_for",
+          "args": {
+            "tabId": 545244646,
+            "textGone": "Loading verification code...",
+            "timeoutMs": 10000
+          },
+          "latencyMs": 642.3220839999994,
+          "rawPayloadChars": 79,
+          "sentPayloadChars": 79,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"waitedMs\": 637,\n  \"message\": \"Condition met in 637ms\"\n}"
+        },
+        {
+          "turn": 4,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244646,
+            "query": "*"
+          },
+          "latencyMs": 115.85704200000328,
+          "rawPayloadChars": 1069,
+          "sentPayloadChars": 1069,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=eGqZch0F RootWebArea \\\"Dynamic AJAX Spinner Test\\\" focusable focused\\n ✓→non"
+        },
+        {
+          "turn": 5,
+          "name": "fill_element_by_uid",
+          "args": {
+            "tabId": 545244646,
+            "uid": "e3utYvqs",
+            "value": "9C844F2F"
+          },
+          "latencyMs": 122.74620900000446,
+          "rawPayloadChars": 949,
+          "sentPayloadChars": 949,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element filled successfully\",\n  \"snapshotPreview\": \"*uid=eGqZch0F RootWebArea \\\"Dynamic AJAX Spinner Test\\\" focusable focused"
+        },
+        {
+          "turn": 6,
+          "name": "click",
+          "args": {
+            "tabId": 545244646,
+            "uid": "eeH8Bt18"
+          },
+          "latencyMs": 145.87075000000186,
+          "rawPayloadChars": 1012,
+          "sentPayloadChars": 1012,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eGqZch0F RootWebArea \\\"Dynamic AJAX Spinner Test\\\" focusable focuse"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 512.6911669999972,
+          "promptTokens": 7554,
+          "completionTokens": 78,
+          "totalTokens": 7632,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 258,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 383.6253330000036,
+          "promptTokens": 7885,
+          "completionTokens": 59,
+          "totalTokens": 7944,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 333,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 464.9997499999954,
+          "promptTokens": 8207,
+          "completionTokens": 92,
+          "totalTokens": 8299,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 271,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 380.3157909999936,
+          "promptTokens": 8339,
+          "completionTokens": 57,
+          "totalTokens": 8396,
+          "cachedTokens": 8192,
+          "cacheMissTokens": 147,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 5,
+          "latencyMs": 605.9866670000047,
+          "promptTokens": 8738,
+          "completionTokens": 103,
+          "totalTokens": 8841,
+          "cachedTokens": 8320,
+          "cacheMissTokens": 418,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 6,
+          "latencyMs": 735.3177499999947,
+          "promptTokens": 9153,
+          "completionTokens": 59,
+          "totalTokens": 9212,
+          "cachedTokens": 8832,
+          "cacheMissTokens": 321,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:02.854Z",
+      "finishedAt": "2026-12-27T01:04:10.050Z"
+    },
+    {
+      "taskId": "cap-dynamic-ajax",
+      "suite": "capabilities",
+      "category": "async_dom",
+      "runner": "playwright",
+      "runOrder": 2,
+      "runId": "cap-dynamic-ajax_playwright_1a4abf40",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_playwright_1a4abf40",
+      "prompt": "Click the \"Fetch Verification Code\" button, wait until the loading spinner finishes (about 1.5 seconds) and the 8-character code appears, then enter that exact code into the verification input and click \"Verify Code\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "ajax_ok",
+      "oracleDetails": {
+        "expected": "44388524",
+        "actual": "44388524"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 6,
+      "toolCallCount": 6,
+      "setupMs": 678.0814580000006,
+      "wallTimeMs": 5805.536250000005,
+      "timeToOracleMs": 5805.534959000004,
+      "totalLlmTimeMs": 2063.2960820000008,
+      "totalToolTimeMs": 1647.416584000006,
+      "totalPromptTokens": 33519,
+      "totalCompletionTokens": 371,
+      "totalTokens": 33890,
+      "cachedPromptTokens": 32000,
+      "cacheMissPromptTokens": 1519,
+      "totalRawPayloadChars": 3488,
+      "totalSentPayloadChars": 3488,
+      "maxSinglePayloadChars": 932,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_playwright_1a4abf40"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 8.974582999995619,
+          "rawPayloadChars": 643,
+          "sentPayloadChars": 643,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_playwright_1a4abf40\n- Page Title: Dynamic AJAX Spinner Test\n### Snapshot "
+        },
+        {
+          "turn": 2,
+          "name": "browser_click",
+          "args": {
+            "element": "Fetch Verification Code button",
+            "target": "f6e5"
+          },
+          "latencyMs": 552.0800420000014,
+          "rawPayloadChars": 604,
+          "sentPayloadChars": 604,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Fetch Verification Code' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/ca"
+        },
+        {
+          "turn": 3,
+          "name": "browser_wait_for",
+          "args": {
+            "time": 2.5,
+            "text": "Loading verification code...",
+            "textGone": "Loading verification code..."
+          },
+          "latencyMs": 17.954084000004514,
+          "rawPayloadChars": 442,
+          "sentPayloadChars": 442,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\nWaited for Loading verification code...\n### Ran Playwright code\n```js\nawait page.getByText(\"Loading verification code...\").first().waitFor({ state: '"
+        },
+        {
+          "turn": 4,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 7.753166999995301,
+          "rawPayloadChars": 747,
+          "sentPayloadChars": 747,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-dynamic-ajax?runId=cap-dynamic-ajax_playwright_1a4abf40\n- Page Title: Dynamic AJAX Spinner Test\n### Snapshot "
+        },
+        {
+          "turn": 5,
+          "name": "browser_type",
+          "args": {
+            "element": "Verification code input",
+            "target": "f6e7",
+            "text": "44388524"
+          },
+          "latencyMs": 16.390166000004683,
+          "rawPayloadChars": 120,
+          "sentPayloadChars": 120,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('textbox', { name: 'Enter Verification Code' }).fill('44388524');\n```"
+        },
+        {
+          "turn": 6,
+          "name": "browser_click",
+          "args": {
+            "element": "Verify Code button",
+            "target": "f6e9"
+          },
+          "latencyMs": 1044.2645420000044,
+          "rawPayloadChars": 932,
+          "sentPayloadChars": 932,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Verify Code' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-dynamic-aj"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 360.01154099999985,
+          "promptTokens": 4941,
+          "completionTokens": 39,
+          "totalTokens": 4980,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 205,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 295.88220900000306,
+          "promptTokens": 5203,
+          "completionTokens": 61,
+          "totalTokens": 5264,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 339,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 298.78029100000276,
+          "promptTokens": 5479,
+          "completionTokens": 94,
+          "totalTokens": 5573,
+          "cachedTokens": 5248,
+          "cacheMissTokens": 231,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 411.8140829999975,
+          "promptTokens": 5729,
+          "completionTokens": 24,
+          "totalTokens": 5753,
+          "cachedTokens": 5504,
+          "cacheMissTokens": 225,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 5,
+          "latencyMs": 335.1972079999978,
+          "promptTokens": 6014,
+          "completionTokens": 93,
+          "totalTokens": 6107,
+          "cachedTokens": 5632,
+          "cacheMissTokens": 382,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 6,
+          "latencyMs": 361.6107499999998,
+          "promptTokens": 6153,
+          "completionTokens": 60,
+          "totalTokens": 6213,
+          "cachedTokens": 6016,
+          "cacheMissTokens": 137,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:10.051Z",
+      "finishedAt": "2026-12-27T01:04:16.572Z"
+    },
+    {
+      "taskId": "cap-hover-menu",
+      "suite": "capabilities",
+      "category": "pointer_interactions",
+      "runner": "playwright",
+      "runOrder": 1,
+      "runId": "cap-hover-menu_playwright_84100f71",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-hover-menu?runId=cap-hover-menu_playwright_84100f71",
+      "prompt": "Hover over the \"Actions\" navigation menu to reveal the dropdown menu, then click the \"Export Audit Log\" submenu item.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "hover_menu_ok",
+      "oracleDetails": {
+        "action": "export"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 676.3362500000003,
+      "wallTimeMs": 3559.393333,
+      "timeToOracleMs": 3559.392,
+      "totalLlmTimeMs": 1094.8616669999974,
+      "totalToolTimeMs": 1130.2241250000006,
+      "totalPromptTokens": 15513,
+      "totalCompletionTokens": 177,
+      "totalTokens": 15690,
+      "cachedPromptTokens": 14720,
+      "cacheMissPromptTokens": 793,
+      "totalRawPayloadChars": 1871,
+      "totalSentPayloadChars": 1871,
+      "maxSinglePayloadChars": 770,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-hover-menu?runId=cap-hover-menu_playwright_84100f71"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 8.12120899999718,
+          "rawPayloadChars": 422,
+          "sentPayloadChars": 422,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-hover-menu?runId=cap-hover-menu_playwright_84100f71\n- Page Title: CSS Hover Menu Test\n### Snapshot r18\n```yam"
+        },
+        {
+          "turn": 2,
+          "name": "browser_hover",
+          "args": {
+            "element": "Actions menu button",
+            "target": "f7e7"
+          },
+          "latencyMs": 79.17458299999998,
+          "rawPayloadChars": 770,
+          "sentPayloadChars": 770,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Actions ▾' }).hover();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-hover-menu?r"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "element": "Export Audit Log submenu item",
+            "target": "f7e10"
+          },
+          "latencyMs": 1042.9283330000035,
+          "rawPayloadChars": 679,
+          "sentPayloadChars": 679,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Export Audit Log' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-hover"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 362.5818330000038,
+          "promptTokens": 4918,
+          "completionTokens": 41,
+          "totalTokens": 4959,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 182,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 362.6247499999954,
+          "promptTokens": 5125,
+          "completionTokens": 60,
+          "totalTokens": 5185,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 261,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 369.65508399999817,
+          "promptTokens": 5470,
+          "completionTokens": 76,
+          "totalTokens": 5546,
+          "cachedTokens": 5120,
+          "cacheMissTokens": 350,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:16.573Z",
+      "finishedAt": "2026-12-27T01:04:20.842Z"
+    },
+    {
+      "taskId": "cap-hover-menu",
+      "suite": "capabilities",
+      "category": "pointer_interactions",
+      "runner": "aipex",
+      "runOrder": 2,
+      "runId": "cap-hover-menu_aipex_6aa769a9",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-hover-menu?runId=cap-hover-menu_aipex_6aa769a9",
+      "prompt": "Hover over the \"Actions\" navigation menu to reveal the dropdown menu, then click the \"Export Audit Log\" submenu item.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "hover_menu_ok",
+      "oracleDetails": {
+        "action": "export"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 670.155875000004,
+      "wallTimeMs": 2551.8004169999986,
+      "timeToOracleMs": 2551.799583,
+      "totalLlmTimeMs": 907.0551250000062,
+      "totalToolTimeMs": 378.83637499999895,
+      "totalPromptTokens": 23395,
+      "totalCompletionTokens": 206,
+      "totalTokens": 23601,
+      "cachedPromptTokens": 22656,
+      "cacheMissPromptTokens": 739,
+      "totalRawPayloadChars": 2217,
+      "totalSentPayloadChars": 2217,
+      "maxSinglePayloadChars": 950,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-hover-menu?runId=cap-hover-menu_aipex_6aa769a9"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244648,
+            "query": "*Actions*"
+          },
+          "latencyMs": 105.89079099999799,
+          "rawPayloadChars": 393,
+          "sentPayloadChars": 393,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"    uid=eWYWirsr StaticText \\\"CSS Hover Dropdown\\\"\\n   ✓uid=edNQoH2W StaticText \\\""
+        },
+        {
+          "turn": 2,
+          "name": "hover_element_by_uid",
+          "args": {
+            "tabId": 545244648,
+            "uid": "euRrvhiS"
+          },
+          "latencyMs": 124.39695899999788,
+          "rawPayloadChars": 874,
+          "sentPayloadChars": 874,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element hovered successfully\",\n  \"snapshotPreview\": \"*uid=eEEBXtNR RootWebArea \\\"CSS Hover Menu Test\\\" focusable focused\\n   "
+        },
+        {
+          "turn": 3,
+          "name": "click",
+          "args": {
+            "tabId": 545244648,
+            "uid": "eYmr1j5S"
+          },
+          "latencyMs": 148.54862500000309,
+          "rawPayloadChars": 950,
+          "sentPayloadChars": 950,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eEEBXtNR RootWebArea \\\"CSS Hover Menu Test\\\" focusable focused\\n   "
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 390.35120800000004,
+          "promptTokens": 7534,
+          "completionTokens": 71,
+          "totalTokens": 7605,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 238,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 221.40104200000496,
+          "promptTokens": 7749,
+          "completionTokens": 63,
+          "totalTokens": 7812,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 197,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 295.3028750000012,
+          "promptTokens": 8112,
+          "completionTokens": 72,
+          "totalTokens": 8184,
+          "cachedTokens": 7808,
+          "cacheMissTokens": 304,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:20.843Z",
+      "finishedAt": "2026-12-27T01:04:24.079Z"
+    },
+    {
+      "taskId": "cap-drag-drop",
+      "suite": "capabilities",
+      "category": "pointer_interactions",
+      "runner": "aipex",
+      "runOrder": 1,
+      "runId": "cap-drag-drop_aipex_483cf281",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-drag-drop?runId=cap-drag-drop_aipex_483cf281",
+      "prompt": "Drag the Kanban card labeled \"Deploy v2\" from the \"Todo\" column and drop it into the \"Done\" column.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "drag_drop_ok",
+      "oracleDetails": {
+        "moved": "Deploy v2 -> Done"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 5,
+      "toolCallCount": 5,
+      "setupMs": 670.6537080000053,
+      "wallTimeMs": 4289.398042000001,
+      "timeToOracleMs": 4289.396583000002,
+      "totalLlmTimeMs": 1684.7451650000003,
+      "totalToolTimeMs": 517.2004170000073,
+      "totalPromptTokens": 43105,
+      "totalCompletionTokens": 509,
+      "totalTokens": 43614,
+      "cachedPromptTokens": 40576,
+      "cacheMissPromptTokens": 2529,
+      "totalRawPayloadChars": 6732,
+      "totalSentPayloadChars": 6732,
+      "maxSinglePayloadChars": 3846,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-drag-drop?runId=cap-drag-drop_aipex_483cf281"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244650,
+            "query": "*{Deploy,Todo,Done}*"
+          },
+          "latencyMs": 117.82574999999633,
+          "rawPayloadChars": 600,
+          "sentPayloadChars": 600,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"    uid=e2rcUuD8 StaticText \\\"Kanban Board Drag & Drop\\\"\\n   ✓uid=eBqz5SvJ StaticT"
+        },
+        {
+          "turn": 2,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244650,
+            "query": "*",
+            "contextLevels": 2
+          },
+          "latencyMs": 5.250292000004265,
+          "rawPayloadChars": 932,
+          "sentPayloadChars": 932,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=effwnI4G RootWebArea \\\"Kanban Drag and Drop\\\" focusable focused\\n  ✓none\\n  "
+        },
+        {
+          "turn": 3,
+          "name": "evaluate_script",
+          "args": {
+            "tabId": 545244650,
+            "expression": "(() => { const els=[...document.querySelectorAll('*')].filter(e=>e.children.length===0 && /Deploy v2|Drop cards here|Todo|Done/.test(e.textContent)); return els.map(e=>({tag:e.tagName,cls:e.className,id:e.id,text:e.textContent.trim(),rect:e.getBoundingClientRect().toJSON(),draggable:e.draggable,attrs:[...e.attributes].map(a=>a.name+'='+a.value)})); })()"
+          },
+          "latencyMs": 8.42120900000009,
+          "rawPayloadChars": 3846,
+          "sentPayloadChars": 3846,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"value\": [\n    {\n      \"attrs\": [\n        \"class=subtitle\"\n      ],\n      \"cls\": \"subtitle\",\n      \"draggable\": false,\n      \"id\": \"\",\n  "
+        },
+        {
+          "turn": 4,
+          "name": "evaluate_script",
+          "args": {
+            "tabId": 545244650,
+            "expression": "(() => { const c=document.getElementById('done-column'); return {rect:c.getBoundingClientRect().toJSON(), html:c.outerHTML.slice(0,500)}; })()"
+          },
+          "latencyMs": 5.033208000000741,
+          "rawPayloadChars": 548,
+          "sentPayloadChars": 548,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"value\": {\n    \"html\": \"<section id=\\\"done-column\\\" class=\\\"col\\\" aria-label=\\\"Done column\\\" data-aipex-nodeid=\\\"e9PQaxUs\\\">\\n           "
+        },
+        {
+          "turn": 5,
+          "name": "drag_and_drop",
+          "args": {
+            "tabId": 545244650,
+            "sourceSelector": "#drag-card",
+            "targetSelector": "#done-column"
+          },
+          "latencyMs": 380.66995800000586,
+          "rawPayloadChars": 806,
+          "sentPayloadChars": 806,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Dragged (407, 210) onto (878, 245)\",\n  \"snapshotPreview\": \"*uid=effwnI4G RootWebArea \\\"Kanban Drag and Drop\\\" focusable focus"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 313.7465830000001,
+          "promptTokens": 7533,
+          "completionTokens": 81,
+          "totalTokens": 7614,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 237,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 394.28520800000115,
+          "promptTokens": 7840,
+          "completionTokens": 75,
+          "totalTokens": 7915,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 288,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 291.5186660000036,
+          "promptTokens": 8241,
+          "completionTokens": 167,
+          "totalTokens": 8408,
+          "cachedTokens": 7808,
+          "cacheMissTokens": 433,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 378.06804099999863,
+          "promptTokens": 9595,
+          "completionTokens": 96,
+          "totalTokens": 9691,
+          "cachedTokens": 8320,
+          "cacheMissTokens": 1275,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 5,
+          "latencyMs": 307.1266669999968,
+          "promptTokens": 9896,
+          "completionTokens": 90,
+          "totalTokens": 9986,
+          "cachedTokens": 9600,
+          "cacheMissTokens": 296,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:24.080Z",
+      "finishedAt": "2026-12-27T01:04:29.059Z"
+    },
+    {
+      "taskId": "cap-drag-drop",
+      "suite": "capabilities",
+      "category": "pointer_interactions",
+      "runner": "playwright",
+      "runOrder": 2,
+      "runId": "cap-drag-drop_playwright_e30dce94",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-drag-drop?runId=cap-drag-drop_playwright_e30dce94",
+      "prompt": "Drag the Kanban card labeled \"Deploy v2\" from the \"Todo\" column and drop it into the \"Done\" column.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "drag_drop_ok",
+      "oracleDetails": {
+        "moved": "Deploy v2 -> Done"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 2,
+      "toolCallCount": 2,
+      "setupMs": 673.5374159999992,
+      "wallTimeMs": 2370.860958999998,
+      "timeToOracleMs": 2370.8594589999993,
+      "totalLlmTimeMs": 602.6424579999948,
+      "totalToolTimeMs": 1145.1373749999984,
+      "totalPromptTokens": 10131,
+      "totalCompletionTokens": 147,
+      "totalTokens": 10278,
+      "cachedPromptTokens": 9600,
+      "cacheMissPromptTokens": 531,
+      "totalRawPayloadChars": 1359,
+      "totalSentPayloadChars": 1359,
+      "maxSinglePayloadChars": 691,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-drag-drop?runId=cap-drag-drop_playwright_e30dce94"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 8.480416999998852,
+          "rawPayloadChars": 668,
+          "sentPayloadChars": 668,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-drag-drop?runId=cap-drag-drop_playwright_e30dce94\n- Page Title: Kanban Drag and Drop\n### Snapshot r22\n```yaml"
+        },
+        {
+          "turn": 2,
+          "name": "browser_drag",
+          "args": {
+            "startElement": "Kanban card \"Deploy v2\" in Todo column",
+            "startTarget": "f8e8",
+            "endElement": "Done column drop area",
+            "endTarget": "f8e10"
+          },
+          "latencyMs": 1136.6569579999996,
+          "rawPayloadChars": 691,
+          "sentPayloadChars": 691,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByText('Deploy v2', { exact: true }).dragTo(page.getByRole('region', { name: 'Done column' }));\n```\n### Page\n- Page "
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 305.59274999999616,
+          "promptTokens": 4919,
+          "completionTokens": 36,
+          "totalTokens": 4955,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 183,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 297.04970799999865,
+          "promptTokens": 5212,
+          "completionTokens": 111,
+          "totalTokens": 5323,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 348,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:29.062Z",
+      "finishedAt": "2026-12-27T01:04:32.140Z"
+    },
+    {
+      "taskId": "cap-multi-tab-copy",
+      "suite": "capabilities",
+      "category": "multi_tab",
+      "runner": "playwright",
+      "runOrder": 1,
+      "runId": "cap-multi-tab-copy_playwright_e2d400ba",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba",
+      "prompt": "Click the \"Open Invoice Tab\" link (it opens a new tab with target=\"_blank\"). Read the Invoice Total and Confirmation Code from the new tab, return to the original tab, enter both values into the form, and click \"Submit Invoice Summary\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "multi_tab_ok",
+      "oracleDetails": {
+        "total": "$4,289.50",
+        "code": "INV-7741-B"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 7,
+      "toolCallCount": 7,
+      "setupMs": 669.0446250000023,
+      "wallTimeMs": 6631.242707999998,
+      "timeToOracleMs": 6631.241291999999,
+      "totalLlmTimeMs": 2277.493708000009,
+      "totalToolTimeMs": 1789.4921260000192,
+      "totalPromptTokens": 41382,
+      "totalCompletionTokens": 426,
+      "totalTokens": 41808,
+      "cachedPromptTokens": 39296,
+      "cacheMissPromptTokens": 2086,
+      "totalRawPayloadChars": 4120,
+      "totalSentPayloadChars": 4120,
+      "maxSinglePayloadChars": 986,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 8.387416999998095,
+          "rawPayloadChars": 852,
+          "sentPayloadChars": 852,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba\n- Page Title: Multi-Tab Invoice Form\n### Snapshot"
+        },
+        {
+          "turn": 2,
+          "name": "browser_click",
+          "args": {
+            "element": "Open Invoice Tab link",
+            "target": "f9e6"
+          },
+          "latencyMs": 617.0274579999968,
+          "rawPayloadChars": 978,
+          "sentPayloadChars": 978,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('link', { name: 'Open Invoice Tab' }).click();\n```\n### Open tabs\n- 0: (current) [Multi-Tab Invoice Form](http"
+        },
+        {
+          "turn": 3,
+          "name": "browser_tabs",
+          "args": {
+            "action": "select",
+            "index": 1
+          },
+          "latencyMs": 25.049500000008265,
+          "rawPayloadChars": 256,
+          "sentPayloadChars": 256,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\n- 0: [Multi-Tab Invoice Form](http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba)\n- 1: (current) [Invoice #774"
+        },
+        {
+          "turn": 4,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 26.294459000011557,
+          "rawPayloadChars": 986,
+          "sentPayloadChars": 986,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Open tabs\n- 0: [Multi-Tab Invoice Form](http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba)\n- 1: (current) [Invoice #"
+        },
+        {
+          "turn": 5,
+          "name": "browser_tabs",
+          "args": {
+            "action": "select",
+            "index": 0
+          },
+          "latencyMs": 42.60687499999767,
+          "rawPayloadChars": 256,
+          "sentPayloadChars": 256,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\n- 0: (current) [Multi-Tab Invoice Form](http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_playwright_e2d400ba)\n- 1: [Invoice #774"
+        },
+        {
+          "turn": 6,
+          "name": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "name": "Invoice Total",
+                "target": "f9e8",
+                "type": "textbox",
+                "value": "$4,289.50"
+              },
+              {
+                "name": "Confirmation Code",
+                "target": "f9e10",
+                "type": "textbox",
+                "value": "INV-7741-B"
+              }
+            ]
+          },
+          "latencyMs": 22.496125000005122,
+          "rawPayloadChars": 194,
+          "sentPayloadChars": 194,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('textbox', { name: 'Invoice Total' }).fill('$4,289.50');\nawait page.getByRole('textbox', { name: 'Confirmatio"
+        },
+        {
+          "turn": 7,
+          "name": "browser_click",
+          "args": {
+            "element": "Submit Invoice Summary button",
+            "target": "f9e12"
+          },
+          "latencyMs": 1047.6302920000016,
+          "rawPayloadChars": 598,
+          "sentPayloadChars": 598,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Submit Invoice Summary' }).click();\n```\n### Open tabs\n- 0: (current) [Multi-Tab Invoice Fo"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 369.99033300000156,
+          "promptTokens": 4949,
+          "completionTokens": 35,
+          "totalTokens": 4984,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 213,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 301.35425000000396,
+          "promptTokens": 5293,
+          "completionTokens": 61,
+          "totalTokens": 5354,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 429,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 298.390707999999,
+          "promptTokens": 5738,
+          "completionTokens": 55,
+          "totalTokens": 5793,
+          "cachedTokens": 5248,
+          "cacheMissTokens": 490,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 383.7194589999999,
+          "promptTokens": 5912,
+          "completionTokens": 24,
+          "totalTokens": 5936,
+          "cachedTokens": 5760,
+          "cacheMissTokens": 152,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 5,
+          "latencyMs": 303.9681249999994,
+          "promptTokens": 6302,
+          "completionTokens": 81,
+          "totalTokens": 6383,
+          "cachedTokens": 5888,
+          "cacheMissTokens": 414,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 6,
+          "latencyMs": 325.6777080000029,
+          "promptTokens": 6502,
+          "completionTokens": 109,
+          "totalTokens": 6611,
+          "cachedTokens": 6272,
+          "cacheMissTokens": 230,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 7,
+          "latencyMs": 294.3931250000023,
+          "promptTokens": 6686,
+          "completionTokens": 61,
+          "totalTokens": 6747,
+          "cachedTokens": 6528,
+          "cacheMissTokens": 158,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:32.140Z",
+      "finishedAt": "2026-12-27T01:04:39.481Z"
+    },
+    {
+      "taskId": "cap-multi-tab-copy",
+      "suite": "capabilities",
+      "category": "multi_tab",
+      "runner": "aipex",
+      "runOrder": 2,
+      "runId": "cap-multi-tab-copy_aipex_fe906e3f",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_aipex_fe906e3f",
+      "prompt": "Click the \"Open Invoice Tab\" link (it opens a new tab with target=\"_blank\"). Read the Invoice Total and Confirmation Code from the new tab, return to the original tab, enter both values into the form, and click \"Submit Invoice Summary\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "multi_tab_ok",
+      "oracleDetails": {
+        "total": "$4,289.50",
+        "code": "INV-7741-B"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 7,
+      "toolCallCount": 7,
+      "setupMs": 670.8629170000058,
+      "wallTimeMs": 5414.067500000005,
+      "timeToOracleMs": 5414.066624999992,
+      "totalLlmTimeMs": 2538.5214600000036,
+      "totalToolTimeMs": 556.5433740000153,
+      "totalPromptTokens": 60965,
+      "totalCompletionTokens": 540,
+      "totalTokens": 61505,
+      "cachedPromptTokens": 58752,
+      "cacheMissPromptTokens": 2213,
+      "totalRawPayloadChars": 5516,
+      "totalSentPayloadChars": 5516,
+      "maxSinglePayloadChars": 1139,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_aipex_fe906e3f"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244652,
+            "query": "{a,link,button,input,textbox,StaticText}*"
+          },
+          "latencyMs": 124.611625000005,
+          "rawPayloadChars": 1009,
+          "sentPayloadChars": 1009,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=eqqXzHFI RootWebArea \\\"Multi-Tab Invoice Form\\\" focusable focused\\n   ✓uid=e"
+        },
+        {
+          "turn": 2,
+          "name": "click",
+          "args": {
+            "tabId": 545244652,
+            "uid": "eDYvK63w"
+          },
+          "latencyMs": 230.60641599999508,
+          "rawPayloadChars": 884,
+          "sentPayloadChars": 884,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"→uid=eqqXzHFI RootWebArea \\\"Multi-Tab Invoice Form\\\" focusable\\n   uid=e"
+        },
+        {
+          "turn": 3,
+          "name": "get_all_tabs",
+          "args": {},
+          "latencyMs": 2.1180420000018785,
+          "rawPayloadChars": 1139,
+          "sentPayloadChars": 1139,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "[REDACTED_TAB_LIST]"
+        },
+        {
+          "turn": 4,
+          "name": "extract_page_data",
+          "args": {
+            "tabId": 545244653,
+            "includeTabs": false,
+            "includeRawText": true
+          },
+          "latencyMs": 16.397750000003725,
+          "rawPayloadChars": 924,
+          "sentPayloadChars": 924,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"format\": \"markdown\",\n  \"mode\": \"single\",\n  \"tabId\": 545244653,\n  \"title\": \"Invoice #7741 Detail\",\n  \"url\": \"http://127.0.0.1:4101/cap/in"
+        },
+        {
+          "turn": 5,
+          "name": "switch_to_tab",
+          "args": {
+            "tabId": 545244652
+          },
+          "latencyMs": 16.661541000008583,
+          "rawPayloadChars": 195,
+          "sentPayloadChars": 195,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"tab\": {\n    \"id\": 545244652,\n    \"url\": \"http://127.0.0.1:4101/cap/cap-multi-tab-copy?runId=cap-multi-tab-copy_aipex_fe906e3f\",\n    \"tit"
+        },
+        {
+          "turn": 6,
+          "name": "fill_form",
+          "args": {
+            "tabId": 545244652,
+            "elements": [
+              {
+                "uid": "ej196bME",
+                "value": "$4,289.50"
+              },
+              {
+                "uid": "ezu3xQ7F",
+                "value": "INV-7741-B"
+              }
+            ]
+          },
+          "latencyMs": 15.493249999999534,
+          "rawPayloadChars": 278,
+          "sentPayloadChars": 278,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"totalElements\": 2,\n  \"successCount\": 2,\n  \"failureCount\": 0,\n  \"results\": [\n    {\n      \"uid\": \"ej196bME\",\n      \"success\": true\n    },\n"
+        },
+        {
+          "turn": 7,
+          "name": "click",
+          "args": {
+            "tabId": 545244652,
+            "uid": "ehcshdkL"
+          },
+          "latencyMs": 150.6547500000015,
+          "rawPayloadChars": 1087,
+          "sentPayloadChars": 1087,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eqqXzHFI RootWebArea \\\"Multi-Tab Invoice Form\\\" focusable focused\\n"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 397.9490839999926,
+          "promptTokens": 7564,
+          "completionTokens": 87,
+          "totalTokens": 7651,
+          "cachedTokens": 7424,
+          "cacheMissTokens": 140,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 389.80266700001084,
+          "promptTokens": 7976,
+          "completionTokens": 74,
+          "totalTokens": 8050,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 424,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 433.71345900000597,
+          "promptTokens": 8335,
+          "completionTokens": 36,
+          "totalTokens": 8371,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 399,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 322.2884170000034,
+          "promptTokens": 8784,
+          "completionTokens": 94,
+          "totalTokens": 8878,
+          "cachedTokens": 8320,
+          "cacheMissTokens": 464,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 5,
+          "latencyMs": 298.2207919999928,
+          "promptTokens": 9252,
+          "completionTokens": 79,
+          "totalTokens": 9331,
+          "cachedTokens": 8832,
+          "cacheMissTokens": 420,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 6,
+          "latencyMs": 381.44112499999756,
+          "promptTokens": 9424,
+          "completionTokens": 99,
+          "totalTokens": 9523,
+          "cachedTokens": 9216,
+          "cacheMissTokens": 208,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 7,
+          "latencyMs": 315.10591600000043,
+          "promptTokens": 9630,
+          "completionTokens": 71,
+          "totalTokens": 9701,
+          "cachedTokens": 9472,
+          "cacheMissTokens": 158,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:39.482Z",
+      "finishedAt": "2026-12-27T01:04:45.591Z"
+    },
+    {
+      "taskId": "cap-large-dom-5000",
+      "suite": "capabilities",
+      "category": "large_dom",
+      "runner": "aipex",
+      "runOrder": 1,
+      "runId": "cap-large-dom-5000_aipex_1b78df33",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=cap-large-dom-5000_aipex_1b78df33",
+      "prompt": "Find the user row for \"Elena Rostova\" (ID #437) in this large admin dashboard table and click her \"Approve\" button.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "large_dom_ok",
+      "oracleDetails": {
+        "clickedId": 437,
+        "targetId": 437
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 2,
+      "toolCallCount": 3,
+      "setupMs": 670.078874999992,
+      "wallTimeMs": 2060.189249999996,
+      "timeToOracleMs": 2060.188792000001,
+      "totalLlmTimeMs": 724.6157079999975,
+      "totalToolTimeMs": 578.9111240000057,
+      "totalPromptTokens": 15795,
+      "totalCompletionTokens": 196,
+      "totalTokens": 15991,
+      "cachedPromptTokens": 14848,
+      "cacheMissPromptTokens": 947,
+      "totalRawPayloadChars": 1643,
+      "totalSentPayloadChars": 1643,
+      "maxSinglePayloadChars": 912,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=cap-large-dom-5000_aipex_1b78df33"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244656,
+            "query": "*Rostova*"
+          },
+          "latencyMs": 449.9482500000013,
+          "rawPayloadChars": 912,
+          "sentPayloadChars": 912,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"    uid=eUdxDClj StaticText \\\"Admin User Directory (500 Rows)\\\"\\n   ✓uid=evT7IEes "
+        },
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244656,
+            "query": "*437*"
+          },
+          "latencyMs": 33.23483300000953,
+          "rawPayloadChars": 665,
+          "sentPayloadChars": 665,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"    uid=eUdxDClj StaticText \\\"Admin User Directory (500 Rows)\\\"\\n   ✓uid=evT7IEes "
+        },
+        {
+          "turn": 2,
+          "name": "click",
+          "args": {
+            "tabId": 545244656,
+            "uid": "eAMhxpkF"
+          },
+          "latencyMs": 95.72804099999485,
+          "rawPayloadChars": 66,
+          "sentPayloadChars": 66,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\"\n}"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 411.0133329999953,
+          "promptTokens": 7542,
+          "completionTokens": 123,
+          "totalTokens": 7665,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 246,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 313.6023750000022,
+          "promptTokens": 8253,
+          "completionTokens": 73,
+          "totalTokens": 8326,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 701,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:45.592Z",
+      "finishedAt": "2026-12-27T01:04:48.332Z"
+    },
+    {
+      "taskId": "cap-large-dom-5000",
+      "suite": "capabilities",
+      "category": "large_dom",
+      "runner": "playwright",
+      "runOrder": 2,
+      "runId": "cap-large-dom-5000_playwright_b9f52043",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=cap-large-dom-5000_playwright_b9f52043",
+      "prompt": "Find the user row for \"Elena Rostova\" (ID #437) in this large admin dashboard table and click her \"Approve\" button.",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "large_dom_ok",
+      "oracleDetails": {
+        "clickedId": 437,
+        "targetId": 437
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 3,
+      "toolCallCount": 3,
+      "setupMs": 815.7650419999991,
+      "wallTimeMs": 3764.660334,
+      "timeToOracleMs": 3764.660042000003,
+      "totalLlmTimeMs": 1147.598125000004,
+      "totalToolTimeMs": 1398.449168000021,
+      "totalPromptTokens": 66152,
+      "totalCompletionTokens": 180,
+      "totalTokens": 66332,
+      "cachedPromptTokens": 40064,
+      "cacheMissPromptTokens": 26088,
+      "totalRawPayloadChars": 75333,
+      "totalSentPayloadChars": 75333,
+      "maxSinglePayloadChars": 74045,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=cap-large-dom-5000_playwright_b9f52043"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {
+            "depth": 3
+          },
+          "latencyMs": 88.88558400000329,
+          "rawPayloadChars": 74045,
+          "sentPayloadChars": 74045,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=cap-large-dom-5000_playwright_b9f52043\n- Page Title: Large Admin Table (500 Rows)\n### Sn"
+        },
+        {
+          "turn": 2,
+          "name": "browser_find",
+          "args": {
+            "text": "Approve Elena Rostova (ID #437)"
+          },
+          "latencyMs": 109.32000000000698,
+          "rawPayloadChars": 480,
+          "sentPayloadChars": 480,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Result\nFound 1 match for \"Approve Elena Rostova (ID #437)\":\n\n- generic [ref=f10e2]:\n  - table [ref=f10e8]:\n    - rowgroup [ref=f10e21]:\n      - row [ref=f10"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "element": "Approve button for Elena Rostova (ID #437)",
+            "target": "f10e5265"
+          },
+          "latencyMs": 1200.2435840000107,
+          "rawPayloadChars": 808,
+          "sentPayloadChars": 808,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Approve Elena Rostova (ID #' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/ca"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 294.92108300000837,
+          "promptTokens": 4926,
+          "completionTokens": 52,
+          "totalTokens": 4978,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 190,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 423.57729200000176,
+          "promptTokens": 30490,
+          "completionTokens": 59,
+          "totalTokens": 30549,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 25626,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 429.09974999999395,
+          "promptTokens": 30736,
+          "completionTokens": 69,
+          "totalTokens": 30805,
+          "cachedTokens": 30464,
+          "cacheMissTokens": 272,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:48.333Z",
+      "finishedAt": "2026-12-27T01:04:52.943Z"
+    },
+    {
+      "taskId": "cap-modal-confirm",
+      "suite": "capabilities",
+      "category": "files_modals",
+      "runner": "playwright",
+      "runOrder": 1,
+      "runId": "cap-modal-confirm_playwright_34cee656",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-modal-confirm?runId=cap-modal-confirm_playwright_34cee656",
+      "prompt": "Change the record status/title field to \"Release Candidate Approved\", click \"Save Changes\", and when the in-page confirmation modal appears, click \"Confirm Save\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "modal_confirm_ok",
+      "oracleDetails": {
+        "value": "Release Candidate Approved"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 4,
+      "toolCallCount": 4,
+      "setupMs": 664.645583999998,
+      "wallTimeMs": 4025.8614159999997,
+      "timeToOracleMs": 4025.8599160000012,
+      "totalLlmTimeMs": 1210.906084000002,
+      "totalToolTimeMs": 1630.6363750000019,
+      "totalPromptTokens": 21005,
+      "totalCompletionTokens": 218,
+      "totalTokens": 21223,
+      "cachedPromptTokens": 19968,
+      "cacheMissPromptTokens": 1037,
+      "totalRawPayloadChars": 2119,
+      "totalSentPayloadChars": 2119,
+      "maxSinglePayloadChars": 1103,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-modal-confirm?runId=cap-modal-confirm_playwright_34cee656"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "browser_snapshot",
+          "args": {},
+          "latencyMs": 8.388624999992317,
+          "rawPayloadChars": 549,
+          "sentPayloadChars": 549,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-modal-confirm?runId=cap-modal-confirm_playwright_34cee656\n- Page Title: Edit Record & Confirm Modal\n### Snaps"
+        },
+        {
+          "turn": 2,
+          "name": "browser_fill_form",
+          "args": {
+            "fields": [
+              {
+                "name": "Record Status / Title",
+                "target": "f11e6",
+                "type": "textbox",
+                "value": "Release Candidate Approved"
+              }
+            ]
+          },
+          "latencyMs": 31.7934580000001,
+          "rawPayloadChars": 136,
+          "sentPayloadChars": 136,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('textbox', { name: 'Record Status / Title' }).fill('Release Candidate Approved');\n```"
+        },
+        {
+          "turn": 3,
+          "name": "browser_click",
+          "args": {
+            "target": "f11e8",
+            "element": "Save Changes button"
+          },
+          "latencyMs": 533.8152499999997,
+          "rawPayloadChars": 1103,
+          "sentPayloadChars": 1103,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Save Changes' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-modal-con"
+        },
+        {
+          "turn": 4,
+          "name": "browser_click",
+          "args": {
+            "target": "f11e16",
+            "element": "Confirm Save button"
+          },
+          "latencyMs": 1056.6390420000098,
+          "rawPayloadChars": 331,
+          "sentPayloadChars": 331,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "### Ran Playwright code\n```js\nawait page.getByRole('button', { name: 'Confirm Save' }).click();\n```\n### Page\n- Page URL: http://127.0.0.1:4101/cap/cap-modal-con"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 311.1527919999935,
+          "promptTokens": 4923,
+          "completionTokens": 24,
+          "totalTokens": 4947,
+          "cachedTokens": 4736,
+          "cacheMissTokens": 187,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 303.45524999999907,
+          "promptTokens": 5135,
+          "completionTokens": 74,
+          "totalTokens": 5209,
+          "cachedTokens": 4864,
+          "cacheMissTokens": 271,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 307.73816700000316,
+          "promptTokens": 5256,
+          "completionTokens": 60,
+          "totalTokens": 5316,
+          "cachedTokens": 5120,
+          "cacheMissTokens": 136,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 288.5598750000063,
+          "promptTokens": 5691,
+          "completionTokens": 60,
+          "totalTokens": 5751,
+          "cachedTokens": 5248,
+          "cacheMissTokens": 443,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:52.943Z",
+      "finishedAt": "2026-12-27T01:04:57.667Z"
+    },
+    {
+      "taskId": "cap-modal-confirm",
+      "suite": "capabilities",
+      "category": "files_modals",
+      "runner": "aipex",
+      "runOrder": 2,
+      "runId": "cap-modal-confirm_aipex_e722a9c3",
+      "startUrl": "http://127.0.0.1:4101/cap/cap-modal-confirm?runId=cap-modal-confirm_aipex_e722a9c3",
+      "prompt": "Change the record status/title field to \"Release Candidate Approved\", click \"Save Changes\", and when the in-page confirmation modal appears, click \"Confirm Save\".",
+      "pass": true,
+      "oracleDone": true,
+      "oracleReason": "modal_confirm_ok",
+      "oracleDetails": {
+        "value": "Release Candidate Approved"
+      },
+      "finalAnswer": "",
+      "stopReason": "oracle_done",
+      "turns": 4,
+      "toolCallCount": 4,
+      "setupMs": 670.1670830000076,
+      "wallTimeMs": 3588.735375000004,
+      "timeToOracleMs": 3588.733540999994,
+      "totalLlmTimeMs": 1273.8705410000111,
+      "totalToolTimeMs": 539.1703750000161,
+      "totalPromptTokens": 32361,
+      "totalCompletionTokens": 326,
+      "totalTokens": 32687,
+      "cachedPromptTokens": 30976,
+      "cacheMissPromptTokens": 1385,
+      "totalRawPayloadChars": 3790,
+      "totalSentPayloadChars": 3790,
+      "maxSinglePayloadChars": 1405,
+      "truncatedSnapshots": 0,
+      "screenshotCount": 0,
+      "visitedUrls": [
+        "http://127.0.0.1:4101/cap/cap-modal-confirm?runId=cap-modal-confirm_aipex_e722a9c3"
+      ],
+      "errors": [],
+      "toolCalls": [
+        {
+          "turn": 1,
+          "name": "search_elements",
+          "args": {
+            "tabId": 545244658,
+            "query": "{button,input,textbox,textarea,select,a,StaticText}*"
+          },
+          "latencyMs": 108.82112500000221,
+          "rawPayloadChars": 821,
+          "sentPayloadChars": 821,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Search completed successfully\",\n  \"data\": \"✓*uid=eOCEwMT4 RootWebArea \\\"Edit Record & Confirm Modal\\\" focusable focused\\n   ✓"
+        },
+        {
+          "turn": 2,
+          "name": "fill_element_by_uid",
+          "args": {
+            "tabId": 545244658,
+            "uid": "e96AA6oG",
+            "value": "Release Candidate Approved"
+          },
+          "latencyMs": 135.69925000000512,
+          "rawPayloadChars": 750,
+          "sentPayloadChars": 750,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element filled successfully\",\n  \"snapshotPreview\": \"*uid=eOCEwMT4 RootWebArea \\\"Edit Record & Confirm Modal\\\" focusable focus"
+        },
+        {
+          "turn": 3,
+          "name": "click",
+          "args": {
+            "tabId": 545244658,
+            "uid": "e2o4S38V"
+          },
+          "latencyMs": 136.88404200000514,
+          "rawPayloadChars": 1405,
+          "sentPayloadChars": 1405,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"popupHint\": \"Dialog visible: \\\"Confirm Update Save new title: Release Candidate Approved? C"
+        },
+        {
+          "turn": 4,
+          "name": "click",
+          "args": {
+            "tabId": 545244658,
+            "uid": "ewLYk7k4"
+          },
+          "latencyMs": 157.7659580000036,
+          "rawPayloadChars": 814,
+          "sentPayloadChars": 814,
+          "truncated": false,
+          "hadImage": false,
+          "imageBytes": 0,
+          "isError": false,
+          "preview": "{\n  \"success\": true,\n  \"message\": \"Element clicked successfully\",\n  \"snapshotPreview\": \"*uid=eOCEwMT4 RootWebArea \\\"Edit Record & Confirm Modal\\\" focusable focu"
+        }
+      ],
+      "llmCalls": [
+        {
+          "turn": 1,
+          "latencyMs": 301.1100829999923,
+          "promptTokens": 7539,
+          "completionTokens": 85,
+          "totalTokens": 7624,
+          "cachedTokens": 7296,
+          "cacheMissTokens": 243,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 2,
+          "latencyMs": 304.5450000000128,
+          "promptTokens": 7887,
+          "completionTokens": 96,
+          "totalTokens": 7983,
+          "cachedTokens": 7552,
+          "cacheMissTokens": 335,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 3,
+          "latencyMs": 367.53116600000067,
+          "promptTokens": 8213,
+          "completionTokens": 75,
+          "totalTokens": 8288,
+          "cachedTokens": 7936,
+          "cacheMissTokens": 277,
+          "finishReason": "tool_calls"
+        },
+        {
+          "turn": 4,
+          "latencyMs": 300.68429200000537,
+          "promptTokens": 8722,
+          "completionTokens": 70,
+          "totalTokens": 8792,
+          "cachedTokens": 8192,
+          "cacheMissTokens": 530,
+          "finishReason": "tool_calls"
+        }
+      ],
+      "startedAt": "2026-12-27T01:04:57.668Z",
+      "finishedAt": "2026-12-27T01:05:01.950Z"
+    }
+  ]
+}

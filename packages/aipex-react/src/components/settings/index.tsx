@@ -1,9 +1,9 @@
 import {
   AI_PROVIDERS,
+  type AIProviderConfig,
   type AIProviderKey,
   type AppSettings,
   type CustomModelConfig,
-  detectProviderFromHost,
   type ProviderType,
   STORAGE_KEYS,
 } from "@aipexstudio/aipex-core";
@@ -33,6 +33,15 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "../../i18n/context";
+import {
+  AZURE_HOST_EXAMPLE,
+  configuredProfiles,
+  hasProtocolMismatch,
+  hasRequiredFields,
+  mergeWithDefaultProviders,
+  resolveProviderKey,
+  savedProfiles,
+} from "../../lib/byok";
 import { buildWebsiteUrl } from "../../lib/config/website.js";
 import { cn } from "../../lib/utils";
 import { useTheme } from "../../theme/context";
@@ -67,56 +76,6 @@ const PROVIDER_TYPE_TO_KEY: Record<ProviderType, AIProviderKey> = {
   claude: "anthropic",
 };
 
-const PROVIDER_KEY_TO_TYPE: Partial<Record<AIProviderKey, ProviderType>> = {
-  openai: "openai",
-  google: "google",
-  anthropic: "claude",
-};
-
-const buildDefaultProviderModels = (): CustomModelConfig[] =>
-  (
-    Object.entries(AI_PROVIDERS) as [
-      AIProviderKey,
-      (typeof AI_PROVIDERS)[AIProviderKey],
-    ][]
-  ).map(([key, provider]) => ({
-    id: `builtin-${key}`,
-    name: provider.name,
-    providerType: provider.providerType,
-    aiHost: "host" in provider ? (provider.host ?? "") : "",
-    aiToken: "",
-    aiModel: provider.models[0] ?? "",
-    enabled: false,
-  }));
-
-const mergeWithDefaultProviders = (
-  models: CustomModelConfig[],
-): CustomModelConfig[] => {
-  const existingIds = new Set(models.map((model) => model.id));
-  const merged = [...models];
-  for (const model of buildDefaultProviderModels()) {
-    if (!existingIds.has(model.id)) {
-      merged.push(model);
-    }
-  }
-  return merged;
-};
-
-const resolveProviderKey = (
-  model: Pick<CustomModelConfig, "aiHost" | "providerType"> &
-    Partial<Pick<CustomModelConfig, "id">>,
-): AIProviderKey => {
-  if (model.id?.startsWith("builtin-")) {
-    const key = model.id.slice("builtin-".length) as AIProviderKey;
-    if (AI_PROVIDERS[key]) return key;
-  }
-  const detected = model.aiHost ? detectProviderFromHost(model.aiHost) : null;
-  if (detected && AI_PROVIDERS[detected]) {
-    return detected;
-  }
-  return PROVIDER_TYPE_TO_KEY[model.providerType] ?? "openai";
-};
-
 const DEFAULT_MODEL_AUTO_VALUE = "__use-first-available__";
 
 const generateId = () =>
@@ -133,8 +92,7 @@ const createEmptyCustomModel = (
     id: generateId(),
     name: "",
     providerType,
-    aiHost:
-      providerMeta && "host" in providerMeta ? (providerMeta.host ?? "") : "",
+    aiHost: providerMeta.host,
     aiToken: "",
     aiModel: providerMeta?.models?.[0] ?? "",
     enabled: false,
@@ -168,31 +126,29 @@ const resolveActiveModel = (
         ? enabledModels[0]
         : undefined;
 
-  const providerType =
-    activeModel?.providerType ?? settings.providerType ?? "openai";
-  const providerKey: AIProviderKey =
-    activeModel !== undefined
-      ? resolveProviderKey({
-          aiHost: activeModel.aiHost ?? "",
-          providerType: providerType as ProviderType,
-        })
-      : (settings.aiProvider ?? "openai");
+  if (!activeModel) {
+    return {
+      activeModel: undefined,
+      aiHost: "",
+      aiToken: "",
+      aiModel: settings.byokEnabled ? "" : (settings.aiModel ?? ""),
+      providerType: "openai",
+      providerKey: "openai",
+    };
+  }
+
+  const { providerType, aiToken, aiModel } = activeModel;
+  const providerKey = resolveProviderKey(activeModel);
   const providerMeta = AI_PROVIDERS[providerKey];
 
-  const aiHost =
-    activeModel?.aiHost ??
-    (providerMeta && "host" in providerMeta ? (providerMeta.host ?? "") : "") ??
-    settings.aiHost ??
-    "";
-  const aiToken = activeModel?.aiToken ?? settings.aiToken ?? "";
-  const aiModel = activeModel?.aiModel ?? settings.aiModel ?? "";
+  const aiHost = activeModel.aiHost ?? providerMeta.host;
 
   return {
     activeModel,
     aiHost,
     aiToken,
     aiModel,
-    providerType: providerType as ProviderType,
+    providerType,
     providerKey,
   };
 };
@@ -258,7 +214,7 @@ export function SettingsPage({
     initialTab ?? "general",
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [dataSharingEnabled, setDataSharingEnabled] = useState(true);
+  const [dataSharingEnabled, setDataSharingEnabled] = useState(false);
 
   // ElevenLabs STT state (independent of main settings blob)
   const [sttApiKey, setSttApiKey] = useState("");
@@ -272,34 +228,13 @@ export function SettingsPage({
         const result = await storageAdapter.load(storageKey);
         if (result) {
           const loadedSettings = result as AppSettings;
-          let loadedCustomModels = loadedSettings.customModels ?? [];
           const resolvedProviderType =
             loadedSettings.providerType ??
-            PROVIDER_KEY_TO_TYPE[loadedSettings.aiProvider as AIProviderKey] ??
+            AI_PROVIDERS[loadedSettings.aiProvider ?? "openai"]?.providerType ??
             "openai";
-
-          if (
-            loadedSettings.byokEnabled &&
-            loadedCustomModels.length === 0 &&
-            (loadedSettings.aiHost ||
-              loadedSettings.aiToken ||
-              loadedSettings.aiModel)
-          ) {
-            loadedCustomModels = [
-              {
-                id: generateId(),
-                name: loadedSettings.aiModel,
-                providerType: resolvedProviderType,
-                aiHost: loadedSettings.aiHost ?? "",
-                aiToken: loadedSettings.aiToken ?? "",
-                aiModel: loadedSettings.aiModel ?? "",
-                enabled: true,
-              },
-            ];
-          }
-
-          const mergedCustomModels =
-            mergeWithDefaultProviders(loadedCustomModels);
+          const mergedCustomModels = mergeWithDefaultProviders(
+            configuredProfiles(loadedSettings),
+          );
 
           setSettings({
             ...loadedSettings,
@@ -309,8 +244,17 @@ export function SettingsPage({
           });
 
           setCustomModels(mergedCustomModels);
+          const activeModel = mergedCustomModels.find(
+            (model) =>
+              model.enabled &&
+              model.aiModel === loadedSettings.aiModel &&
+              model.aiToken === loadedSettings.aiToken &&
+              (model.aiHost ?? "") === (loadedSettings.aiHost ?? "") &&
+              model.providerType === resolvedProviderType,
+          );
           const initialSelection = loadedSettings.byokEnabled
-            ? mergedCustomModels.find((model) => model.enabled)?.id ||
+            ? activeModel?.id ||
+              mergedCustomModels.find((model) => model.enabled)?.id ||
               mergedCustomModels[0]?.id ||
               null
             : null;
@@ -319,7 +263,7 @@ export function SettingsPage({
           const loadedDataSharing =
             loadedSettings.dataSharingEnabled !== undefined
               ? loadedSettings.dataSharingEnabled
-              : true;
+              : false;
           setDataSharingEnabled(loadedDataSharing);
         }
       } catch (error) {
@@ -376,6 +320,8 @@ export function SettingsPage({
 
   const handleSelectModel = useCallback(
     (id: string) => {
+      setShowToken(false);
+      setSaveStatus({ type: "", message: "" });
       setSelectedModelId(id);
       const target = customModels.find((model) => model.id === id);
       if (target) {
@@ -391,18 +337,24 @@ export function SettingsPage({
       value: CustomModelConfig[K],
     ) => {
       if (!selectedModelId) return;
-      setCustomModels((prev) => {
-        const next = prev.map((model) =>
-          model.id === selectedModelId ? { ...model, [key]: value } : model,
-        );
-        const updated = next.find((model) => model.id === selectedModelId);
-        if (updated) {
-          updateSettingsFromModel(updated);
-        }
-        return next;
-      });
+      setSaveStatus({ type: "", message: "" });
+      setCustomModels((prev) =>
+        prev.map((model) => {
+          if (model.id !== selectedModelId) return model;
+          // A legacy SDK profile may rely on an implicit URL. Keep its key
+          // on the original host when the user changes only the protocol.
+          if (key === "providerType" && model.aiToken && !model.aiHost) {
+            return {
+              ...model,
+              [key]: value,
+              aiHost: AI_PROVIDERS[resolveProviderKey(model)].host,
+            };
+          }
+          return { ...model, [key]: value };
+        }),
+      );
     },
-    [selectedModelId, updateSettingsFromModel],
+    [selectedModelId],
   );
 
   const handleAddModel = useCallback(() => {
@@ -454,16 +406,20 @@ export function SettingsPage({
       setSettings((prev: AppSettings) => ({
         ...prev,
         byokEnabled: checked,
+        ...(!checked && { aiHost: "", aiToken: "", aiModel: "" }),
         providerEnabled:
           checked && (prev.customModels ?? customModels).some((m) => m.enabled),
       }));
 
       if (checked) {
-        const seeded = mergeWithDefaultProviders(customModels);
+        const seeded = customModels.length
+          ? customModels
+          : mergeWithDefaultProviders([]);
         setCustomModels(seeded);
-        if ((!selectedModelId || customModels.length === 0) && seeded[0]) {
-          setSelectedModelId(seeded[0].id);
-          updateSettingsFromModel(seeded[0]);
+        const initialModel = seeded.find((model) => model.enabled) ?? seeded[0];
+        if ((!selectedModelId || customModels.length === 0) && initialModel) {
+          setSelectedModelId(initialModel.id);
+          updateSettingsFromModel(initialModel);
         }
       }
 
@@ -533,7 +489,7 @@ export function SettingsPage({
 
     if (settings.byokEnabled) {
       const hasIncomplete = enabledModels.some(
-        (model) => !model.aiToken || !model.aiModel,
+        (model) => !hasRequiredFields(model),
       );
       if (hasIncomplete) {
         setSaveStatus({
@@ -546,6 +502,7 @@ export function SettingsPage({
     }
 
     try {
+      const profiles = savedProfiles(customModels);
       const {
         activeModel,
         aiHost,
@@ -553,24 +510,26 @@ export function SettingsPage({
         aiModel,
         providerType,
         providerKey,
-      } = resolveActiveModel(settings, customModels, selectedModelId);
+      } = resolveActiveModel(settings, profiles, selectedModelId);
 
-      const settingsToSave = {
+      const settingsToSave: AppSettings = {
         ...settings,
         aiHost,
         aiToken,
         aiModel,
         aiProvider: providerKey,
         providerType,
-        providerEnabled:
-          settings.byokEnabled && enabledModels.length > 0
-            ? (activeModel?.enabled ?? false)
-            : false,
-        customModels,
+        byokEnabled: Boolean(activeModel),
+        providerEnabled: Boolean(activeModel),
+        customModels: profiles,
         dataSharingEnabled,
         defaultModel: resolvedDefaultModel,
       };
       await storageAdapter.save(storageKey, settingsToSave);
+      if (!activeModel) {
+        setSelectedModelId(null);
+        setSettings(settingsToSave);
+      }
       onSave?.(settingsToSave);
       setSaveStatus({
         type: "success",
@@ -603,10 +562,9 @@ export function SettingsPage({
     setIsTesting(true);
     setSaveStatus({ type: "", message: "" });
 
-    const { activeModel, aiHost, aiToken, aiModel, providerType, providerKey } =
-      resolveActiveModel(settings, customModels, selectedModelId);
-
-    if (settings.byokEnabled && !activeModel) {
+    const profiles = savedProfiles(customModels);
+    const selected = profiles.find((model) => model.id === selectedModelId);
+    if (!settings.byokEnabled || !selected?.enabled) {
       setSaveStatus({
         type: "error",
         message: createErrorMessage("enableOneModel", language),
@@ -615,7 +573,7 @@ export function SettingsPage({
       return;
     }
 
-    if (!aiToken || !aiModel) {
+    if (!hasRequiredFields(selected)) {
       setSaveStatus({
         type: "error",
         message: createErrorMessage("fillRequired", language),
@@ -636,12 +594,12 @@ export function SettingsPage({
 
       const success = await onTestConnection({
         ...settings,
-        aiHost,
-        aiToken,
-        aiModel,
-        aiProvider: providerKey,
-        providerType,
-        customModels,
+        aiHost: selected.aiHost,
+        aiToken: selected.aiToken,
+        aiModel: selected.aiModel,
+        aiProvider: resolveProviderKey(selected),
+        providerType: selected.providerType,
+        customModels: profiles,
       });
 
       if (success) {
@@ -691,15 +649,19 @@ export function SettingsPage({
       setDataSharingEnabled(newValue);
 
       try {
+        // This control auto-saves separately from the BYOK form.
+        const saved = (await storageAdapter.load(
+          storageKey,
+        )) as AppSettings | null;
         await storageAdapter.save(storageKey, {
-          ...settings,
+          ...saved,
           dataSharingEnabled: newValue,
         });
       } catch (error) {
         console.error("Error saving data sharing setting:", error);
       }
     },
-    [storageAdapter, storageKey, settings],
+    [storageAdapter, storageKey],
   );
 
   const handleSaveStt = useCallback(async () => {
@@ -722,8 +684,10 @@ export function SettingsPage({
     if (!term) return customModels;
     return customModels.filter((model) => {
       const name = model.name?.toLowerCase() ?? "";
-      const modelName = model.aiModel?.toLowerCase() ?? "";
-      return name.includes(term) || modelName.includes(term);
+      const provider = AI_PROVIDERS[resolveProviderKey(model)];
+      return [name, provider.name, model.aiModel, ...provider.models].some(
+        (value) => value.toLowerCase().includes(term),
+      );
     });
   }, [customModels, searchTerm]);
 
@@ -735,22 +699,30 @@ export function SettingsPage({
     ? resolveProviderKey(selectedModel)
     : ("openai" as AIProviderKey);
 
-  const selectedProviderMeta = AI_PROVIDERS[selectedProviderKey];
-  const enabledCustomModelsForActions = customModels.filter(
-    (model) => model.enabled,
-  );
-  const actionModel = selectedModel?.enabled
-    ? selectedModel
-    : enabledCustomModelsForActions[0];
-  const canTest =
-    !!actionModel &&
-    actionModel.enabled &&
-    Boolean(actionModel.aiToken) &&
-    Boolean(actionModel.aiModel);
+  const selectedProviderMeta: AIProviderConfig =
+    AI_PROVIDERS[selectedProviderKey];
+  const isAzure = selectedProviderKey === "azure";
+  const canTest = selectedModel?.enabled && hasRequiredFields(selectedModel);
   const canSave =
     !settings.byokEnabled ||
-    enabledCustomModelsForActions.length === 0 ||
-    canTest;
+    customModels.every((model) => !model.enabled || hasRequiredFields(model));
+
+  const saveButton = (
+    <Button
+      onClick={handleSaveSettings}
+      disabled={isSaving || !canSave}
+      className="flex-1"
+    >
+      {isSaving ? (
+        <>
+          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+          {t("common.saving")}
+        </>
+      ) : (
+        t("common.save")
+      )}
+    </Button>
+  );
 
   if (isLoading) {
     return (
@@ -1299,11 +1271,11 @@ export function SettingsPage({
             </Card>
 
             {/* AI Configuration - Only show when BYOK is enabled */}
-            {settings.byokEnabled && (
+            {settings.byokEnabled ? (
               <Card className="overflow-hidden">
-                <div className="flex" style={{ minHeight: "500px" }}>
+                <div className="flex flex-col md:flex-row">
                   {/* Left Sidebar - Custom Model List */}
-                  <div className="w-72 border-r flex flex-col">
+                  <div className="flex flex-col border-b md:w-72 md:shrink-0 md:border-b-0 md:border-r">
                     {/* Search + Add */}
                     <div className="p-3 border-b space-y-3">
                       <div className="relative">
@@ -1327,7 +1299,7 @@ export function SettingsPage({
                     </div>
 
                     {/* Model List */}
-                    <div className="flex-1 overflow-y-auto">
+                    <div className="max-h-48 overflow-y-auto md:h-0 md:max-h-none md:flex-auto">
                       {filteredModels.length === 0 ? (
                         <div className="p-8 text-center text-muted-foreground space-y-3">
                           <Search className="w-12 h-12 mx-auto text-muted-foreground" />
@@ -1361,13 +1333,13 @@ export function SettingsPage({
                                 variant="ghost"
                                 onClick={() => handleSelectModel(model.id)}
                                 className={cn(
-                                  "w-full justify-start h-auto p-4 border-l-2 rounded-none text-left",
+                                  "min-w-0 flex-1 justify-start h-auto p-4 border-l-2 rounded-none text-left",
                                   isSelected
                                     ? "border-primary bg-primary/5"
                                     : "border-transparent",
                                 )}
                               >
-                                <div className="flex items-center w-full gap-3">
+                                <div className="flex min-w-0 items-center w-full gap-3">
                                   <div
                                     className={cn(
                                       "w-8 h-8 rounded-lg flex items-center justify-center text-lg",
@@ -1376,12 +1348,15 @@ export function SettingsPage({
                                   >
                                     {provider.icon}
                                   </div>
-                                  <div className="flex-1">
-                                    <div className="text-sm font-medium">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-sm font-medium truncate">
                                       {displayName}
                                     </div>
-                                    <div className="text-xs text-muted-foreground">
-                                      {provider.name}
+                                    <div
+                                      className="text-xs text-muted-foreground truncate"
+                                      title={model.aiModel}
+                                    >
+                                      {model.aiModel || provider.name}
                                     </div>
                                   </div>
                                   {model.enabled && (
@@ -1407,7 +1382,7 @@ export function SettingsPage({
                   </div>
 
                   {/* Right Panel - Configuration Details */}
-                  <div className="flex-1 flex flex-col">
+                  <div className="min-w-0 flex-1 flex flex-col">
                     {/* Header */}
                     <div className="p-6 border-b">
                       <div className="flex items-center justify-between">
@@ -1494,9 +1469,7 @@ export function SettingsPage({
                           {/* Provider Type */}
                           <div className="space-y-2">
                             <Label>
-                              {language === "zh"
-                                ? "Provider 类型"
-                                : "Provider Type"}
+                              {t("settings.apiFormat")}
                               <span className="text-destructive ml-1">*</span>
                             </Label>
                             <Select
@@ -1509,9 +1482,17 @@ export function SettingsPage({
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="openai">OpenAI</SelectItem>
-                                <SelectItem value="claude">Claude</SelectItem>
-                                <SelectItem value="google">Google</SelectItem>
+                                <SelectItem value="openai">
+                                  {selectedProviderKey === "openai"
+                                    ? "OpenAI Responses"
+                                    : "OpenAI Chat Completions"}
+                                </SelectItem>
+                                <SelectItem value="claude">
+                                  Anthropic Messages
+                                </SelectItem>
+                                <SelectItem value="google">
+                                  Google Gemini
+                                </SelectItem>
                               </SelectContent>
                             </Select>
                           </div>
@@ -1529,11 +1510,41 @@ export function SettingsPage({
                                 handleModelFieldChange("aiHost", e.target.value)
                               }
                               placeholder={
-                                "host" in selectedProviderMeta
-                                  ? (selectedProviderMeta.host ?? "")
-                                  : ""
+                                isAzure
+                                  ? AZURE_HOST_EXAMPLE
+                                  : selectedProviderMeta.host ||
+                                    t("settings.hostPlaceholder")
                               }
+                              spellCheck={false}
                             />
+                            {hasProtocolMismatch(selectedModel) ? (
+                              <p
+                                className="text-xs text-destructive"
+                                role="alert"
+                              >
+                                {t("settings.protocolMismatch")}
+                              </p>
+                            ) : isAzure ? (
+                              <p className="text-xs text-muted-foreground">
+                                {t("settings.azureHint")}
+                              </p>
+                            ) : selectedProviderKey === "custom" ? (
+                              <p className="text-xs text-muted-foreground">
+                                {t("settings.customHint")}
+                              </p>
+                            ) : selectedProviderKey === "replicate" ? (
+                              <p className="text-xs text-muted-foreground">
+                                {t("settings.replicateHint")}
+                              </p>
+                            ) : selectedProviderMeta.host &&
+                              selectedModel.aiHost &&
+                              selectedModel.aiHost !==
+                                selectedProviderMeta.host ? (
+                              <p className="text-xs text-muted-foreground break-all">
+                                {t("settings.providerHost")} ·{" "}
+                                {selectedProviderMeta.host}
+                              </p>
+                            ) : null}
                           </div>
 
                           {/* API Token */}
@@ -1554,8 +1565,11 @@ export function SettingsPage({
                                   )
                                 }
                                 placeholder={
-                                  selectedProviderMeta.tokenPlaceholder
+                                  selectedProviderMeta.tokenPlaceholder ||
+                                  t("settings.tokenPlaceholder")
                                 }
+                                autoComplete="off"
+                                spellCheck={false}
                                 className="pr-10"
                               />
                               <Button
@@ -1576,45 +1590,31 @@ export function SettingsPage({
 
                           {/* Model Selection */}
                           <div className="space-y-2">
-                            <Label htmlFor="aiModel">
-                              {t("settings.aiModel")}
-                              <span className="text-destructive ml-1">*</span>
-                            </Label>
-                            {selectedProviderMeta.models.length > 0 ? (
-                              <Select
-                                value={selectedModel.aiModel || ""}
-                                onValueChange={(value: string) =>
-                                  handleModelFieldChange("aiModel", value)
-                                }
-                              >
-                                <SelectTrigger>
-                                  <SelectValue
-                                    placeholder={t("settings.modelPlaceholder")}
-                                  />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {selectedProviderMeta.models.map(
-                                    (model: string) => (
-                                      <SelectItem key={model} value={model}>
-                                        {model}
-                                      </SelectItem>
-                                    ),
-                                  )}
-                                  {/* Allow keeping a custom value that is not in the preset list */}
-                                  {selectedModel.aiModel &&
-                                    !selectedProviderMeta.models.includes(
-                                      selectedModel.aiModel as never,
-                                    ) && (
-                                      <SelectItem value={selectedModel.aiModel}>
-                                        {selectedModel.aiModel}
-                                      </SelectItem>
-                                    )}
-                                </SelectContent>
-                              </Select>
-                            ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor="aiModel">
+                                {isAzure
+                                  ? t("settings.deploymentName")
+                                  : t("settings.aiModel")}
+                                <span className="text-destructive ml-1">*</span>
+                              </Label>
+                              {selectedProviderMeta.modelDocs && (
+                                <a
+                                  href={selectedProviderMeta.modelDocs}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                                >
+                                  {t("settings.modelDocs")}
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
                               <Input
                                 id="aiModel"
                                 type="text"
+                                spellCheck={false}
+                                autoComplete="off"
                                 value={selectedModel.aiModel || ""}
                                 onChange={(e) =>
                                   handleModelFieldChange(
@@ -1622,14 +1622,39 @@ export function SettingsPage({
                                     e.target.value,
                                   )
                                 }
-                                placeholder={t("settings.modelPlaceholder")}
+                                placeholder={
+                                  isAzure
+                                    ? t("settings.deploymentName")
+                                    : t("settings.modelPlaceholder")
+                                }
                               />
+                              {selectedProviderMeta.models.length > 0 && (
+                                <Select
+                                  value={selectedModel.aiModel}
+                                  onValueChange={(value) =>
+                                    handleModelFieldChange("aiModel", value)
+                                  }
+                                >
+                                  <SelectTrigger className="shrink-0">
+                                    {t("settings.presets")}
+                                  </SelectTrigger>
+                                  <SelectContent align="end">
+                                    {selectedProviderMeta.models.map(
+                                      (model) => (
+                                        <SelectItem key={model} value={model}>
+                                          {model}
+                                        </SelectItem>
+                                      ),
+                                    )}
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            </div>
+                            {selectedProviderMeta.models.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                {t("settings.modelHint")}
+                              </p>
                             )}
-                            <p className="text-xs text-muted-foreground">
-                              {language === "zh"
-                                ? "提示: 选择适合你需求的模型。"
-                                : "Tip: Choose a model that fits your needs."}
-                            </p>
                           </div>
                         </>
                       ) : (
@@ -1660,20 +1685,7 @@ export function SettingsPage({
                           )}
                         </Button>
 
-                        <Button
-                          onClick={handleSaveSettings}
-                          disabled={isSaving || !canSave}
-                          className="flex-1"
-                        >
-                          {isSaving ? (
-                            <>
-                              <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                              {t("common.saving")}
-                            </>
-                          ) : (
-                            t("common.save")
-                          )}
-                        </Button>
+                        {saveButton}
 
                         <Button
                           variant="outline"
@@ -1687,6 +1699,8 @@ export function SettingsPage({
                   </div>
                 </div>
               </Card>
+            ) : (
+              <div className="ml-auto flex max-w-xs">{saveButton}</div>
             )}
           </TabsContent>
 

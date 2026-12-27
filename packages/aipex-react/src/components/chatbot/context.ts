@@ -43,6 +43,11 @@ export interface ChatContextValue {
   regenerate: () => Promise<void>;
   /** Set messages directly */
   setMessages: (messages: UIMessage[]) => void;
+  /** Load a persisted conversation and synchronize its backing session ID */
+  loadConversation: (
+    messages: UIMessage[],
+    nextSessionId?: string | null,
+  ) => void;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);

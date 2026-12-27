@@ -24,7 +24,6 @@ import {
   useBrowserContextProviders,
   useBrowserModelFactory,
   useBrowserStorage,
-  useBrowserTools,
 } from "../../lib/browser-agent-config";
 import { BrowserChatHeader } from "../../lib/browser-chat-header";
 import { BrowserChatInputArea } from "../../lib/browser-chat-input-area";
@@ -231,7 +230,6 @@ function ChatApp() {
   const storage = useBrowserStorage();
   const modelFactory = useBrowserModelFactory();
   const contextProviders = useBrowserContextProviders();
-  const tools = useBrowserTools();
 
   const { agent, error } = useAgent({
     settings,
@@ -239,7 +237,6 @@ function ChatApp() {
     modelFactory,
     storage,
     contextProviders,
-    tools,
     ...BROWSER_AGENT_CONFIG,
   });
 

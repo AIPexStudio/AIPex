@@ -1,0 +1,30 @@
+{
+  "name": "aipex-benchmark",
+  "version": "1.0.0",
+  "description": "Reproducible, open-source benchmark comparing AIPex MCP against @playwright/mcp on MiniWoB++, WebVoyager, modern web capabilities, and cold-start/primitive latency.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "setup:datasets": "tsx scripts/setup-datasets.ts",
+    "server": "tsx fixtures/server.ts",
+    "bench:pilot": "tsx src/runners/run-suite.ts --suite pilot",
+    "bench:miniwob": "tsx src/runners/run-suite.ts --suite miniwob",
+    "bench:capabilities": "tsx src/runners/run-suite.ts --suite capabilities",
+    "bench:coldstart": "tsx src/runners/run-coldstart.ts",
+    "bench:webvoyager": "tsx src/runners/run-suite.ts --suite webvoyager",
+    "bench:all": "npm run bench:coldstart && npm run bench:miniwob && npm run bench:capabilities && npm run bench:webvoyager && npm run report",
+    "report": "tsx src/report/generate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@playwright/mcp": "^0.0.88",
+    "aipex-mcp-bridge": "^3.1.0",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

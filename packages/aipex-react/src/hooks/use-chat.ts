@@ -46,6 +46,11 @@ export interface UseChatReturn {
   regenerate: () => Promise<void>;
   /** Set messages directly */
   setMessages: (messages: UIMessage[]) => void;
+  /** Load a persisted conversation and synchronize its backing session ID */
+  loadConversation: (
+    messages: UIMessage[],
+    nextSessionId?: string | null,
+  ) => void;
 }
 
 /**
@@ -77,6 +82,39 @@ export interface UseChatReturn {
  * }
  * ```
  */
+function toHydrationItems(messages: UIMessage[]) {
+  const items: Array<
+    | { type: "message"; role: "user"; content: string }
+    | {
+        type: "message";
+        role: "assistant";
+        status: "completed";
+        content: Array<{ type: "output_text"; text: string }>;
+      }
+  > = [];
+
+  for (const msg of messages) {
+    if (msg.role !== "user" && msg.role !== "assistant") continue;
+    const text = msg.parts
+      .filter((p): p is { type: "text"; text: string } => p.type === "text")
+      .map((p) => p.text)
+      .join("\n")
+      .trim();
+    if (!text) continue;
+    if (msg.role === "user") {
+      items.push({ type: "message", role: "user", content: text });
+    } else {
+      items.push({
+        type: "message",
+        role: "assistant",
+        status: "completed",
+        content: [{ type: "output_text", text }],
+      });
+    }
+  }
+  return items;
+}
+
 export function useChat(
   agent: AIPex | undefined,
   options: UseChatOptions = {},
@@ -98,6 +136,10 @@ export function useChat(
   const configRef = useRef(config);
   configRef.current = config;
 
+  const sessionIdRef = useRef<string | null>(sessionId);
+  sessionIdRef.current = sessionId;
+
+  const needsHydrationRef = useRef(false);
   const activeGeneratorRef = useRef<AsyncGenerator<AgentEvent> | null>(null);
   const prevAgentRef = useRef<AIPex | undefined>(agent);
 
@@ -106,8 +148,10 @@ export function useChat(
   // preserve existing UI messages so the conversation history stays visible.
   useEffect(() => {
     if (agent && prevAgentRef.current && agent !== prevAgentRef.current) {
+      sessionIdRef.current = null;
       setSessionId(null);
       setMetrics(null);
+      needsHydrationRef.current = true;
     }
     prevAgentRef.current = agent;
   }, [agent]);
@@ -150,6 +194,7 @@ export function useChat(
             event.type === "session_created" ||
             event.type === "session_resumed"
           ) {
+            sessionIdRef.current = event.sessionId;
             setSessionId(event.sessionId);
           }
 
@@ -189,6 +234,53 @@ export function useChat(
     [adapter],
   );
 
+  const resolveEffectiveSessionId = useCallback(
+    async (
+      currentAgent: AIPex,
+      priorMessages: UIMessage[],
+    ): Promise<string | undefined> => {
+      let effectiveSessionId = sessionIdRef.current ?? undefined;
+      const cm = currentAgent.getConversationManager?.();
+
+      if (effectiveSessionId && typeof cm?.getSession === "function") {
+        const existing = await cm.getSession(effectiveSessionId);
+        if (!existing) {
+          effectiveSessionId = undefined;
+          sessionIdRef.current = null;
+          setSessionId(null);
+          if (
+            priorMessages.some(
+              (m) => m.role === "user" || m.role === "assistant",
+            )
+          ) {
+            needsHydrationRef.current = true;
+          }
+        }
+      }
+
+      if (
+        !effectiveSessionId &&
+        needsHydrationRef.current &&
+        typeof cm?.createSession === "function" &&
+        typeof cm?.saveSession === "function"
+      ) {
+        const items = toHydrationItems(priorMessages);
+        if (items.length > 0) {
+          const hydrated = await cm.createSession();
+          await hydrated.addItems(items);
+          await cm.saveSession(hydrated);
+          effectiveSessionId = hydrated.id;
+          sessionIdRef.current = hydrated.id;
+          setSessionId(hydrated.id);
+        }
+      }
+
+      needsHydrationRef.current = false;
+      return effectiveSessionId;
+    },
+    [],
+  );
+
   // Send a new message
   const sendMessage = useCallback(
     async (
@@ -204,6 +296,8 @@ export function useChat(
       if (!text.trim() && !files?.length && !contexts?.length) {
         return;
       }
+
+      const priorMessages = adapter.getMessages();
 
       // Add user message to adapter
       const userMessage = adapter.addUserMessage(text, files, contexts);
@@ -221,13 +315,18 @@ export function useChat(
         timestamp: Date.now(),
       }));
 
+      const effectiveSessionId = await resolveEffectiveSessionId(
+        agent,
+        priorMessages,
+      );
+
       const events = agent.chat(text, {
-        sessionId: sessionId ?? undefined,
+        sessionId: effectiveSessionId,
         contexts: coreContexts,
       });
       await processAgentEvents(events);
     },
-    [adapter, agent, sessionId, processAgentEvents],
+    [adapter, agent, resolveEffectiveSessionId, processAgentEvents],
   );
 
   // Continue conversation (for multi-turn without creating new user message)
@@ -238,11 +337,13 @@ export function useChat(
         return;
       }
 
-      if (!sessionId) {
+      if (!sessionIdRef.current) {
         // No session, start new
         await sendMessage(text);
         return;
       }
+
+      const priorMessages = adapter.getMessages();
 
       // Add user message
       const userMessage = adapter.addUserMessage(text);
@@ -250,11 +351,22 @@ export function useChat(
 
       adapter.setStatus("submitted");
 
+      const effectiveSessionId = await resolveEffectiveSessionId(
+        agent,
+        priorMessages,
+      );
+
       // Continue conversation
-      const events = agent.chat(text, { sessionId });
+      const events = agent.chat(text, { sessionId: effectiveSessionId });
       await processAgentEvents(events);
     },
-    [adapter, agent, sessionId, processAgentEvents, sendMessage],
+    [
+      adapter,
+      agent,
+      resolveEffectiveSessionId,
+      processAgentEvents,
+      sendMessage,
+    ],
   );
 
   // Interrupt current operation
@@ -269,14 +381,17 @@ export function useChat(
 
   // Reset chat
   const reset = useCallback((): void => {
-    if (sessionId && agent) {
-      void agent.getConversationManager()?.deleteSession(sessionId);
+    const currentSessionId = sessionIdRef.current;
+    if (currentSessionId && agent) {
+      void agent.getConversationManager()?.deleteSession(currentSessionId);
     }
     activeGeneratorRef.current = null;
+    sessionIdRef.current = null;
+    needsHydrationRef.current = false;
     setSessionId(null);
     setMetrics(null);
     adapter.reset(configRef.current?.initialMessages ?? []);
-  }, [adapter, agent, sessionId]);
+  }, [adapter, agent]);
 
   // Regenerate last response
   const regenerate = useCallback(async (): Promise<void> => {
@@ -311,9 +426,24 @@ export function useChat(
     }
   }, [adapter, agent, sessionId, processAgentEvents]);
 
-  // Set messages directly
+  // Set messages directly (UI-only updates such as inline auth prompts)
   const setMessagesDirectly = useCallback(
     (newMessages: UIMessage[]): void => {
+      adapter.setMessages(newMessages);
+    },
+    [adapter],
+  );
+
+  // Load a persisted conversation and synchronize its backing session ID
+  const loadConversation = useCallback(
+    (newMessages: UIMessage[], nextSessionId: string | null = null): void => {
+      activeGeneratorRef.current = null;
+      sessionIdRef.current = nextSessionId;
+      setSessionId(nextSessionId);
+      setMetrics(null);
+      needsHydrationRef.current = newMessages.some(
+        (m) => m.role === "user" || m.role === "assistant",
+      );
       adapter.setMessages(newMessages);
     },
     [adapter],
@@ -330,5 +460,6 @@ export function useChat(
     reset,
     regenerate,
     setMessages: setMessagesDirectly,
+    loadConversation,
   };
 }

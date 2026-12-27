@@ -7,7 +7,7 @@
  */
 
 import type { FunctionTool } from "@aipexstudio/aipex-core";
-import { allBrowserTools } from "@aipexstudio/browser-runtime";
+import { allBrowserTools, findBrowserTool } from "@aipexstudio/browser-runtime";
 
 export interface ToolMetadata {
   name: string;
@@ -76,7 +76,7 @@ export class ToolManager {
    */
   public getTool(name: string): FunctionTool | undefined {
     // Check static tools first
-    const staticTool = allBrowserTools.find((t) => t.name === name);
+    const staticTool = findBrowserTool(name);
     if (staticTool) {
       return staticTool;
     }

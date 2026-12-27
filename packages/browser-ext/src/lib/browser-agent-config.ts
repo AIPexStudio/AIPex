@@ -3,21 +3,14 @@
  * Provides default configuration for browser extension use cases
  */
 
-import type { AppSettings, FunctionTool } from "@aipexstudio/aipex-core";
-import {
-  type AutomationMode,
-  aisdk,
-  SessionStorage,
-  STORAGE_KEYS,
-  validateAutomationMode,
-} from "@aipexstudio/aipex-core";
+import type { AppSettings } from "@aipexstudio/aipex-core";
+import { aisdk, SessionStorage } from "@aipexstudio/aipex-core";
 import { SYSTEM_PROMPT } from "@aipexstudio/aipex-react/components/chatbot/constants";
 import {
   allBrowserProviders,
-  allBrowserTools,
   IndexedDBStorage,
+  interactionGuide,
 } from "@aipexstudio/browser-runtime";
-import { useStorage } from "@aipexstudio/browser-runtime/hooks";
 import { useCallback, useMemo } from "react";
 import {
   createAIProvider,
@@ -25,6 +18,7 @@ import {
   isByokConfigured,
   PROXY_DEFAULT_MODEL,
 } from "./ai-provider";
+import { resolveBrowserTools } from "./browser-tool-profile";
 
 /**
  * Create browser-specific storage instance
@@ -75,56 +69,11 @@ export function useBrowserContextProviders() {
 }
 
 /**
- * Filter tools based on automation mode
- * In background mode, filter out computer and screenshot-related tools
- */
-function filterToolsByMode(
-  tools: FunctionTool[],
-  mode: AutomationMode,
-): FunctionTool[] {
-  // In background mode, filter out computer and screenshot-related tools
-  if (mode === "background") {
-    return tools.filter((tool) => {
-      const toolName = tool.name.toLowerCase();
-      // Filter out computer tool and all screenshot-related tools
-      return (
-        toolName !== "computer" &&
-        !toolName.includes("screenshot") &&
-        !toolName.includes("take_screenshot") &&
-        !toolName.includes("capture_screenshot")
-      );
-    });
-  }
-  // In focus mode, include all tools
-  return tools;
-}
-
-/**
- * Get browser-specific tools filtered by automation mode
- * In background mode, visual tools (computer, screenshot) are excluded
- */
-export function useBrowserTools(): FunctionTool[] {
-  const [automationModeRaw] = useStorage<string>(
-    STORAGE_KEYS.AUTOMATION_MODE,
-    "focus",
-  );
-
-  const automationMode: AutomationMode = useMemo(
-    () => validateAutomationMode(automationModeRaw),
-    [automationModeRaw],
-  );
-
-  return useMemo(
-    () => filterToolsByMode(allBrowserTools, automationMode),
-    [automationMode],
-  );
-}
-
-/**
  * Browser-specific agent configuration
  */
 export const BROWSER_AGENT_CONFIG = {
-  instructions: SYSTEM_PROMPT,
+  instructions: [SYSTEM_PROMPT, interactionGuide].join("\n"),
+  agentOptions: { resolveTools: resolveBrowserTools },
   name: "AIPex Browser Assistant",
   maxTurns: 2000,
 } as const;

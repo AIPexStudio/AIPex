@@ -108,7 +108,7 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 2. WebSocket URLを `ws://localhost:9223` に設定
 3. **接続**をクリック
 
-これでエージェントはMCP経由で30以上のブラウザ自動化ツールを使用できます。詳細は [mcp-bridge/README.md](mcp-bridge/README.md) を参照してください。
+これでエージェントはMCP経由で25個のブラウザ自動化ツールを使用できます。詳細は [mcp-bridge/README.md](mcp-bridge/README.md) を参照してください。
 
 ---
 
@@ -116,7 +116,7 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 
 AIPexは**`aipex-browser`**スキルを提供します。[Claude Code](https://claude.ai/code)や[OpenClaw](https://openclaw.dev)互換ランタイムなど、スキルプロトコルに対応したエージェントがすぐに使えるブラウザ自動化スキルパッケージです。
 
-スキルには、ツール使用戦略・30以上のブラウザツールの完全なパラメータスキーマ・よく使われるパターンが含まれており、エージェントが試行錯誤なしにブラウザを効率よく操作できます。
+スキルには、ツール使用戦略・25個のブラウザツールの完全なパラメータスキーマ・よく使われるパターンが含まれており、エージェントが試行錯誤なしにブラウザを効率よく操作できます。
 
 詳細は [`skill/SKILL.md`](skill/SKILL.md) をご参照ください。
 

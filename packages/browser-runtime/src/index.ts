@@ -35,6 +35,7 @@ export * from "./skill/index.js";
 export * from "./storage/index.js";
 // Tools
 export * from "./tools/index.js";
+export * from "./tools/tool-progress.js";
 // Voice
 // export * from "./voice/index.js";
 // WebSocket MCP Bridge

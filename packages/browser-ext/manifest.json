@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AIPex",
-  "version": "2.2.39",
+  "version": "2.2.45",
   "description": "Make your browser an AI browser - no migration, no browser installation, no code writing",
   "icons": {
     "16": "assets/icon16.png",

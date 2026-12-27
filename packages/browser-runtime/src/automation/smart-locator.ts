@@ -22,11 +22,14 @@ export class SmartLocator implements Locator {
     private node: TextSnapshotNode,
     private backendDOMNodeId: number,
   ) {
-    this.#cdpCommander = new CdpCommander(tabId);
+    this.#cdpCommander = new CdpCommander(tabId, node.sessionId);
   }
 
-  async fill(value: string): Promise<void> {
-    const result = await this.executeInPage("fill", value);
+  async fill(
+    value: string,
+    options?: { typeMode?: "fast" | "keystrokes" },
+  ): Promise<void> {
+    const result = await this.executeInPage("fill", value, options);
     if (!result.success) {
       throw new Error(result.error || "Failed to fill element");
     }
@@ -162,7 +165,8 @@ export class SmartLocator implements Locator {
   }
 
   dispose(): void {
-    debuggerManager.safeDetachDebugger(this.tabId, true);
+    // Keep debugger warm across sequential calls (auto-detach timer handles cleanup)
+    debuggerManager.safeDetachDebugger(this.tabId, false);
   }
 
   /**
@@ -508,14 +512,39 @@ export class SmartLocator implements Locator {
       // Enable DOM domain (Input domain doesn't need explicit enable)
       await this.ensureDOMEnabled();
 
-      await this.scrollToElement(this.backendDOMNodeId);
+      // Scroll best-effort: <option> and detached shadow nodes may reject scrollIntoViewIfNeeded
+      try {
+        await this.scrollToElement(this.backendDOMNodeId);
+      } catch {
+        try {
+          const obj = await this.resolveNodeToRemoteObject(
+            this.backendDOMNodeId,
+          );
+          const oid = obj?.object?.objectId;
+          if (oid) {
+            await this.#cdpCommander
+              .sendCommand("Runtime.callFunctionOn", {
+                objectId: oid,
+                functionDeclaration:
+                  "function(){ if (this && typeof this.scrollIntoView === 'function') this.scrollIntoView({ block: 'center', inline: 'center' }); }",
+                returnByValue: true,
+              })
+              .catch(() => {});
+            await this.#cdpCommander
+              .sendCommand("Runtime.releaseObject", { objectId: oid })
+              .catch(() => {});
+          }
+        } catch {
+          // Non-fatal
+        }
+      }
 
       // Execute action based on type
       switch (action) {
         case "click":
           return await this.executeClickViaCDP(args[0] || 1);
         case "fill":
-          return await this.executeFillViaCDP(args[0]);
+          return await this.executeFillViaCDP(args[0], args[1]);
         case "hover":
           return await this.executeHoverViaCDP();
         default:
@@ -529,6 +558,59 @@ export class SmartLocator implements Locator {
     }
   }
 
+  private async getDomBoundingRect(): Promise<Rect | null> {
+    try {
+      const remoteObject = await this.resolveNodeToRemoteObject(
+        this.backendDOMNodeId,
+      );
+      const objectId = remoteObject?.object?.objectId;
+      if (!objectId) return null;
+      const res = await this.#cdpCommander.sendCommand<{
+        result?: { value?: Rect | null };
+      }>("Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function() {
+          const el = this;
+          if (!el) return null;
+          if (typeof el.getBoundingClientRect === 'function') {
+            const r = el.getBoundingClientRect();
+            if (r && r.width > 0 && r.height > 0) {
+              return { x: r.left, y: r.top, width: r.width, height: r.height };
+            }
+          }
+          if (typeof el.getClientRects === 'function') {
+            const rects = el.getClientRects();
+            for (const r of rects) {
+              if (r.width > 0 && r.height > 0) {
+                return { x: r.left, y: r.top, width: r.width, height: r.height };
+              }
+            }
+          }
+          return null;
+        }`,
+        returnByValue: true,
+      });
+      await this.#cdpCommander
+        .sendCommand("Runtime.releaseObject", { objectId })
+        .catch(() => {});
+      const val = res?.result?.value;
+      if (
+        val &&
+        typeof val.x === "number" &&
+        typeof val.y === "number" &&
+        typeof val.width === "number" &&
+        typeof val.height === "number" &&
+        val.width > 0 &&
+        val.height > 0
+      ) {
+        return val;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Execute click action using CDP
    */
@@ -536,24 +618,24 @@ export class SmartLocator implements Locator {
     count: number = 1,
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      const box = await this.getElementBoundingBox();
-      if (!box) {
-        // Degrade: still try to click via JS on the resolved node
-        const jsClick = await this.clickViaJS(count);
-        return jsClick;
+      let box = await this.getElementBoundingBox();
+      if (!box || box.width === 0 || box.height === 0) {
+        // Retry with DOM client rects (handles inline links, tree icons, and Shadow DOM)
+        box = await this.getDomBoundingRect();
       }
-      if (box.width === 0 || box.height === 0) {
-        return {
-          success: false,
-          error: "Element not visible or has zero size",
-        };
+      if (!box || box.width === 0 || box.height === 0) {
+        // Degrade: click via JS on the resolved node instead of failing with zero-size
+        return await this.clickViaJS(count);
       }
 
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
 
       for (let i = 0; i < count; i++) {
-        const isCovered = await this.isCoveredAtPoint({ x, y });
+        // For OOPIFs, skip main-frame hit test and click directly inside session or JS fallback
+        const isCovered = this.node.sessionId
+          ? false
+          : await this.isCoveredAtPoint({ x, y });
         if (isCovered) {
           const jsClick = await this.clickViaJS(1);
           if (!jsClick.success) {
@@ -569,7 +651,7 @@ export class SmartLocator implements Locator {
           button: "left",
           clickCount: 1,
         });
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 20));
         await this.#cdpCommander.sendCommand("Input.dispatchMouseEvent", {
           type: "mouseReleased",
           x,
@@ -579,7 +661,7 @@ export class SmartLocator implements Locator {
         });
 
         if (i < count - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 30));
         }
       }
 
@@ -604,15 +686,28 @@ export class SmartLocator implements Locator {
         return { success: false, error: "Element not found" };
       }
 
-      await this.#cdpCommander.sendCommand("Runtime.callFunctionOn", {
+      const res = await this.#cdpCommander.sendCommand<{
+        result?: { value?: boolean };
+      }>("Runtime.callFunctionOn", {
         objectId,
         functionDeclaration: `function(count) {
           const el = this;
           if (!el) return false;
+          // Native <option> selection fallback
+          if (el.tagName && el.tagName.toUpperCase() === 'OPTION' && el.parentElement && el.parentElement.tagName.toUpperCase() === 'SELECT') {
+            const sel = el.parentElement;
+            sel.value = el.value;
+            el.selected = true;
+            sel.dispatchEvent(new Event('input', { bubbles: true }));
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+          // Click ONCE per count (do NOT fire both MouseEvent('click') and el.click(), which double-toggles checkboxes)
           for (let i = 0; i < count; i++) {
-            el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
             if (typeof el.click === 'function') {
-              try { el.click(); } catch {}
+              el.click();
+            } else {
+              el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
             }
           }
           return true;
@@ -625,6 +720,9 @@ export class SmartLocator implements Locator {
         .sendCommand("Runtime.releaseObject", { objectId })
         .catch(() => {});
 
+      if (res?.result?.value === false) {
+        return { success: false, error: "Element not clickable" };
+      }
       return { success: true };
     } catch (error) {
       return {
@@ -679,9 +777,14 @@ export class SmartLocator implements Locator {
         objectId: targetObjectId,
         functionDeclaration: `function(topEl) {
           if (!topEl) return false;
-          if (this === topEl) return true;
-          if (this && typeof this.contains === 'function') {
-            return this.contains(topEl);
+          let cur = topEl;
+          while (cur) {
+            if (this === cur) return true;
+            if (this && typeof this.contains === 'function' && this.contains(cur)) {
+              return true;
+            }
+            const root = typeof cur.getRootNode === 'function' ? cur.getRootNode() : null;
+            cur = root && root.host ? root.host : null;
           }
           return false;
         }`,
@@ -700,70 +803,6 @@ export class SmartLocator implements Locator {
     } catch {
       // If we cannot reliably determine, prefer safety (covered => JS click fallback)
       return true;
-    }
-  }
-
-  /**
-   * Add highlight to element during operation
-   */
-  private async addHighlightToElement(objectId: string): Promise<void> {
-    try {
-      await this.#cdpCommander.sendCommand("Runtime.callFunctionOn", {
-        objectId,
-        functionDeclaration: `function() {
-          // Find editor container (Monaco or the element itself)
-          const container = this.closest('.monaco-editor') || this;
-
-          // Store original styles
-          if (!container._aipexOriginalStyles) {
-            container._aipexOriginalStyles = {
-              outline: container.style.outline,
-              outlineOffset: container.style.outlineOffset,
-              transition: container.style.transition
-            };
-          }
-
-          // Add highlight effect
-          container.style.transition = 'outline 0.2s ease';
-          container.style.outline = '3px solid #3B82F6';
-          container.style.outlineOffset = '2px';
-        }`,
-        returnByValue: false,
-      });
-    } catch (error) {
-      console.warn("Failed to add highlight:", error);
-    }
-  }
-
-  /**
-   * Remove highlight from element
-   */
-  private async removeHighlightFromElement(objectId: string): Promise<void> {
-    try {
-      await this.#cdpCommander.sendCommand("Runtime.callFunctionOn", {
-        objectId,
-        functionDeclaration: `function() {
-          const container = this.closest('.monaco-editor') || this;
-
-          // Restore original styles
-          if (container._aipexOriginalStyles) {
-            container.style.outline = container._aipexOriginalStyles.outline;
-            container.style.outlineOffset = container._aipexOriginalStyles.outlineOffset;
-            container.style.transition = container._aipexOriginalStyles.transition;
-            delete container._aipexOriginalStyles;
-          }
-        }`,
-        returnByValue: false,
-      });
-
-      // Schedule cleanup after animation
-      setTimeout(() => {
-        this.#cdpCommander
-          .sendCommand("Runtime.releaseObject", { objectId })
-          .catch(() => {});
-      }, 300);
-    } catch (error) {
-      console.warn("Failed to remove highlight:", error);
     }
   }
 
@@ -829,17 +868,185 @@ export class SmartLocator implements Locator {
   }
 
   /**
-   * Fill using select-all + replace strategy (universal fallback)
+   * Fast native fill for standard <input>, <textarea>, and <select> elements.
+   * Clears existing value 100% reliably in <2ms, normalizes date/time formats,
+   * guards readonly inputs, and dispatches keydown/input/keyup/change for autocomplete widgets.
    */
-  private async fillUsingSelectAll(value: string): Promise<void> {
-    // Step 1: Focus the element
-    console.log("📍 [SmartLocator] Focusing element...");
+  private async tryFastNativeFill(
+    objectId: string,
+    value: string,
+  ): Promise<
+    | { status: "filled" | "readonly" | "unsupported" }
+    | { status: "select_not_found"; available: string[] }
+  > {
+    try {
+      const result = await this.#cdpCommander.sendCommand<{
+        result?: {
+          value?:
+            | { status: "filled" | "readonly" | "unsupported" }
+            | { status: "select_not_found"; available: string[] };
+        };
+      }>("Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function(value) {
+          const el = this;
+          if (!el || !el.tagName) return { status: "unsupported" };
+          const tag = el.tagName.toUpperCase();
+
+          if (tag === 'SELECT') {
+            const target = String(value).trim();
+            const opts = Array.from(el.options || []);
+            const match =
+              opts.find(o => o.value === target) ||
+              opts.find(o => (o.textContent || '').trim() === target) ||
+              opts.find(o => o.value.toLowerCase() === target.toLowerCase() || (o.textContent || '').trim().toLowerCase() === target.toLowerCase());
+            if (!match) {
+              const available = opts.slice(0, 15).map(o => {
+                const lbl = (o.textContent || '').trim();
+                return o.value === lbl ? o.value : lbl + ' [' + o.value + ']';
+              });
+              return { status: "select_not_found", available };
+            }
+            el.value = match.value;
+            match.selected = true;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            if (el.value !== match.value) {
+              return { status: "select_not_found", available: opts.slice(0, 15).map(o => o.value) };
+            }
+            return { status: "filled" };
+          }
+
+          if (tag === 'TEXTAREA') {
+            if (el.readOnly) return { status: "readonly" };
+            if (typeof el.focus === 'function') el.focus();
+            const win = el.ownerDocument?.defaultView || window;
+            const setter = Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, 'value')?.set;
+            if (setter) setter.call(el, value);
+            else el.value = value;
+            const lastKey = value ? value.slice(-1) : 'Backspace';
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: lastKey, bubbles: true }));
+            try {
+              el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value }));
+            } catch {
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            el.dispatchEvent(new KeyboardEvent('keyup', { key: lastKey, bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return { status: "filled" };
+          }
+
+          if (tag === 'INPUT') {
+            const type = (el.type || 'text').toLowerCase();
+            if (['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image'].includes(type)) {
+              return { status: "unsupported" };
+            }
+            // Skip Monaco/CodeMirror hidden textarea/inputs handled elsewhere
+            if (el.closest && (el.closest('.monaco-editor') || el.closest('.CodeMirror') || el.closest('.ace_editor'))) {
+              return { status: "unsupported" };
+            }
+            if (el.readOnly) return { status: "readonly" };
+
+            let finalValue = String(value);
+            if (type === 'date') {
+              const m = finalValue.trim().match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+              if (m) {
+                finalValue = m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+              }
+            } else if (type === 'time') {
+              const trimmed = finalValue.trim();
+              const ampm = trimmed.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)$/i);
+              if (ampm) {
+                let h = parseInt(ampm[1], 10);
+                const min = ampm[2];
+                const mer = ampm[4].toUpperCase();
+                if (mer === 'PM' && h < 12) h += 12;
+                if (mer === 'AM' && h === 12) h = 0;
+                finalValue = String(h).padStart(2, '0') + ':' + min;
+              } else {
+                const short24 = trimmed.match(/^(\\d):(\\d{2})$/);
+                if (short24) {
+                  finalValue = '0' + short24[1] + ':' + short24[2];
+                }
+              }
+            }
+
+            if (typeof el.focus === 'function') el.focus();
+            const win = el.ownerDocument?.defaultView || window;
+            const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value')?.set;
+            if (setter) setter.call(el, finalValue);
+            else el.value = finalValue;
+            const lastKey = finalValue ? finalValue.slice(-1) : 'Backspace';
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: lastKey, bubbles: true }));
+            try {
+              el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: finalValue }));
+            } catch {
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            el.dispatchEvent(new KeyboardEvent('keyup', { key: lastKey, bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            return { status: "filled" };
+          }
+
+          return { status: "unsupported" };
+        }`,
+        arguments: [{ value }],
+        returnByValue: true,
+      });
+      const val = result?.result?.value;
+      if (
+        val?.status === "filled" ||
+        val?.status === "readonly" ||
+        val?.status === "select_not_found"
+      ) {
+        return val;
+      }
+      return { status: "unsupported" };
+    } catch {
+      return { status: "unsupported" };
+    }
+  }
+
+  /**
+   * Fill using select-all + replace strategy (universal fallback for contenteditable / custom editors).
+   * Passes commands: ["selectAll"] so macOS Chromium Blink properly replaces existing text.
+   */
+  private async fillUsingSelectAll(
+    value: string,
+    objectId?: string | null,
+    dispatchKeyEvents: boolean = false,
+  ): Promise<void> {
     await this.#cdpCommander.sendCommand("DOM.focus", {
       backendNodeId: this.backendDOMNodeId,
     });
-    await new Promise((resolve) => setTimeout(resolve, 300));
 
-    // Step 2: Detect platform for modifier key
+    // Clear / select via DOM Selection first (works cleanly across contenteditable & macOS)
+    if (objectId) {
+      await this.#cdpCommander
+        .sendCommand("Runtime.callFunctionOn", {
+          objectId,
+          functionDeclaration: `function() {
+            try {
+              if (typeof this.select === 'function') {
+                this.select();
+                return true;
+              }
+              if (this.isContentEditable) {
+                const range = document.createRange();
+                range.selectNodeContents(this);
+                const sel = window.getSelection();
+                sel?.removeAllRanges();
+                sel?.addRange(range);
+                return true;
+              }
+            } catch {}
+            return false;
+          }`,
+          returnByValue: true,
+        })
+        .catch(() => {});
+    }
+
     const platformResult = await this.#cdpCommander.sendCommand<{
       result?: { value?: boolean };
     }>("Runtime.evaluate", {
@@ -847,94 +1054,82 @@ export class SmartLocator implements Locator {
       returnByValue: true,
     });
     const isMac = platformResult?.result?.value === true;
-    const modifiers = isMac ? 8 : 2; // Meta = 8 (Cmd), Control = 2 (Ctrl)
+    const modifiers = isMac ? 8 : 2;
 
-    // Step 3: Send Ctrl+A / Cmd+A to select all
-    console.log(
-      `⌨️  [SmartLocator] Pressing ${isMac ? "Cmd" : "Ctrl"}+A to select all...`,
-    );
-
-    // Press modifier key (Ctrl or Cmd)
-    await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
-      type: "keyDown",
-      modifiers,
-      key: isMac ? "Meta" : "Control",
-      code: isMac ? "MetaLeft" : "ControlLeft",
-      windowsVirtualKeyCode: isMac ? 91 : 17,
-    });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Press 'A' key
     await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
       type: "keyDown",
       modifiers,
       key: "a",
       code: "KeyA",
       windowsVirtualKeyCode: 65,
+      commands: ["selectAll"],
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Release 'A' key
-    await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
-      type: "keyUp",
-      modifiers,
-      key: "a",
-      code: "KeyA",
-      windowsVirtualKeyCode: 65,
-    });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Release modifier key
     await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
       type: "keyUp",
       modifiers: 0,
-      key: isMac ? "Meta" : "Control",
-      code: isMac ? "MetaLeft" : "ControlLeft",
-      windowsVirtualKeyCode: isMac ? 91 : 17,
+      key: "a",
+      code: "KeyA",
+      windowsVirtualKeyCode: 65,
     });
 
-    // Step 4: Wait for selection to complete
-    console.log("⏳ [SmartLocator] Waiting for selection...");
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (value.length === 0) {
+      await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "Backspace",
+        code: "Backspace",
+        windowsVirtualKeyCode: 8,
+      });
+      await this.#cdpCommander.sendCommand("Input.dispatchKeyEvent", {
+        type: "keyUp",
+        key: "Backspace",
+        code: "Backspace",
+        windowsVirtualKeyCode: 8,
+      });
+    } else {
+      await this.#cdpCommander.sendCommand("Input.insertText", { text: value });
+    }
 
-    // Step 5: Insert text (will replace selected content)
-    console.log("✍️  [SmartLocator] Inserting new text...");
-    await this.#cdpCommander.sendCommand("Input.insertText", { text: value });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    // Step 6: Trigger change and blur events
-    console.log("🔔 [SmartLocator] Triggering events...");
     const remoteObject = await this.resolveNodeToRemoteObject(
       this.backendDOMNodeId,
     );
     if (remoteObject?.object?.objectId) {
       await this.#cdpCommander.sendCommand("Runtime.callFunctionOn", {
         objectId: remoteObject.object.objectId,
-        functionDeclaration: `function() {
+        functionDeclaration: `function(dispatchKeys, val) {
+          const lastKey = val ? String(val).slice(-1) : 'Backspace';
+          if (dispatchKeys) {
+            this.dispatchEvent(new KeyboardEvent('keydown', { key: lastKey, bubbles: true }));
+          }
           this.dispatchEvent(new Event('input', { bubbles: true }));
-              this.dispatchEvent(new Event('change', { bubbles: true }));
-              this.dispatchEvent(new Event('blur', { bubbles: true }));
-            }`,
+          if (dispatchKeys) {
+            this.dispatchEvent(new KeyboardEvent('keyup', { key: lastKey, bubbles: true }));
+          }
+          this.dispatchEvent(new Event('change', { bubbles: true }));
+          if (!dispatchKeys) {
+            this.dispatchEvent(new Event('blur', { bubbles: true }));
+          }
+        }`,
+        arguments: [{ value: dispatchKeyEvents }, { value }],
       });
+      await this.#cdpCommander
+        .sendCommand("Runtime.releaseObject", {
+          objectId: remoteObject.object.objectId,
+        })
+        .catch(() => {});
     }
-    await new Promise((resolve) => setTimeout(resolve, 200));
   }
 
   /**
-   * Execute fill action using CDP with Monaco detection and visual feedback
+   * Execute fill action using CDP with fast native setter, Monaco detection, and macOS-safe fallback
    */
   private async executeFillViaCDP(
     value: string,
+    options?: { typeMode?: "fast" | "keystrokes" },
   ): Promise<{ success: boolean; error?: string }> {
     let objectId: string | null = null;
+    const typeMode = options?.typeMode ?? "fast";
 
     try {
-      console.log("🔍 [SmartLocator] Starting fill operation...");
-      console.log(
-        `📝 [SmartLocator] Target value length: ${value.length} characters`,
-      );
-
-      // Step 1: Get element remote object
       const remoteObject = await this.resolveNodeToRemoteObject(
         this.backendDOMNodeId,
       );
@@ -942,44 +1137,95 @@ export class SmartLocator implements Locator {
         throw new Error("Failed to resolve element");
       }
       objectId = remoteObject.object.objectId;
-      await new Promise((resolve) => setTimeout(resolve, 200));
 
-      // Step 2: Add visual highlight
-      console.log("✨ [SmartLocator] Adding highlight effect...");
-      await this.addHighlightToElement(objectId!);
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (typeMode !== "keystrokes") {
+        // Fast path 1: Standard <input>, <textarea>, <select> (clears old value, <2ms, wakes autocomplete)
+        const nativeResult = await this.tryFastNativeFill(objectId!, value);
+        if (nativeResult.status === "filled") {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          return { success: true };
+        }
+        if (nativeResult.status === "select_not_found") {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          return {
+            success: false,
+            error: `Option "${value}" not found in <select>. Available options: ${nativeResult.available.join(", ")}`,
+          };
+        }
+        if (nativeResult.status === "readonly") {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          objectId = null;
+          await this.executeClickViaCDP(1).catch(() => {});
+          return { success: false, error: "READONLY_INPUT_CLICKED" };
+        }
 
-      // Step 3: Try Monaco Editor native API first
-      console.log("🎯 [SmartLocator] Attempting Monaco native fill...");
-      const monacoSuccess = await this.tryFillMonaco(objectId!, value);
-
-      if (monacoSuccess) {
-        console.log("✅ [SmartLocator] Monaco fill successful!");
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        console.log("🧹 [SmartLocator] Removing highlight...");
-        await this.removeHighlightFromElement(objectId!);
-        return { success: true };
+        // Fast path 2: Monaco Editor native API
+        const monacoSuccess = await this.tryFillMonaco(objectId!, value);
+        if (monacoSuccess) {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          return { success: true };
+        }
+      } else {
+        // Enforce readonly & <select> guards even in keystrokes mode
+        const elMeta = await this.#cdpCommander
+          .sendCommand<{
+            result?: { value?: { readOnly?: boolean; tagName?: string } };
+          }>("Runtime.callFunctionOn", {
+            objectId: objectId!,
+            functionDeclaration:
+              "function() { return { readOnly: Boolean(this && this.readOnly), tagName: this && this.tagName ? this.tagName.toUpperCase() : '' }; }",
+            returnByValue: true,
+          })
+          .catch(() => undefined);
+        if (elMeta?.result?.value?.tagName === "SELECT") {
+          const selectResult = await this.tryFastNativeFill(objectId!, value);
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          if (selectResult.status === "filled") {
+            return { success: true };
+          }
+          if (selectResult.status === "select_not_found") {
+            return {
+              success: false,
+              error: `Option "${value}" not found in <select>. Available options: ${selectResult.available.join(", ")}`,
+            };
+          }
+          return {
+            success: false,
+            error: `Failed to select option "${value}" in <select>`,
+          };
+        }
+        if (elMeta?.result?.value?.readOnly === true) {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          objectId = null;
+          await this.executeClickViaCDP(1).catch(() => {});
+          return { success: false, error: "READONLY_INPUT_CLICKED" };
+        }
       }
 
-      // Step 4: Fallback to universal select-all + replace strategy
-      console.log(
-        "🔄 [SmartLocator] Monaco not detected, using universal fill...",
-      );
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await this.fillUsingSelectAll(value);
-
-      console.log("✅ [SmartLocator] Universal fill successful!");
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      console.log("🧹 [SmartLocator] Removing highlight...");
-      await this.removeHighlightFromElement(objectId!);
+      // Fallback / keystrokes mode: macOS-safe select-all + insertText
+      await this.fillUsingSelectAll(value, objectId, typeMode === "keystrokes");
+      await this.#cdpCommander
+        .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+        .catch(() => {});
 
       return { success: true };
     } catch (error) {
-      console.error("❌ [SmartLocator] Fill failed:", error);
-
-      // Try to remove highlight even on error
       if (objectId) {
-        await this.removeHighlightFromElement(objectId).catch(() => {});
+        await this.#cdpCommander
+          .sendCommand("Runtime.releaseObject", { objectId })
+          .catch(() => {});
       }
 
       return {

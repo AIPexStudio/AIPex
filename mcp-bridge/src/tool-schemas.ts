@@ -1,12 +1,14 @@
 /**
  * Static MCP tool schemas for the bridge.
  *
- * These mirror the definitions in src/mcp/tools/unified-tool-definitions.ts
+ * These mirror the definitions in packages/browser-runtime/src/tools
  * but are expressed as plain JSON Schema so the bridge has zero dependency
  * on the extension runtime (no Zod, no Chrome APIs).
  *
  * When tools are added/removed in the extension, update this file accordingly.
  */
+
+import groups from "../../packages/browser-runtime/src/tools/tool-groups.json";
 
 export interface ToolSchema {
   name: string;
@@ -18,7 +20,7 @@ export interface ToolSchema {
   };
 }
 
-export const toolSchemas: ToolSchema[] = [
+const legacyToolSchemas: ToolSchema[] = [
   // ===== Browser Tools =====
   {
     name: "get_all_tabs",
@@ -61,6 +63,44 @@ export const toolSchemas: ToolSchema[] = [
     },
   },
   {
+    name: "navigate_tab",
+    description: "Navigate an existing tab to a specified URL",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab to navigate" },
+        url: { type: "string", description: "The target URL to navigate to" },
+      },
+      required: ["tabId", "url"],
+    },
+  },
+  {
+    name: "go_back",
+    description: "Navigate back one entry in the specified tab's history",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
+    name: "reload_tab",
+    description: "Reload the specified tab",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab to reload" },
+        bypassCache: {
+          type: "boolean",
+          description: "If true, bypass cache when reloading",
+        },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
     name: "get_tab_info",
     description: "Get detailed information about a specific tab",
     inputSchema: {
@@ -94,30 +134,8 @@ export const toolSchemas: ToolSchema[] = [
   // ===== UI Tools =====
   {
     name: "search_elements",
-    description: `[FAST - USE FIRST] Search for elements in the current page using glob/grep patterns against the DOM snapshot. Returns matching elements with their UIDs for direct UID-based interaction.
-
-GLOB SYNTAX:
-- * matches any characters (e.g. button* finds all buttons)
-- ? matches exactly one character
-- [abc] matches any of those characters
-- {a,b,c} matches any of those alternatives (e.g. {button,input}* finds all buttons and inputs)
-- Patterns are case-sensitive by default; use [Ll] to match both cases
-
-STARTER QUERIES:
-- Broad scan:      {button,link,input,StaticText}*
-- All interactive: {button,input,textarea,select,a}*
-- Login/auth:      *[Ll]ogin*, *[Ss]ign*
-- Submit/save:     *[Ss]ubmit*, *[Ss]ave*, *[Cc]onfirm*
-- Search boxes:    *[Ss]earch*, {input,textarea}*
-- Navigation:      {nav,link,a}*
-
-WORKFLOW:
-1. Call search_elements with a broad pattern to discover elements
-2. Elements in the result have uid= attributes (e.g. uid=btn-42)
-3. Pass that UID to click(tabId, uid) or fill_element_by_uid(tabId, uid, value)
-4. If 0 results after 2 different patterns, fall back to capture_screenshot(sendToLLM=true)
-
-This is the PREFERRED first step — much faster and cheaper than screenshots.`,
+    description:
+      'Start interactive tasks here. Search a DOM snapshot using case-insensitive glob patterns and get visible text plus UIDs for click or fill. Use "*" on small widgets, "{button,link,input,textbox,textarea,select,StaticText}*" for a broad scan or "*submit*" for matching text. Reuse fresh UIDs in snapshotPreview. For long results narrow the query or pass nextOffset as offset.',
     inputSchema: {
       type: "object",
       properties: {
@@ -133,13 +151,19 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "number",
           description: "Number of context lines to include",
         },
+        offset: {
+          type: "integer",
+          minimum: 0,
+          description: "Continue from nextOffset with the same query.",
+        },
       },
       required: ["tabId", "query"],
     },
   },
   {
     name: "click",
-    description: "Click an element using its unique UID from a snapshot",
+    description:
+      "Click an element using its unique UID from a snapshot, or fall back to a CSS selector (supports open shadow roots and same-origin iframes).",
     inputSchema: {
       type: "object",
       properties: {
@@ -149,17 +173,28 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           description:
             "The unique identifier of an element from the page snapshot",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when the element has no snapshot UID (e.g. non-semantic icon buttons like '#send-reply')",
+        },
         dblClick: {
           type: "boolean",
           description: "Set to true for double clicks",
         },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
+        },
       },
-      required: ["tabId", "uid"],
+      required: ["tabId"],
     },
   },
   {
     name: "fill_element_by_uid",
-    description: "Fill an input element using its unique UID from a snapshot",
+    description:
+      "Fill an input, textarea, or select element using its UID from a snapshot (or CSS selector fallback). Replaces existing value immediately, normalizes date/time formats, guards readonly inputs, and dispatches keydown/input/keyup/change.",
     inputSchema: {
       type: "object",
       properties: {
@@ -171,12 +206,131 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description: "The unique identifier of the element to fill",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when no snapshot UID exists",
+        },
         value: {
           type: "string",
           description: "The value to fill into the element",
         },
+        typeMode: {
+          type: "string",
+          enum: ["fast", "keystrokes"],
+          description:
+            "Use 'fast' (default) for instant native setter fill with keydown/keyup events, or 'keystrokes' for CDP insertText typing (useful for strict autocomplete inputs).",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
+        },
       },
-      required: ["tabId", "uid", "value"],
+      required: ["tabId", "value"],
+    },
+  },
+  {
+    name: "select_option",
+    description:
+      "Select an option in a <select> dropdown element by its UID from a snapshot (matches by value or visible label).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        uid: { type: "string", description: "UID of the <select> element" },
+        value: {
+          type: "string",
+          description: "Option value attribute to select",
+        },
+        label: {
+          type: "string",
+          description: "Visible option label to select",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
+        },
+      },
+      required: ["tabId", "uid"],
+    },
+  },
+  {
+    name: "drag_and_drop",
+    description:
+      "Drag an element onto a target element OR by a relative pixel offset (ideal for sliders and sortable lists). Supports snapshot UIDs (sourceUid/targetUid) and CSS selectors (sourceSelector/targetSelector).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        sourceUid: {
+          type: "string",
+          description: "UID of the element to drag",
+        },
+        sourceSelector: {
+          type: "string",
+          description:
+            "CSS selector of the element to drag (fallback when no UID)",
+        },
+        targetUid: {
+          type: "string",
+          description: "UID of the drop target element",
+        },
+        targetSelector: {
+          type: "string",
+          description:
+            "CSS selector of the drop target element (fallback when no UID)",
+        },
+        deltaX: {
+          type: "number",
+          description:
+            "Relative horizontal drag offset in CSS pixels (e.g. sliders)",
+        },
+        deltaY: {
+          type: "number",
+          description:
+            "Relative vertical drag offset in CSS pixels (e.g. sliders)",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) to show updated list order or slider state.",
+        },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
+    name: "press_key",
+    description:
+      "Press a keyboard key or space-separated key sequence (e.g. 'Enter', 'Tab', 'ArrowRight ArrowRight', 'Escape', 'cmd+a'). Optionally focuses an element by UID or CSS selector first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        key: {
+          type: "string",
+          description:
+            "Key or space-separated key sequence (e.g. 'Enter', 'ArrowLeft', 'Tab', 'Escape', 'cmd+a').",
+        },
+        uid: {
+          type: "string",
+          description:
+            "Optional element UID to focus before pressing the key(s)",
+        },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector to focus before pressing the key(s)",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
+        },
+      },
+      required: ["tabId", "key"],
     },
   },
   {
@@ -209,7 +363,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         },
         elements: {
           type: "array",
-          description: "Array of elements to fill with their UIDs and values",
+          items: {
+            type: "object",
+            properties: { uid: { type: "string" }, value: { type: "string" } },
+            required: ["uid", "value"],
+          },
         },
       },
       required: ["tabId", "elements"],
@@ -217,7 +375,8 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
   },
   {
     name: "hover_element_by_uid",
-    description: "Hover over an element using its unique UID from a snapshot",
+    description:
+      "Hover over an element using its unique UID from a snapshot, or fall back to a CSS selector.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,8 +388,18 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description: "The unique identifier of the element to hover over",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when no snapshot UID exists",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so submenu UIDs are returned immediately.",
+        },
       },
-      required: ["tabId", "uid"],
+      required: ["tabId"],
     },
   },
   {
@@ -239,8 +408,8 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
 
 WORKFLOW:
 1. Provide the tabId and an absolute local file_path
-2. If the page has multiple file inputs, use input_index to select which one (0 = first)
-3. Optionally provide uid from a snapshot if you know the exact element
+2. Pass uid from search_elements (works on large pages and cross-origin iframes). An explicit uid never falls back to input_index=0 if stale or missing.
+3. If omitting uid on a page with multiple file inputs, pass input_index (0 = first)
 
 NOTE: Most websites hide the actual <input type="file"> behind a styled button. This tool handles both visible and hidden file inputs automatically.
 
@@ -255,12 +424,12 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
         uid: {
           type: "string",
           description:
-            "UID of the <input type='file'> element from the page snapshot. OPTIONAL — if omitted or the element is hidden, the tool automatically finds the file input by CSS selector.",
+            "UID of the <input type='file'> element from the page snapshot. If provided and not found (or not a file input), fails immediately rather than falling back to input_index=0.",
         },
         input_index: {
           type: "number",
           description:
-            "0-based index to select which file input to target when the page has multiple. Defaults to 0. Only used when uid is not provided or not found.",
+            "0-based index to select which file input to target when uid is omitted and the page has multiple file inputs. Defaults to 0.",
         },
         file_path: {
           type: "string",
@@ -275,14 +444,16 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
     name: "computer",
     description: `[HIGH-COST FALLBACK] Coordinate-based mouse/keyboard interaction using screenshot pixels.
 
-PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill_element_by_uid/hover_element_by_uid. These are faster and more reliable.
+PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill/hover_element_by_uid. These are faster and more reliable.
 
 USE THIS TOOL ONLY WHEN:
-- search_elements returned 0 matches after trying 2 different query patterns
-- UID-based actions failed twice (element not interactable)
-- The goal requires visual/pixel-level interaction: canvas apps, drag-and-drop, sliders, charts, hover-only menus
+- search_elements returned 0 matches after trying 2 different query patterns AND evaluate_script + click(selector=...) cannot locate the element
+- UID-based and selector-based actions failed twice (element not interactable)
+- The goal requires visual/pixel-level interaction: canvas apps or charts
 
-PREREQUISITE: If you choose coordinate actions, you MUST first call capture_screenshot(sendToLLM=true). Coordinates are in screenshot pixel space.
+For drag-and-drop and sliders, prefer \`drag_and_drop\` (supports UID, CSS selector, and deltaX/deltaY offsets). For keyboard input, prefer \`press_key\`.
+
+PREREQUISITE: If you choose coordinate actions, you MUST first call screenshot(action="active", sendToLLM=true). Coordinates are in screenshot pixel space.
 
 * Click element centers, not edges. Adjust if clicks miss.`,
     inputSchema: {
@@ -357,7 +528,7 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call capture_scre
   {
     name: "extract_page_data",
     description:
-      'Extract visible text in DOM order, fields, tables and visible same-origin frames in the background. Defaults to Markdown and traversal of verified in-page tabs and child tabs with restoration. Use includeTabs=false for a read without navigation or format="json" for structured data. targetTab selects one in-page tab and leaves it selected. Never activates the browser tab, attaches a debugger or moves the pointer. Starting-page edits are protected. Set dismissUnsavedPrompt=false to stop at every prompt.',
+      "PREFERRED tool for reading full page content, articles, listings, cards, and tables on information-retrieval/content pages — ALWAYS pass includeTabs=false and includeRawText=true for fast read-only extraction (1 call instead of writing JS scrapers). Warning: includeTabs=true (default) physically clicks in-page tabs; do NOT use extract_page_data for interactive widget discovery (use search_elements first).",
     inputSchema: {
       type: "object",
       properties: {
@@ -414,9 +585,72 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call capture_scre
   },
   {
     name: "get_page_metadata",
+    description: "Read the title, URL, description and meta tags.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "Defaults to active tab." },
+      },
+      required: [],
+    },
+  },
+  {
+    name: "evaluate_script",
     description:
-      "Get page metadata including title, description, keywords, etc.",
-    inputSchema: { type: "object", properties: {}, required: [] },
+      "Fallback for non-semantic controls when search_elements cannot find them. Evaluate JavaScript in tabId to locate a selector or bounding box. Use the page reading tool for articles, listings and tables. Stop if attempts make no progress.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: {
+          type: "number",
+          description: "Target tab ID. Defaults to the currently active tab.",
+        },
+        expression: {
+          type: "string",
+          description:
+            "JavaScript expression, arrow/function, or multi-statement body (with return) to evaluate in the page.",
+        },
+      },
+      required: ["expression"],
+    },
+  },
+  {
+    name: "wait_for",
+    description:
+      "Wait until specified text appears, disappears, a CSS selector matches in the DOM (including open shadow roots), or a fixed timeMs delay passes. Do NOT loop wait_for on Cloudflare, CAPTCHA, or bot-protection challenge pages — if blocked, stop and report immediately.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: {
+          type: "number",
+          description: "Target tab ID. Defaults to the currently active tab.",
+        },
+        text: {
+          type: "string",
+          description:
+            "Wait until document visible text contains this substring.",
+        },
+        textGone: {
+          type: "string",
+          description:
+            "Wait until document visible text no longer contains this substring.",
+        },
+        selector: {
+          type: "string",
+          description: "Wait until this CSS selector matches an element.",
+        },
+        timeMs: {
+          type: "number",
+          description: "Fixed sleep duration in milliseconds (max 10000ms).",
+        },
+        timeoutMs: {
+          type: "number",
+          description:
+            "Maximum time to wait for conditions in ms (default 5000, range 100-15000).",
+        },
+      },
+      required: [],
+    },
   },
   {
     name: "scroll_to_element",
@@ -602,7 +836,25 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
       properties: {
         messages: {
           type: "array",
-          description: "Array of chat messages containing images",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              parts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    type: { type: "string" },
+                    imageData: { type: "string" },
+                    imageTitle: { type: "string" },
+                  },
+                  required: ["type"],
+                },
+              },
+            },
+            required: ["id"],
+          },
         },
         folderPrefix: {
           type: "string",
@@ -666,6 +918,7 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
             'The type of intervention to request (e.g., "monitor-operation", "voice-input", "user-selection")',
         },
         params: {
+          type: "object",
           description: "Type-specific parameters for the intervention",
         },
         timeout: {
@@ -790,3 +1043,245 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
     },
   },
 ];
+
+// Preserve the legacy wire protocol so newer bridges can use older extensions
+// and commands. Only the compact schemas are advertised via tools/list.
+const legacyByName = new Map(
+  legacyToolSchemas.map((tool) => [tool.name, tool]),
+);
+const actionsByGroup = new Map(
+  groups.map((group) => [group.name, new Map(Object.entries(group.actions))]),
+);
+const groupByTool = new Map(
+  groups.flatMap((group) =>
+    Object.values(group.actions).map((name) => [name, group] as const),
+  ),
+);
+
+// Shared properties must describe all actions, even when the original field
+// only mentioned one (e.g. value for both text input and option selection).
+const descriptions: Record<string, string> = {
+  tabId: "",
+  url: "",
+  uid: "",
+  selector: "CSS selector",
+  value: "",
+  label: "",
+  typeMode: "Use keystrokes for strict autocomplete, otherwise fast.",
+  returnSnapshot: "Return fresh UIDs. Automatic on compact pages by default.",
+  sendToLLM: "Send image for visual analysis and coordinate actions.",
+  bypassCache: "",
+  searchText: "",
+  persist: "",
+  enabledOnly: "",
+  name: "",
+  skillName: "",
+  reason: "",
+  id: "",
+  type: "monitor-operation, voice-input or user-selection",
+  refPath: "Must start with references/",
+  assetPath: "Must start with assets/",
+  folderPrefix: "",
+  folderPath: "",
+  displayResults: "",
+};
+
+function groupSchema(group: {
+  name: string;
+  description: string;
+  actions: Partial<Record<string, string>>;
+}): ToolSchema {
+  const actions = Object.keys(group.actions);
+  const schemas = Object.values(group.actions).map((name) => {
+    const tool = name && legacyByName.get(name);
+    if (!tool) throw new Error(`Missing schema for ${name}`);
+    return tool.inputSchema;
+  });
+  const properties: Record<string, unknown> = {
+    action: { type: "string", enum: actions },
+  };
+  for (const schema of schemas) {
+    for (const [key, field] of Object.entries(schema.properties)) {
+      if (Object.hasOwn(properties, key)) continue;
+      if (Object.hasOwn(descriptions, key)) {
+        const { description: _, ...rest } = field as Record<string, unknown>;
+        properties[key] = descriptions[key]
+          ? { ...rest, description: descriptions[key] }
+          : rest;
+      } else {
+        properties[key] = field;
+      }
+    }
+  }
+  const common = (schemas[0].required ?? []).filter((key) =>
+    schemas.every((schema) => schema.required?.includes(key)),
+  );
+  return {
+    name: group.name,
+    description: group.description,
+    inputSchema: {
+      type: "object",
+      properties,
+      required: ["action", ...common],
+    },
+  };
+}
+
+const fullSchemas: ToolSchema[] = legacyToolSchemas.flatMap((tool) => {
+  const group = groupByTool.get(tool.name);
+  if (!group) return [tool];
+  return Object.values(group.actions)[0] === tool.name
+    ? [groupSchema(group)]
+    : [];
+});
+
+const onDemand = new Set([
+  "computer",
+  "highlight",
+  "download",
+  "ungroup_tabs",
+  "skill",
+  "execute_skill_script",
+  "intervention",
+]);
+const standardSchemas = fullSchemas.filter((tool) => !onDemand.has(tool.name));
+const navigation = groups.find((group) => group.name === "navigate")!;
+const leanNavigation = groupSchema({
+  ...navigation,
+  description:
+    "new opens url. go loads url in tabId. back and reload need tabId. Only reload accepts bypassCache. switch focuses a browser tab by tabId or unique urlPattern. Switch only when focus is needed.",
+  actions: { ...navigation.actions, switch: "switch_to_tab" },
+});
+actionsByGroup.get("navigate")!.set("switch", "switch_to_tab");
+
+const readPage: ToolSchema = {
+  name: "read_page",
+  description:
+    "Read-only document data. content extracts articles, lists or tables from the current view (optional rootSelector and format markdown or json). metadata returns title, URL and tags. editor needs tabId and uid. For widgets, forms or instructions followed by actions, use search_elements first for both text and UIDs.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      mode: { type: "string", enum: ["content", "metadata", "editor"] },
+      tabId: { type: "number", description: "Defaults to active tab." },
+      rootSelector: { type: "string", description: "CSS for content only." },
+      format: {
+        type: "string",
+        enum: ["markdown", "json"],
+        description: "Content only.",
+      },
+      uid: { type: "string", description: "Editor only." },
+    },
+    required: ["mode"],
+  },
+};
+const leanSchemas = standardSchemas.flatMap((tool) => {
+  switch (tool.name) {
+    case "navigate":
+      return [leanNavigation];
+    case "extract_page_data":
+      return [readPage];
+    case "switch_to_tab":
+    case "get_editor_value":
+    case "get_page_metadata":
+      return [];
+    default:
+      return [tool];
+  }
+});
+
+// Discovery is per client. Keep dispatch independent of the daemon's own profile.
+export function getToolSchemas(profile?: string | number): ToolSchema[] {
+  if (String(profile) === "15") return leanSchemas;
+  if (String(profile) === "18") return standardSchemas;
+  return fullSchemas;
+}
+export const toolSchemas = getToolSchemas(process.env.AIPEX_TOOL_PROFILE);
+
+export function findToolSchema(name: string) {
+  return (
+    toolSchemas.find((tool) => tool.name === name) ??
+    legacyByName.get(name) ??
+    fullSchemas.find((tool) => tool.name === name) ??
+    (name === readPage.name ? readPage : undefined)
+  );
+}
+
+function resolveReadPage(args: Record<string, unknown>) {
+  const { mode } = args;
+  if (mode !== "content" && mode !== "metadata" && mode !== "editor") {
+    throw new Error("read_page requires mode: content, metadata, editor");
+  }
+  const params = { ...args };
+  for (const [key, value] of Object.entries(params)) {
+    if (!Object.hasOwn(readPage.inputSchema.properties, key)) {
+      throw new Error(`read_page does not accept ${key}`);
+    }
+    if (value == null) {
+      delete params[key];
+    } else if (
+      (key === "uid" && mode !== "editor") ||
+      ((key === "rootSelector" || key === "format") && mode !== "content")
+    ) {
+      throw new Error(`read_page mode=${mode} does not accept ${key}`);
+    }
+  }
+  if (mode === "editor" && (params.tabId == null || !params.uid)) {
+    throw new Error("read_page mode=editor requires tabId and uid");
+  }
+  return { name: readPage.name, args: params };
+}
+
+export function resolveToolCall(name: string, args: Record<string, unknown>) {
+  if (name === readPage.name) return resolveReadPage(args);
+  const actions = actionsByGroup.get(name);
+  if (!actions) return { name, args };
+
+  const { action, ...params } = args;
+  const target = typeof action === "string" ? actions.get(action) : undefined;
+  if (!target) {
+    throw new Error(
+      `${name} requires action: ${[...actions.keys()].join(", ")}`,
+    );
+  }
+  const schema = legacyByName.get(target)!.inputSchema;
+  const fields = (name === "navigate" ? leanNavigation : findToolSchema(name)!)
+    .inputSchema.properties;
+  for (const [key, value] of Object.entries(params)) {
+    // Models can pad an action with nulls for the group's other parameters.
+    if (value === null && Object.hasOwn(fields, key)) {
+      delete params[key];
+    } else if (!Object.hasOwn(schema.properties, key)) {
+      throw new Error(`${name} action=${action} does not accept ${key}`);
+    }
+  }
+  for (const key of schema.required ?? []) {
+    if (params[key] == null) {
+      throw new Error(`${name} action=${action} requires ${key}`);
+    }
+  }
+  if (
+    target === "switch_to_tab" &&
+    ((params.tabId == null) === (params.urlPattern == null) ||
+      (params.urlPattern != null &&
+        (typeof params.urlPattern !== "string" || !params.urlPattern.trim())))
+  ) {
+    throw new Error(
+      "navigate action=switch requires exactly one of tabId or urlPattern",
+    );
+  }
+  if (
+    target === "fill_element_by_uid" &&
+    (params.uid != null) === (params.selector != null)
+  ) {
+    throw new Error("fill action=text requires exactly one of uid or selector");
+  }
+  if (
+    target === "select_option" &&
+    (params.label != null) === (params.value != null)
+  ) {
+    throw new Error(
+      "fill action=select requires exactly one of label or value",
+    );
+  }
+  return { name: target, args: params };
+}

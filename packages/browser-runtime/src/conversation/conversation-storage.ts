@@ -114,7 +114,10 @@ export class ConversationStorage {
    * Save a new conversation
    * Returns the conversation ID
    */
-  async saveConversation(messages: UIMessage[]): Promise<string> {
+  async saveConversation(
+    messages: UIMessage[],
+    sessionId?: string,
+  ): Promise<string> {
     await this.ensureMigrated();
 
     if (messages.length === 0) {
@@ -134,6 +137,7 @@ export class ConversationStorage {
       id: conversationId,
       title,
       messages: messagesToSave,
+      ...(sessionId ? { sessionId } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -213,6 +217,7 @@ export class ConversationStorage {
   async updateConversation(
     conversationId: string,
     messages: UIMessage[],
+    sessionId?: string,
   ): Promise<void> {
     await this.ensureMigrated();
 
@@ -228,6 +233,9 @@ export class ConversationStorage {
 
       const messagesToSave = this.filterMessages(messages);
       conversation.messages = messagesToSave;
+      if (sessionId) {
+        conversation.sessionId = sessionId;
+      }
       conversation.updatedAt = Date.now();
 
       await this.storage.save(conversationId, conversation);

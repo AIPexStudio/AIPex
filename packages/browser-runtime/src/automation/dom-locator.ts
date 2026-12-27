@@ -45,7 +45,10 @@ type DomActionPayload =
   | { action: "editor-value"; uid: string };
 
 export class DomLocator {
-  constructor(private tabId: number) {}
+  constructor(
+    private tabId: number,
+    private frameId?: number,
+  ) {}
 
   async click(uid: string, options?: ClickOptions): Promise<DomActionResponse> {
     return this.executeInPage({ action: "click", uid, ...options });
@@ -80,8 +83,12 @@ export class DomLocator {
       return { success: false, error: "chrome.scripting API unavailable." };
     }
 
+    const target: chrome.scripting.InjectionTarget =
+      typeof this.frameId === "number"
+        ? { tabId: this.tabId, frameIds: [this.frameId] }
+        : { tabId: this.tabId };
     const results = await chrome.scripting.executeScript({
-      target: { tabId: this.tabId },
+      target,
       func: runDomAction,
       args: [payload],
     });
@@ -106,34 +113,32 @@ function runDomAction(payload: DomActionPayload): DomActionResponse<any> {
     return value.replace(/"/g, '\\"');
   };
 
-  // Helper: query element by uid attribute (searches iframes recursively)
+  // Helper: query element by uid attribute (searches open Shadow DOM and same-origin iframes recursively)
   const queryByUid = (uid: string): Element | null => {
-    const selector = `[data-aipex-nodeid="${cssEscape(uid)}"]`;
+    const cleanUid = uid.trim().replace(/^uid=/i, "");
+    const selector = `[data-aipex-nodeid="${cssEscape(cleanUid)}"]`;
 
-    // Search in main document first
-    const found = document.querySelector(selector);
-    if (found) {
-      return found;
-    }
+    const searchInRoot = (root: Document | ShadowRoot): Element | null => {
+      const direct = root.querySelector(selector);
+      if (direct) return direct;
 
-    // Search recursively in same-origin iframes
-    const searchInFrames = (doc: Document): Element | null => {
-      const iframes = doc.querySelectorAll("iframe");
+      // Search open shadow roots
+      const all = root.querySelectorAll("*");
+      for (const el of all) {
+        if (el.shadowRoot) {
+          const inShadow = searchInRoot(el.shadowRoot);
+          if (inShadow) return inShadow;
+        }
+      }
+
+      // Search same-origin iframes
+      const iframes = root.querySelectorAll("iframe");
       for (const iframe of iframes) {
         try {
           const frameDoc = iframe.contentDocument;
           if (!frameDoc) continue;
-
-          const foundInFrame = frameDoc.querySelector(selector);
-          if (foundInFrame) {
-            return foundInFrame;
-          }
-
-          // Recursively search nested iframes
-          const nestedResult = searchInFrames(frameDoc);
-          if (nestedResult) {
-            return nestedResult;
-          }
+          const inFrame = searchInRoot(frameDoc);
+          if (inFrame) return inFrame;
         } catch {
           // Cross-origin iframe, skip
         }
@@ -141,7 +146,7 @@ function runDomAction(payload: DomActionPayload): DomActionResponse<any> {
       return null;
     };
 
-    return searchInFrames(document);
+    return searchInRoot(document);
   };
 
   // Helper: apply highlight effect to element
@@ -282,6 +287,32 @@ function runDomAction(payload: DomActionPayload): DomActionResponse<any> {
       scroll?: boolean;
     },
   ): DomActionResponse => {
+    if (element.tagName?.toLowerCase() === "select") {
+      const select = element as HTMLSelectElement;
+      const target = options.value.trim();
+      const opts = Array.from(select.options);
+      const match =
+        opts.find((o) => o.value === target) ||
+        opts.find((o) => (o.textContent || "").trim() === target) ||
+        opts.find(
+          (o) =>
+            o.value.toLowerCase() === target.toLowerCase() ||
+            (o.textContent || "").trim().toLowerCase() === target.toLowerCase(),
+        );
+      if (!match) {
+        return {
+          success: false,
+          error: `No matching <option> found for "${options.value}".`,
+        };
+      }
+      prepareElement(element, options);
+      select.value = match.value;
+      match.selected = true;
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return { success: true };
+    }
+
     if (!isInputElement(element) && !isTextAreaElement(element)) {
       // Check for contenteditable elements
       if (isContentEditable(element)) {
@@ -296,13 +327,31 @@ function runDomAction(payload: DomActionPayload): DomActionResponse<any> {
 
     prepareElement(element, options);
 
-    // Clear existing value
-    element.value = "";
+    const win = element.ownerDocument?.defaultView || window;
+    const proto = isTextAreaElement(element)
+      ? win.HTMLTextAreaElement?.prototype
+      : win.HTMLInputElement?.prototype;
+    const setter = proto
+      ? Object.getOwnPropertyDescriptor(proto, "value")?.set
+      : undefined;
 
-    // Dispatch input events to trigger listeners
     element.dispatchEvent(new Event("focus", { bubbles: true }));
-    element.value = options.value;
-    element.dispatchEvent(new Event("input", { bubbles: true }));
+    if (setter) {
+      setter.call(element, options.value);
+    } else {
+      element.value = options.value;
+    }
+    try {
+      element.dispatchEvent(
+        new InputEvent("input", {
+          bubbles: true,
+          inputType: "insertText",
+          data: options.value,
+        }),
+      );
+    } catch {
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     element.dispatchEvent(new Event("change", { bubbles: true }));
 
     if (options.commit !== false) {

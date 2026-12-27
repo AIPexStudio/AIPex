@@ -110,15 +110,49 @@ If activation or restoration cannot be verified, traversal stops and the CLI pre
 
 ## Raw CLI
 
-`aipex-cli` remains available for direct tool calls:
+Set `AIPEX_TOOL_PROFILE` on each MCP bridge or raw CLI process to choose the tools advertised by `tools/list` and `aipex-cli --list`. Restart that client after changing profiles. Clients using the same daemon can choose different profiles. Existing command names stay callable in every profile, so use these settings for discovery only.
+
+| Profile | Advertised tools |
+| --- | --- |
+| `25` (default) | Full catalog for existing clients and older extensions. |
+| `18` | Omits `computer`, `highlight`, `download`, `ungroup_tabs`, `skill`, `execute_skill_script` and `intervention`. |
+| `15` | Also folds tab switching into `navigate` and replaces the three page readers with `read_page`. Requires an extension with `read_page` support. |
+
+Use `read_page` to read a single view without clicking page tabs. Use the full profile for advanced traversal with `extract_page_data`. To continue a long search, repeat the query with the returned `nextOffset` as `--offset`. Use `aipex-cli --help <tool>` to inspect the parameters.
+
+```bash
+AIPEX_TOOL_PROFILE=15 aipex-mcp-bridge
+AIPEX_TOOL_PROFILE=15 aipex-cli --list
+aipex-cli read_page --mode content --tabId 123 --rootSelector main
+aipex-cli read_page --mode metadata --tabId 123
+aipex-cli read_page --mode editor --tabId 123 --uid field-42
+aipex-cli navigate --action switch --tabId 123
+```
+
+The default catalog groups eight tools under a required `action` parameter.
 
 ```bash
 aipex-cli --list
-aipex-cli get_all_tabs
-aipex-cli create_new_tab --url https://example.com
+aipex-cli --help fill
+aipex-cli get_tabs --action all
+aipex-cli navigate --action new --url https://example.com
 aipex-cli search_elements --tabId 123 --query "button*"
-aipex-cli --json '{"name":"capture_screenshot","arguments":{}}'
+aipex-cli fill --action text --tabId 123 --uid field-42 --value "Hello"
+aipex-cli --json '{"name":"screenshot","arguments":{"action":"active"}}'
 ```
+
+| Tool | Actions |
+| --- | --- |
+| `get_tabs` | `all`, `current`, `info` |
+| `navigate` | `new`, `go`, `back`, `reload` |
+| `fill` | `text`, `form`, `select` |
+| `screenshot` | `active`, `tab`, `highlight` |
+| `highlight` | `element`, `text` |
+| `download` | `image`, `chat` |
+| `intervention` | `list`, `info`, `request`, `cancel` |
+| `skill` | `list`, `info`, `load`, `reference`, `asset` |
+
+Existing `browser-cli` commands and direct calls such as `aipex-cli get_all_tabs` still work. The bridge and daemon translate grouped calls into the original extension protocol for compatibility with AIPex 2.2.43.
 
 ## Why It Is Fast
 
@@ -148,6 +182,7 @@ aipex-mcp-daemon [--port <port>] [--host <host>]
 
 | Variable | Default | Description |
 | --- | --- | --- |
+| `AIPEX_TOOL_PROFILE` | `25` | Advertised catalog size, one of `15`, `18` or `25`. Unknown values use the full catalog. |
 | `AIPEX_WS_URL` | `ws://localhost:9223/cli` | WebSocket URL for raw `aipex-cli` |
 | `AIPEX_CONNECT_TIMEOUT` | `60000` | Max wait time for raw `aipex-cli` |
 | `BROWSER_CLI_WS_URL` | `ws://127.0.0.1:9223/cli` | WebSocket URL for `browser-cli` |

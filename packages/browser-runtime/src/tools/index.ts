@@ -3,18 +3,23 @@ import type { z } from "zod";
 import { computerTool } from "./computer";
 import {
   clickTool,
+  dragAndDropTool,
   fillElementByUidTool,
   fillFormTool,
   getEditorValueTool,
   hoverElementByUidTool,
+  pressKeyTool,
+  selectOptionTool,
 } from "./element";
 import { extractPageDataTool } from "./extract-page-data";
 import { interventionTools } from "./interventions/index.js";
 import {
+  evaluateScriptTool,
   getPageMetadataTool,
   highlightElementTool,
   highlightTextInlineTool,
   scrollToElementTool,
+  waitForTool,
 } from "./page";
 import {
   captureScreenshotTool,
@@ -36,15 +41,19 @@ import {
   getAllTabsTool,
   getCurrentTabTool,
   getTabInfoTool,
+  goBackTool,
+  navigateTabTool,
+  reloadTabTool,
   switchToTabTool,
   ungroupTabsTool,
 } from "./tab";
+import { defaultTools, groupBrowserTools, leanTools } from "./tool-groups.js";
 import { downloadChatImagesTool, downloadImageTool } from "./tools/downloads";
 import { uploadFileToInputTool } from "./tools/upload-file";
 
 /**
- * All browser tools registered for AI use
- * Total: 35 tools (31 core + 4 intervention tools)
+ * Browser tools before grouping. Individual implementations remain callable
+ * by older WebSocket clients.
  *
  * Disabled tools (per aipex):
  * - duplicate_tab (not in aipex)
@@ -63,29 +72,37 @@ type BrowserFunctionTool = FunctionTool<
 >;
 
 const browserFunctionTools: BrowserFunctionTool[] = [
-  // Browser/Tab Management (7 tools)
+  // Browser/Tab Management
   // Note: organize_tabs temporarily disabled (stub/not shipped)
   getAllTabsTool,
   getCurrentTabTool,
   switchToTabTool,
   createNewTabTool,
+  navigateTabTool,
+  goBackTool,
+  reloadTabTool,
   getTabInfoTool,
   closeTabTool,
   ungroupTabsTool,
 
-  // UI Operations (8 tools) - computer tool replaces visual XY tools
+  // UI Operations - computer tool replaces visual XY tools
   searchElementsTool,
   clickTool,
   fillElementByUidTool,
+  selectOptionTool,
+  dragAndDropTool,
   getEditorValueTool,
   fillFormTool,
   hoverElementByUidTool,
+  pressKeyTool,
   uploadFileToInputTool,
   computerTool,
 
-  // Page Content (5 tools)
+  // Page Content (7 tools)
   extractPageDataTool,
   getPageMetadataTool,
+  evaluateScriptTool,
+  waitForTool,
   scrollToElementTool,
   highlightElementTool,
   highlightTextInlineTool,
@@ -106,8 +123,19 @@ const browserFunctionTools: BrowserFunctionTool[] = [
   ...skillTools,
 ] as const;
 
-export const allBrowserTools: FunctionTool[] =
-  browserFunctionTools as unknown as FunctionTool[];
+const implementations = browserFunctionTools as unknown as FunctionTool[];
+export const allBrowserTools = groupBrowserTools(implementations);
+export const compactBrowserTools = defaultTools(allBrowserTools);
+export const leanBrowserTools = leanTools(compactBrowserTools, implementations);
+
+/** Resolve current and legacy names without advertising duplicate tools. */
+export function findBrowserTool(name: string): FunctionTool | undefined {
+  return (
+    leanBrowserTools.find((tool) => tool.name === name) ??
+    allBrowserTools.find((tool) => tool.name === name) ??
+    implementations.find((tool) => tool.name === name)
+  );
+}
 
 export type { BrowserFunctionTool };
 

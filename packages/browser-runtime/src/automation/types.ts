@@ -13,8 +13,11 @@ export interface TextSnapshotNode {
   children: TextSnapshotNode[];
   backendDOMNodeId?: number;
   frameId?: string;
+  sessionId?: string;
+  domFrameId?: number;
   tagName?: string;
   focused?: boolean;
+  focusable?: boolean;
   modal?: boolean;
   keyshortcuts?: string;
   roledescription?: string;
@@ -50,6 +53,7 @@ export interface AXNode {
   childIds?: string[];
   backendDOMNodeId?: number;
   frameId?: string;
+  sessionId?: string;
 }
 
 export interface AccessibilityTree {
@@ -65,7 +69,10 @@ export interface TextSnapshot {
 export type SnapshotStrategy = "axtree" | "dom";
 
 export interface Locator {
-  fill(value: string): Promise<void>;
+  fill(
+    value: string,
+    options?: { typeMode?: "fast" | "keystrokes" },
+  ): Promise<void>;
   click(options?: { count?: number }): Promise<void>;
   hover(): Promise<void>;
   boundingBox(): Promise<{

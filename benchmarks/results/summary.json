@@ -1,0 +1,548 @@
+{
+  "generatedAt": "2026-12-27T01:25:11.624Z",
+  "environment": {
+    "node": "v22.18.0",
+    "platform": "darwin 27.3.0 arm64",
+    "cpu": "Apple M4",
+    "memoryGb": 16
+  },
+  "datasetMeta": {
+    "generatedAt": "2026-12-26T12:20:51.041Z",
+    "miniwob": {
+      "repo": "https://github.com/Farama-Foundation/MiniWoB-plusplus.git",
+      "commit": "b128d8472480aa7df5152d87d3b4f0d5995eaa7d",
+      "selectedCount": 30,
+      "seed": "42"
+    },
+    "webvoyager": {
+      "sourceUrl": "https://raw.githubusercontent.com/MinorJerry/WebVoyager/main/data/WebVoyager_data.jsonl",
+      "sha256": "69b19fd86c23f1a500244a3724e039aa7ca6a1223d03e11eb10e308d4f11c488",
+      "totalUpstreamCount": 643,
+      "selectedCount": 15,
+      "selectionCriteria": "Evergreen, globally accessible, objectively verifiable tasks without login walls or hardcoded 2023 dates across 6 domains (GitHub, ArXiv, HuggingFace, Cambridge Dictionary, BBC News, Allrecipes).",
+      "selectedIds": [
+        "GitHub--0",
+        "GitHub--2",
+        "GitHub--8",
+        "ArXiv--5",
+        "ArXiv--6",
+        "ArXiv--10",
+        "Huggingface--3",
+        "Huggingface--7",
+        "Huggingface--9",
+        "Cambridge Dictionary--4",
+        "Cambridge Dictionary--6",
+        "BBC News--5",
+        "BBC News--6",
+        "Allrecipes--3",
+        "Allrecipes--4"
+      ]
+    },
+    "capabilities": {
+      "selectedCount": 10
+    }
+  },
+  "overall": {
+    "aipex": {
+      "n": 55,
+      "passed": 50,
+      "passRate": 0.9090909090909091,
+      "medianWallSec": 4.426298500000004,
+      "avgWallSec": 8.943453612981818,
+      "medianLlmSec": 1.8316795420000016,
+      "medianToolSec": 0.5789111240000057,
+      "avgTurns": 7.254545454545455,
+      "avgToolCalls": 7.181818181818182,
+      "avgPromptTokens": 110126.65454545454,
+      "avgCompletionTokens": 673.8909090909091,
+      "avgTotalTokens": 110800.54545454546,
+      "avgPayloadKb": 18.436363636363637,
+      "maxPayloadKb": 67.076171875,
+      "truncatedCount": 0,
+      "errorRuns": 0,
+      "totalCostUsd": 0.5371048200000001
+    },
+    "playwright": {
+      "n": 55,
+      "passed": 47,
+      "passRate": 0.8545454545454545,
+      "medianWallSec": 5.428158209000015,
+      "avgWallSec": 9.471885843163633,
+      "medianLlmSec": 1.7470728750000126,
+      "medianToolSec": 1.7493200420000357,
+      "avgTurns": 6.290909090909091,
+      "avgToolCalls": 6.109090909090909,
+      "avgPromptTokens": 70176.70909090909,
+      "avgCompletionTokens": 497,
+      "avgTotalTokens": 70673.70909090909,
+      "avgPayloadKb": 17.742524857954546,
+      "maxPayloadKb": 72.3095703125,
+      "truncatedCount": 0,
+      "errorRuns": 0,
+      "totalCostUsd": 0.36245823
+    }
+  },
+  "suites": {
+    "miniwob": {
+      "aipex": {
+        "n": 30,
+        "passed": 28,
+        "passRate": 0.9333333333333333,
+        "medianWallSec": 3.254879458000003,
+        "avgWallSec": 5.208941951433334,
+        "medianLlmSec": 1.3734358124999817,
+        "medianToolSec": 0.46670243699994535,
+        "avgTurns": 5.466666666666667,
+        "avgToolCalls": 5.7,
+        "avgPromptTokens": 54877.166666666664,
+        "avgCompletionTokens": 509.53333333333336,
+        "avgTotalTokens": 55386.7,
+        "avgPayloadKb": 7.43408203125,
+        "maxPayloadKb": 12.001953125,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.14935805000000005
+      },
+      "playwright": {
+        "n": 30,
+        "passed": 27,
+        "passRate": 0.9,
+        "medianWallSec": 3.9677395415000065,
+        "avgWallSec": 6.60864813886667,
+        "medianLlmSec": 1.335525333000005,
+        "medianToolSec": 1.6322508120000006,
+        "avgTurns": 5.333333333333333,
+        "avgToolCalls": 5.466666666666667,
+        "avgPromptTokens": 34949.26666666667,
+        "avgCompletionTokens": 375.9,
+        "avgTotalTokens": 35325.166666666664,
+        "avgPayloadKb": 4.836490885416667,
+        "maxPayloadKb": 5.361328125,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.09811776000000001
+      }
+    },
+    "capabilities": {
+      "aipex": {
+        "n": 10,
+        "passed": 10,
+        "passRate": 1,
+        "medianWallSec": 3.361951437500002,
+        "avgWallSec": 3.6659854127000018,
+        "medianLlmSec": 1.4129633745000052,
+        "medianToolSec": 0.474360062500004,
+        "avgTurns": 4,
+        "avgToolCalls": 4.2,
+        "avgPromptTokens": 32930.9,
+        "avgCompletionTokens": 335.4,
+        "avgTotalTokens": 33266.3,
+        "avgPayloadKb": 3.48037109375,
+        "maxPayloadKb": 3.755859375,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.030958030000000004
+      },
+      "playwright": {
+        "n": 10,
+        "passed": 10,
+        "passRate": 1,
+        "medianWallSec": 3.6620268335,
+        "avgWallSec": 4.1139543167,
+        "medianLlmSec": 1.179252104500003,
+        "medianToolSec": 1.2717932715000098,
+        "avgTurns": 3.8,
+        "avgToolCalls": 3.8,
+        "avgPromptTokens": 25553.3,
+        "avgCompletionTokens": 229.1,
+        "avgTotalTokens": 25782.4,
+        "avgPayloadKb": 9.3330078125,
+        "maxPayloadKb": 72.3095703125,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.027507610000000005
+      }
+    },
+    "webvoyager": {
+      "aipex": {
+        "n": 15,
+        "passed": 12,
+        "passRate": 0.8,
+        "medianWallSec": 15.693311917000003,
+        "avgWallSec": 19.9307890696,
+        "medianLlmSec": 5.0485981260000266,
+        "medianToolSec": 4.34403179199982,
+        "avgTurns": 13,
+        "avgToolCalls": 12.133333333333333,
+        "avgPromptTokens": 272089.4666666667,
+        "avgCompletionTokens": 1228.2666666666667,
+        "avgTotalTokens": 273317.73333333334,
+        "avgPayloadKb": 50.41158854166667,
+        "maxPayloadKb": 67.076171875,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.3567887400000001
+      },
+      "playwright": {
+        "n": 15,
+        "passed": 10,
+        "passRate": 0.6666666666666666,
+        "medianWallSec": 15.090018917000037,
+        "avgWallSec": 18.770315602733326,
+        "medianLlmSec": 4.593281332999991,
+        "medianToolSec": 6.37986841799994,
+        "avgTurns": 9.866666666666667,
+        "avgToolCalls": 8.933333333333334,
+        "avgPromptTokens": 170380.53333333333,
+        "avgCompletionTokens": 917.8,
+        "avgTotalTokens": 171298.33333333334,
+        "avgPayloadKb": 49.1609375,
+        "maxPayloadKb": 66.1962890625,
+        "truncatedCount": 0,
+        "errorRuns": 0,
+        "totalCostUsd": 0.23683285999999998
+      }
+    }
+  },
+  "coldStart": {
+    "generatedAt": "2026-12-27T01:03:20.548Z",
+    "coldStart": {
+      "trials": [
+        {
+          "runner": "aipex",
+          "connectMs": 120.722834,
+          "openPageMs": 519.864834,
+          "discoverElementMs": 472.536959,
+          "totalColdToDoneMs": 1118.971125,
+          "payloadChars": 709,
+          "found": true
+        },
+        {
+          "runner": "playwright",
+          "connectMs": 149.57212499999991,
+          "openPageMs": 1261.9085000000002,
+          "discoverElementMs": 117.52358300000014,
+          "totalColdToDoneMs": 1529.44025,
+          "payloadChars": 245409,
+          "found": true
+        },
+        {
+          "runner": "playwright",
+          "connectMs": 139.41883300000018,
+          "openPageMs": 1069.4914160000003,
+          "discoverElementMs": 115.24570900000072,
+          "totalColdToDoneMs": 1324.4460830000003,
+          "payloadChars": 245409,
+          "found": true
+        },
+        {
+          "runner": "aipex",
+          "connectMs": 95.82291700000042,
+          "openPageMs": 519.5990419999998,
+          "discoverElementMs": 430.59299999999985,
+          "totalColdToDoneMs": 1048.8896670000004,
+          "payloadChars": 709,
+          "found": true
+        },
+        {
+          "runner": "aipex",
+          "connectMs": 85.23279199999979,
+          "openPageMs": 516.622875,
+          "discoverElementMs": 444.515625,
+          "totalColdToDoneMs": 1048.670916,
+          "payloadChars": 709,
+          "found": true
+        },
+        {
+          "runner": "playwright",
+          "connectMs": 140.489458,
+          "openPageMs": 1076.6405840000007,
+          "discoverElementMs": 115.03254200000083,
+          "totalColdToDoneMs": 1332.546875,
+          "payloadChars": 245409,
+          "found": true
+        },
+        {
+          "runner": "playwright",
+          "connectMs": 139.45404099999905,
+          "openPageMs": 1053.828375000001,
+          "discoverElementMs": 114.33195800000067,
+          "totalColdToDoneMs": 1308.0280000000002,
+          "payloadChars": 245409,
+          "found": true
+        },
+        {
+          "runner": "aipex",
+          "connectMs": 99.52716599999985,
+          "openPageMs": 517.9844169999997,
+          "discoverElementMs": 469.9853340000009,
+          "totalColdToDoneMs": 1090.721125,
+          "payloadChars": 709,
+          "found": true
+        },
+        {
+          "runner": "aipex",
+          "connectMs": 86.01483300000109,
+          "openPageMs": 516.7282500000001,
+          "discoverElementMs": 452.52629200000047,
+          "totalColdToDoneMs": 1057.8351250000014,
+          "payloadChars": 709,
+          "found": true
+        },
+        {
+          "runner": "playwright",
+          "connectMs": 139.82591700000012,
+          "openPageMs": 1051.502375,
+          "discoverElementMs": 112.64758400000028,
+          "totalColdToDoneMs": 1304.505165999999,
+          "payloadChars": 245409,
+          "found": true
+        }
+      ],
+      "aipex": {
+        "connectMs": {
+          "n": 5,
+          "mean": 97.5,
+          "p50": 95.8,
+          "p95": 120.7,
+          "min": 85.2,
+          "max": 120.7
+        },
+        "openPageMs": {
+          "n": 5,
+          "mean": 518.2,
+          "p50": 518,
+          "p95": 519.9,
+          "min": 516.6,
+          "max": 519.9
+        },
+        "discoverElementMs": {
+          "n": 5,
+          "mean": 454,
+          "p50": 452.5,
+          "p95": 472.5,
+          "min": 430.6,
+          "max": 472.5
+        },
+        "totalColdToDoneMs": {
+          "n": 5,
+          "mean": 1073,
+          "p50": 1057.8,
+          "p95": 1119,
+          "min": 1048.7,
+          "max": 1119
+        },
+        "payloadChars": {
+          "n": 5,
+          "mean": 709,
+          "p50": 709,
+          "p95": 709,
+          "min": 709,
+          "max": 709
+        }
+      },
+      "playwright": {
+        "connectMs": {
+          "n": 5,
+          "mean": 141.8,
+          "p50": 139.8,
+          "p95": 149.6,
+          "min": 139.4,
+          "max": 149.6
+        },
+        "openPageMs": {
+          "n": 5,
+          "mean": 1102.7,
+          "p50": 1069.5,
+          "p95": 1261.9,
+          "min": 1051.5,
+          "max": 1261.9
+        },
+        "discoverElementMs": {
+          "n": 5,
+          "mean": 115,
+          "p50": 115,
+          "p95": 117.5,
+          "min": 112.6,
+          "max": 117.5
+        },
+        "totalColdToDoneMs": {
+          "n": 5,
+          "mean": 1359.8,
+          "p50": 1324.4,
+          "p95": 1529.4,
+          "min": 1304.5,
+          "max": 1529.4
+        },
+        "payloadChars": {
+          "n": 5,
+          "mean": 245409,
+          "p50": 245409,
+          "p95": 245409,
+          "min": 245409,
+          "max": 245409
+        }
+      }
+    },
+    "warmPrimitives": {
+      "small_100::aipex": {
+        "scale": "small_100",
+        "url": "http://127.0.0.1:4101/miniwob/enter-text.html?seed=42&runId=warm-small&timeout=300000",
+        "runner": "aipex",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 1.2,
+          "p50": 1.2,
+          "p95": 1.5,
+          "min": 0.9,
+          "max": 1.5
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 310,
+          "p50": 310,
+          "p95": 310,
+          "min": 310,
+          "max": 310
+        }
+      },
+      "small_100::playwright": {
+        "scale": "small_100",
+        "url": "http://127.0.0.1:4101/miniwob/enter-text.html?seed=42&runId=warm-small&timeout=300000",
+        "runner": "playwright",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 3.7,
+          "p50": 3.3,
+          "p95": 7.4,
+          "min": 1.9,
+          "max": 7.4
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 654,
+          "p50": 654,
+          "p95": 654,
+          "min": 654,
+          "max": 654
+        }
+      },
+      "medium_1000::aipex": {
+        "scale": "medium_1000",
+        "url": "http://127.0.0.1:4101/cap/medium-dom-1000?runId=warm-med",
+        "runner": "aipex",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 8.7,
+          "p50": 8.8,
+          "p95": 12.6,
+          "min": 6.6,
+          "max": 12.6
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 705,
+          "p50": 705,
+          "p95": 705,
+          "min": 705,
+          "max": 705
+        },
+        "fillLatencyMs": {
+          "n": 5,
+          "mean": 1.5,
+          "p50": 1.3,
+          "p95": 3,
+          "min": 0.9,
+          "max": 3
+        },
+        "clickLatencyMs": {
+          "n": 5,
+          "mean": 2.3,
+          "p50": 1.8,
+          "p95": 4.7,
+          "min": 1.6,
+          "max": 4.7
+        }
+      },
+      "medium_1000::playwright": {
+        "scale": "medium_1000",
+        "url": "http://127.0.0.1:4101/cap/medium-dom-1000?runId=warm-med",
+        "runner": "playwright",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 15.7,
+          "p50": 15,
+          "p95": 21,
+          "min": 13.9,
+          "max": 21
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 51236,
+          "p50": 51236,
+          "p95": 51236,
+          "min": 51236,
+          "max": 51236
+        }
+      },
+      "large_5000::aipex": {
+        "scale": "large_5000",
+        "url": "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=warm-large",
+        "runner": "aipex",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 33.2,
+          "p50": 32.8,
+          "p95": 38.5,
+          "min": 31.7,
+          "max": 38.5
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 709,
+          "p50": 709,
+          "p95": 709,
+          "min": 709,
+          "max": 709
+        },
+        "fillLatencyMs": {
+          "n": 5,
+          "mean": 1.3,
+          "p50": 1.3,
+          "p95": 1.7,
+          "min": 1.2,
+          "max": 1.7
+        },
+        "clickLatencyMs": {
+          "n": 5,
+          "mean": 2.9,
+          "p50": 2.4,
+          "p95": 5,
+          "min": 2.1,
+          "max": 5
+        }
+      },
+      "large_5000::playwright": {
+        "scale": "large_5000",
+        "url": "http://127.0.0.1:4101/cap/cap-large-dom-5000?runId=warm-large",
+        "runner": "playwright",
+        "discoverLatencyMs": {
+          "n": 10,
+          "mean": 68.3,
+          "p50": 67.4,
+          "p95": 72,
+          "min": 65.2,
+          "max": 72
+        },
+        "discoverPayloadChars": {
+          "n": 10,
+          "mean": 257414,
+          "p50": 257414,
+          "p95": 257414,
+          "min": 257414,
+          "max": 257414
+        }
+      }
+    }
+  }
+}

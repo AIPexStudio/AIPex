@@ -23,7 +23,19 @@ AIPex is split into layers so each stays focused:
 
 ## Features
 
-### 1) `allBrowserTools` (32 tools)
+### 1) Browser tool profiles
+
+| Export | Focus-mode size | Usage |
+| --- | ---: | --- |
+| `leanBrowserTools` | 15 | The extension starts here. Use `navigate(action="switch")` to focus a tab and `read_page(mode="content" \| "metadata" \| "editor")` for read-only access. |
+| `compactBrowserTools` | 18 | Keeps the separate switch, content, metadata and editor tools. |
+| `allBrowserTools` | 25 | Full compatibility catalog used by `registerDefaultBrowserTools` and the default MCP bridge. |
+
+Choose a profile in the extension's automation mode menu. The selection applies to the next user turn. The two smaller profiles can add `computer`, `highlight`, `download`, `ungroup_tabs`, `intervention`, `skill` and `execute_skill_script` based on the task and run state. Background mode excludes screenshots and coordinate actions and rejects requests to switch the active tab. Pass a tab ID directly for background work.
+
+For interactive tasks, use `search_elements` for both visible text and control UIDs. To continue a long result, repeat the same query with `offset` set to the returned `nextOffset`. Run a fresh search after page changes. For articles and tables, `read_page` in content mode reads the current view without clicking. Specify `tabId` and `uid` in editor mode. For explicit in-page tab traversal, choose the 18 or 25 profile and use `extract_page_data`.
+
+#### Full catalog
 
 `allBrowserTools` is a curated bundle of `FunctionTool`s that an agent can call.
 It includes:
@@ -36,19 +48,22 @@ It includes:
 - **Human-in-the-loop interventions**: request/cancel interventions
 - **Skills**: load/execute skill scripts
 
-Tool names included (strings used for tool-calling):
+Each grouped tool takes an `action` from the options below. Call `findBrowserTool(name)` to resolve an individual legacy name when replaying an older call.
 
-- Tabs (7): `get_all_tabs`, `get_current_tab`, `create_new_tab`, `get_tab_info`, `close_tab`, `organize_tabs`, `ungroup_tabs`
-- UI ops (7): `search_elements`, `click`, `fill_element_by_uid`, `get_editor_value`, `fill_form`, `hover_element_by_uid`, `computer`
-- Page (4): `get_page_metadata`, `scroll_to_element`, `highlight_element`, `highlight_text_inline`
-- Screenshot (2): `capture_screenshot`, `capture_tab_screenshot`
-- Download (2): `download_image`, `download_chat_images`
-- Interventions (4): `list_interventions`, `get_intervention_info`, `request_intervention`, `cancel_intervention`
-- Skills (6): `load_skill`, `execute_skill_script`, and 4 other skill tools
+| Area | Tools and actions |
+| --- | --- |
+| Tabs | `get_tabs` (all, current, info), `navigate` (new, go, back, reload), `switch_to_tab`, `close_tab`, `ungroup_tabs` |
+| Interaction | `search_elements`, `click`, `fill` (text, form, select), `get_editor_value`, `hover_element_by_uid`, `drag_and_drop`, `press_key`, `upload_file_to_input`, `computer` |
+| Page | `extract_page_data`, `get_page_metadata`, `evaluate_script`, `wait_for`, `scroll_to_element`, `highlight` (element, text) |
+| Images | `screenshot` (active, tab, highlight), `download` (image, chat) |
+| Human assistance | `intervention` (list, info, request, cancel) |
+| Skills | `skill` (list, info, load, reference, asset), `execute_skill_script` |
+
+For a read-only current view with the older API, use `extract_page_data` with `includeTabs=false`, `includeRawText=true` and no `targetTab`.
 
 **Disabled tools** (exist in code but not in default bundle):
 
-- `switch_to_tab`: causes context switching issues
+- `organize_tabs`: stub
 - `duplicate_tab`: not enabled
 - `wait`: deprecated, replaced by `computer` tool's wait action
 - `capture_screenshot_to_clipboard`: not enabled
