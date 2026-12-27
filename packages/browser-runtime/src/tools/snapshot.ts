@@ -36,12 +36,12 @@ export const searchElementsTool = tool({
   description: `[FAST - USE FIRST] Search for elements in the current page using a query string with grep/glob pattern support. Returns all matching elements with their UIDs for direct interaction via click/fill_element_by_uid.
 
 Example queries:
-- Broad scan: '{button,link,input,textbox,StaticText}*'
+- Broad scan (text + interactive UIDs in 1 call): '{button,link,input,textbox,StaticText}*' (or '*' on compact forms/widgets)
 - Find buttons: 'button*' or '*[Ss]ubmit*'
 - Find inputs: '{input,textbox,textarea,select}*'
 - Find by text: '*login*', '*search*'
 
-This is the PREFERRED first step for page interaction - faster and more reliable than screenshots.`,
+On interactive widgets, use this instead of extract_page_data so you get both visible text and element UIDs in 1 turn. This is the PREFERRED first step for page interaction - faster and more reliable than screenshots.`,
   parameters: z.object({
     tabId: z.number().describe("The ID of the tab to search the elements in"),
     query: z
