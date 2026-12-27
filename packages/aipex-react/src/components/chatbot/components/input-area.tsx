@@ -1,3 +1,8 @@
+import {
+  AI_PROVIDERS,
+  type AIProviderKey,
+  detectProviderFromHost,
+} from "@aipexstudio/aipex-core";
 import type { ChatStatus } from "ai";
 import { ClockIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -75,6 +80,11 @@ export function DefaultInputArea({
   const [isLoadingModels, setIsLoadingModels] = useState(false);
 
   useEffect(() => {
+    if (settings.byokEnabled) {
+      setIsLoadingModels(false);
+      return;
+    }
+
     let cancelled = false;
     setIsLoadingModels(true);
     fetchModelsForSelector()
@@ -105,7 +115,7 @@ export function DefaultInputArea({
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [settings.byokEnabled]);
 
   const enabledCustomModels = useMemo(() => {
     // Always collect enabled BYOK models regardless of byokEnabled flag,
@@ -211,11 +221,28 @@ export function DefaultInputArea({
       );
 
       if (customConfig) {
-        // BYOK model selected → switch to BYOK mode with this config
+        let nextAiProvider: AIProviderKey;
+        if (customConfig.providerType === "google") {
+          nextAiProvider = "google";
+        } else if (customConfig.providerType === "claude") {
+          nextAiProvider = "anthropic";
+        } else if (customConfig.id?.startsWith("builtin-")) {
+          const candidate = customConfig.id.slice(
+            "builtin-".length,
+          ) as AIProviderKey;
+          nextAiProvider = candidate in AI_PROVIDERS ? candidate : "openai";
+        } else if (customConfig.aiHost) {
+          nextAiProvider = detectProviderFromHost(customConfig.aiHost);
+        } else {
+          nextAiProvider = "openai";
+        }
+
+        // BYOK model selected → switch to BYOK mode with full provider config
         void updateSettings({
           aiModel: trimmed,
           aiToken: customConfig.aiToken,
           aiHost: customConfig.aiHost ?? "",
+          aiProvider: nextAiProvider,
           providerType: customConfig.providerType,
           byokEnabled: true,
         });

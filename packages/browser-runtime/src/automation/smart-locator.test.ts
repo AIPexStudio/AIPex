@@ -137,7 +137,7 @@ describe("SmartLocator", () => {
             expect(params.functionDeclaration).toContain("keyup");
             expect(params.functionDeclaration).toContain("type === 'date'");
             expect(params.functionDeclaration).toContain("type === 'time'");
-            return { result: { value: "filled" } };
+            return { result: { value: { status: "filled" } } };
           }
           if (command === "Runtime.releaseObject") return undefined;
           return undefined;
@@ -166,7 +166,7 @@ describe("SmartLocator", () => {
         if (command === "Runtime.callFunctionOn") {
           if (!clickedViaJs) {
             clickedViaJs = true;
-            return { result: { value: "readonly" } };
+            return { result: { value: { status: "readonly" } } };
           }
           return { result: { value: true } };
         }
@@ -191,7 +191,12 @@ describe("SmartLocator", () => {
         if (command === "DOM.getBoxModel") return {};
         if (command === "Runtime.callFunctionOn") {
           callCount++;
-          return { result: { value: true } };
+          return {
+            result: {
+              value:
+                callCount === 1 ? { readOnly: true, tagName: "INPUT" } : true,
+            },
+          };
         }
         return undefined;
       });
@@ -212,7 +217,7 @@ describe("SmartLocator", () => {
           if (command === "DOM.resolveNode")
             return { object: { objectId: "obj1" } };
           if (command === "Runtime.callFunctionOn")
-            return { result: { value: false } };
+            return { result: { value: { readOnly: false, tagName: "INPUT" } } };
           if (command === "Runtime.evaluate")
             return { result: { value: true } };
           return undefined;
@@ -254,6 +259,70 @@ describe("SmartLocator", () => {
       });
 
       await expect(locator.fill("test value")).rejects.toThrow();
+    });
+
+    it("should fail on unmatched <select> option without falling back to insertText", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      const calls: Array<{ command: string; params: any }> = [];
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          calls.push({ command, params });
+          if (command === "DOM.resolveNode") {
+            return { object: { objectId: "obj-select" } };
+          }
+          if (command === "Runtime.callFunctionOn") {
+            return {
+              result: {
+                value: {
+                  status: "select_not_found",
+                  available: ["Red [r]", "Blue [b]"],
+                },
+              },
+            };
+          }
+          return undefined;
+        },
+      );
+
+      await expect(locator.fill("Green")).rejects.toThrow(
+        /Option "Green" not found in <select>.*Red \[r\], Blue \[b\]/,
+      );
+      expect(calls.some((c) => c.command === "Input.insertText")).toBe(false);
+      expect(calls.some((c) => c.command === "DOM.focus")).toBe(false);
+    });
+
+    it("should fail on unmatched <select> option in keystrokes mode too", async () => {
+      const locator = new SmartLocator(tabId, mockNode, backendDOMNodeId);
+      const calls: Array<{ command: string; params: any }> = [];
+
+      mockSendCommand.mockImplementation(
+        async (command: string, params: any) => {
+          calls.push({ command, params });
+          if (command === "DOM.resolveNode") {
+            return { object: { objectId: "obj-select" } };
+          }
+          if (command === "Runtime.callFunctionOn") {
+            const callIdx = calls.filter(
+              (c) => c.command === "Runtime.callFunctionOn",
+            ).length;
+            return {
+              result: {
+                value:
+                  callIdx === 1
+                    ? { readOnly: false, tagName: "SELECT" }
+                    : { status: "select_not_found", available: ["A", "B"] },
+              },
+            };
+          }
+          return undefined;
+        },
+      );
+
+      await expect(
+        locator.fill("Z", { typeMode: "keystrokes" }),
+      ).rejects.toThrow(/Option "Z" not found in <select>/);
+      expect(calls.some((c) => c.command === "Input.insertText")).toBe(false);
     });
   });
 

@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAIProvider, createEmptyToolArgsFinalizer } from "./ai-provider";
+import {
+  createAIProvider,
+  createEmptyToolArgsFinalizer,
+  resolveProviderSdk,
+} from "./ai-provider";
 
 // Provide minimal mock for import.meta.env
 vi.stubGlobal("import", { meta: { env: { PROD: false } } });
@@ -108,6 +112,35 @@ describe("createAIProvider", () => {
         aiHost: "https://my-proxy.example.com",
       });
       expect(provider).toBeDefined();
+    });
+
+    it("uses providerType as authoritative SDK selector when switching BYOK models", () => {
+      expect(
+        resolveProviderSdk({
+          aiProvider: "openai",
+          providerType: "google",
+          aiModel: "gemini-2.5-flash",
+          aiToken: "AIza-test",
+        }),
+      ).toBe("google");
+
+      expect(
+        resolveProviderSdk({
+          aiProvider: "openai",
+          providerType: "claude",
+          aiModel: "claude-sonnet-4",
+          aiToken: "sk-ant-test",
+        }),
+      ).toBe("anthropic");
+
+      expect(
+        resolveProviderSdk({
+          aiProvider: "google",
+          providerType: "openai",
+          aiModel: "gpt-4o",
+          aiToken: "sk-test",
+        }),
+      ).toBe("openai");
     });
   });
 });

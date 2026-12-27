@@ -36,7 +36,7 @@
 
 - **Zero Migration**: No new browser to install. No new workflow to learn.
 - **Open Source**: MIT licensed. Fully transparent, auditable, and extensible.
-- **Privacy First**: Your data never leaves your machine. Bring Your Own Key (BYOK).
+- **Privacy First (BYOK Mode)**: In BYOK mode, prompts and page snapshots go directly from your browser to your configured LLM endpoint (including local Ollama/vLLM), with conversation history stored locally in IndexedDB — no AIPex relay server. An optional hosted proxy (`claudechrome.com`) is available if you prefer zero-setup sign-in.
 - **Agent Ready**: MCP, skills, and the built-in `browser-cli` share the same local browser runtime.
 
 ---

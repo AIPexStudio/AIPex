@@ -681,27 +681,215 @@ export const selectOptionTool = tool({
       ),
   }),
   execute: async ({ tabId, uid, value, label, returnSnapshot }) => {
-    const target = (value ?? label ?? "").trim();
-    if (!target) {
+    const wantValue = value?.trim();
+    const wantLabel = label?.trim();
+    if (!wantValue && !wantLabel) {
       throw new Error("Either value or label must be provided.");
     }
-    const handle = await getElementByUid(tabId, uid);
-    if (!handle) {
+
+    const cleanUid = normalizeUid(uid);
+    let snapshot = snapshotProvider.getSnapshot(tabId);
+    if (!snapshot) {
+      snapshot = await snapshotProvider.createSnapshot(tabId);
+    }
+    const node = snapshotProvider.getNodeByUid(tabId, cleanUid);
+    if (!node) {
       throw new Error(
-        "Element not found in current snapshot. Call search_elements first.",
+        `No element found for UID "${cleanUid}" in the snapshot; call search_elements again.`,
       );
     }
-    try {
-      await handle.asLocator().fill(target);
+
+    const mode = await snapshotProvider.getSnapshotMode();
+    if (mode === "dom") {
+      const target = wantValue ?? wantLabel!;
+      const res = await chrome.scripting.executeScript({
+        target: {
+          tabId,
+          ...(node.domFrameId !== undefined
+            ? { frameIds: [node.domFrameId] }
+            : {}),
+        },
+        args: [cleanUid, wantValue ?? null, wantLabel ?? null],
+        func: (
+          id: string,
+          v: string | null,
+          l: string | null,
+        ): {
+          ok: boolean;
+          error?: string;
+          selectedValue?: string;
+          selectedLabel?: string;
+        } => {
+          const el = document.querySelector(
+            `[data-aipex-nodeid="${CSS.escape(id)}"]`,
+          );
+          if (!el) return { ok: false, error: `Element UID "${id}" not found` };
+          if (el.tagName.toUpperCase() !== "SELECT") {
+            return {
+              ok: false,
+              error: `Element UID "${id}" is <${el.tagName.toLowerCase()}>, not a <select> element.`,
+            };
+          }
+          const sel = el as HTMLSelectElement;
+          const opts = Array.from(sel.options || []);
+          const match =
+            (v !== null
+              ? opts.find((o) => o.value === v) ||
+                opts.find((o) => o.value.toLowerCase() === v.toLowerCase())
+              : undefined) ||
+            (l !== null
+              ? opts.find((o) => (o.textContent || "").trim() === l) ||
+                opts.find(
+                  (o) =>
+                    (o.textContent || "").trim().toLowerCase() ===
+                    l.toLowerCase(),
+                )
+              : undefined);
+          if (!match) {
+            const avail = opts
+              .slice(0, 15)
+              .map((o) => {
+                const lbl = (o.textContent || "").trim();
+                return o.value === lbl ? o.value : `${lbl} [${o.value}]`;
+              })
+              .join(", ");
+            return {
+              ok: false,
+              error: `Option "${v ?? l}" not found in <select>. Available options: ${avail}`,
+            };
+          }
+          sel.value = match.value;
+          match.selected = true;
+          sel.dispatchEvent(new Event("input", { bubbles: true }));
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+          if (sel.value !== match.value) {
+            return {
+              ok: false,
+              error: `Selection did not stick for option "${match.value}" (current value: "${sel.value}").`,
+            };
+          }
+          return {
+            ok: true,
+            selectedValue: match.value,
+            selectedLabel: (match.textContent || "").trim(),
+          };
+        },
+      });
+      const out = res[0]?.result;
+      if (!out?.ok) {
+        throw new Error(out?.error || `Failed to select option "${target}"`);
+      }
       snapshotProvider.invalidateSnapshotFreshness(tabId);
       const postAction = await resolvePostActionContext(tabId, returnSnapshot);
       return {
         success: true,
-        message: `Selected option "${target}" successfully`,
+        selectedValue: out.selectedValue,
+        selectedLabel: out.selectedLabel,
+        message: `Selected option "${out.selectedLabel ?? out.selectedValue}" (value="${out.selectedValue}") successfully`,
+        ...postAction,
+      };
+    }
+
+    if (!node.backendDOMNodeId) {
+      throw new Error(
+        `backendDOMNodeId not available for UID "${cleanUid}". Call search_elements again.`,
+      );
+    }
+    const attached = await debuggerManager.safeAttachDebugger(tabId);
+    if (!attached) {
+      throw new Error("Failed to attach debugger");
+    }
+    const cdp = new CdpCommander(tabId, node.sessionId);
+    let objectId: string | undefined;
+    try {
+      await cdp.sendCommand("DOM.enable", {});
+      const resolved = await cdp.sendCommand<{
+        object?: { objectId?: string };
+      }>("DOM.resolveNode", { backendNodeId: node.backendDOMNodeId });
+      objectId = resolved?.object?.objectId;
+      if (!objectId) {
+        throw new Error(`Could not resolve <select> element UID "${cleanUid}"`);
+      }
+      const evalRes = await cdp.sendCommand<{
+        result?: {
+          value?: {
+            ok: boolean;
+            error?: string;
+            selectedValue?: string;
+            selectedLabel?: string;
+          };
+        };
+      }>("Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function(v, l) {
+          const el = this;
+          if (!el || !el.tagName || el.tagName.toUpperCase() !== 'SELECT') {
+            return {
+              ok: false,
+              error: 'Target element is <' + (el && el.tagName ? el.tagName.toLowerCase() : 'unknown') + '>, not a <select> element.'
+            };
+          }
+          const opts = Array.from(el.options || []);
+          const match =
+            (v !== null
+              ? opts.find(o => o.value === v) ||
+                opts.find(o => o.value.toLowerCase() === v.toLowerCase())
+              : undefined) ||
+            (l !== null
+              ? opts.find(o => (o.textContent || '').trim() === l) ||
+                opts.find(o => (o.textContent || '').trim().toLowerCase() === l.toLowerCase())
+              : undefined);
+          if (!match) {
+            const avail = opts.slice(0, 15).map(o => {
+              const lbl = (o.textContent || '').trim();
+              return o.value === lbl ? o.value : lbl + ' [' + o.value + ']';
+            }).join(', ');
+            return {
+              ok: false,
+              error: 'Option "' + (v !== null ? v : l) + '" not found in <select>. Available options: ' + avail
+            };
+          }
+          el.value = match.value;
+          match.selected = true;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          if (el.value !== match.value) {
+            return {
+              ok: false,
+              error: 'Selection did not stick for option "' + match.value + '" (current value: "' + el.value + '").'
+            };
+          }
+          return {
+            ok: true,
+            selectedValue: match.value,
+            selectedLabel: (match.textContent || '').trim()
+          };
+        }`,
+        arguments: [{ value: wantValue ?? null }, { value: wantLabel ?? null }],
+        returnByValue: true,
+      });
+      const out = evalRes?.result?.value;
+      if (!out?.ok) {
+        throw new Error(
+          out?.error || `Failed to select option "${wantValue ?? wantLabel}"`,
+        );
+      }
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
+      return {
+        success: true,
+        selectedValue: out.selectedValue,
+        selectedLabel: out.selectedLabel,
+        message: `Selected option "${out.selectedLabel ?? out.selectedValue}" (value="${out.selectedValue}") successfully`,
         ...postAction,
       };
     } finally {
-      handle.dispose();
+      if (objectId) {
+        await cdp
+          .sendCommand("Runtime.releaseObject", { objectId })
+          .catch(() => {});
+      }
+      debuggerManager.safeDetachDebugger(tabId, false);
     }
   },
 });

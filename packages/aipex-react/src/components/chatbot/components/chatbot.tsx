@@ -144,6 +144,7 @@ export function ChatbotProvider({
       reset: chatState.reset,
       regenerate: chatState.regenerate,
       setMessages: chatState.setMessages,
+      loadConversation: chatState.loadConversation,
     }),
     [chatState, wrappedSendMessage],
   );
