@@ -50,6 +50,10 @@ function validateHostUrl(url: string | undefined): string | undefined {
 
   // Block common internal/private hostnames
   const hostname = parsed.hostname.toLowerCase();
+  if (hostname.replace(/\.$/, "") === "your-resource.openai.azure.com") {
+    throw new Error("Replace YOUR-RESOURCE with your Azure resource name");
+  }
+
   const blocked = [
     "localhost",
     "127.0.0.1",
@@ -146,7 +150,12 @@ export function createAIProvider(settings: AppSettings) {
 
   switch (sdk) {
     case "anthropic":
-      return createAnthropic({ apiKey, baseURL });
+      // Older presets used the bare origin. The SDK appends only /messages.
+      return createAnthropic({
+        apiKey,
+        baseURL:
+          baseURL === "https://api.anthropic.com" ? `${baseURL}/v1` : baseURL,
+      });
     case "google":
       return createGoogleGenerativeAI({ apiKey, baseURL });
     case "openai":

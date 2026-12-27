@@ -29,6 +29,16 @@ export interface TranslationResources {
     hostPlaceholder: string;
     tokenPlaceholder: string;
     modelPlaceholder: string;
+    apiFormat: string;
+    protocolMismatch: string;
+    presets: string;
+    modelDocs: string;
+    modelHint: string;
+    customHint: string;
+    deploymentName: string;
+    azureHint: string;
+    replicateHint: string;
+    providerHost: string;
     saveSuccess: string;
     saveError: string;
     testConnection: string;
@@ -249,6 +259,16 @@ export type BaseTranslationKey =
   | "settings.hostPlaceholder"
   | "settings.tokenPlaceholder"
   | "settings.modelPlaceholder"
+  | "settings.apiFormat"
+  | "settings.protocolMismatch"
+  | "settings.presets"
+  | "settings.modelDocs"
+  | "settings.modelHint"
+  | "settings.customHint"
+  | "settings.deploymentName"
+  | "settings.azureHint"
+  | "settings.replicateHint"
+  | "settings.providerHost"
   | "settings.saveSuccess"
   | "settings.saveError"
   | "settings.testConnection"

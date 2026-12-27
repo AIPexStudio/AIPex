@@ -1,13 +1,9 @@
-import {
-  AI_PROVIDERS,
-  type AIProviderKey,
-  type CustomModelConfig,
-  detectProviderFromHost,
-} from "@aipexstudio/aipex-core";
+import type { CustomModelConfig } from "@aipexstudio/aipex-core";
 import type { ChatStatus } from "ai";
 import { ClockIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "../../../i18n/context";
+import { configuredProfiles, resolveProviderKey } from "../../../lib/byok";
 import { fetchModelsForSelector, onModelListChange } from "../../../lib/models";
 import { cn } from "../../../lib/utils";
 import type { ContextItem, InputAreaProps } from "../../../types";
@@ -135,7 +131,7 @@ export function DefaultInputArea({
       const byokConfigs = new Map<string, CustomModelConfig>();
       const byokModelEntries: Array<{ name: string; value: string }> = [];
       let selectedModel = byok ? "" : current;
-      for (const model of settings.customModels ?? []) {
+      for (const model of configuredProfiles(settings)) {
         const modelId = model.aiModel?.trim();
         if (!model.enabled || !modelId || !model.aiToken?.trim()) continue;
         let value = modelId;
@@ -208,28 +204,12 @@ export function DefaultInputArea({
       const customConfig = byokConfigs.get(trimmed);
 
       if (customConfig) {
-        let nextAiProvider: AIProviderKey;
-        if (customConfig.providerType === "google") {
-          nextAiProvider = "google";
-        } else if (customConfig.providerType === "claude") {
-          nextAiProvider = "anthropic";
-        } else if (customConfig.id?.startsWith("builtin-")) {
-          const candidate = customConfig.id.slice(
-            "builtin-".length,
-          ) as AIProviderKey;
-          nextAiProvider = candidate in AI_PROVIDERS ? candidate : "openai";
-        } else if (customConfig.aiHost) {
-          nextAiProvider = detectProviderFromHost(customConfig.aiHost);
-        } else {
-          nextAiProvider = "openai";
-        }
-
         // BYOK model selected → switch to BYOK mode with full provider config
         void updateSettings({
           aiModel: customConfig.aiModel.trim(),
           aiToken: customConfig.aiToken,
           aiHost: customConfig.aiHost ?? "",
-          aiProvider: nextAiProvider,
+          aiProvider: resolveProviderKey(customConfig),
           providerType: customConfig.providerType,
           byokEnabled: true,
           providerEnabled: true,
@@ -237,9 +217,13 @@ export function DefaultInputArea({
         return;
       }
 
-      // Keep legacy credentials if no saved profile exists to switch back to.
+      // Save the legacy profile before replacing the only copy of its model ID.
+      const activeProfile = byokConfigs.get(selectedModel);
       void updateSettings({
-        ...(byokConfigs.has(selectedModel) && {
+        ...(activeProfile && {
+          ...(!settings.customModels?.length && {
+            customModels: [activeProfile],
+          }),
           aiHost: "",
           aiToken: "",
           aiProvider: "openai",
@@ -250,7 +234,7 @@ export function DefaultInputArea({
         providerEnabled: false,
       });
     },
-    [selectedModel, byokConfigs, updateSettings],
+    [selectedModel, byokConfigs, updateSettings, settings.customModels],
   );
 
   // Map status to ChatStatus type
