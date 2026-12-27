@@ -9,6 +9,7 @@ import { SYSTEM_PROMPT } from "@aipexstudio/aipex-react/components/chatbot/const
 import {
   allBrowserProviders,
   IndexedDBStorage,
+  interactionGuide,
 } from "@aipexstudio/browser-runtime";
 import { useCallback, useMemo } from "react";
 import {
@@ -71,7 +72,7 @@ export function useBrowserContextProviders() {
  * Browser-specific agent configuration
  */
 export const BROWSER_AGENT_CONFIG = {
-  instructions: SYSTEM_PROMPT,
+  instructions: [SYSTEM_PROMPT, interactionGuide].join("\n"),
   agentOptions: { resolveTools: resolveBrowserTools },
   name: "AIPex Browser Assistant",
   maxTurns: 2000,

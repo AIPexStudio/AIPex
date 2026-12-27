@@ -8,9 +8,11 @@ import {
   allBrowserTools,
   ChromeStorageAdapter,
   compactBrowserTools,
+  createToolProgress,
   getActiveTab,
   interventionManager,
   leanBrowserTools,
+  normalizeTabId,
   skillManager,
   skillStorage,
 } from "@aipexstudio/browser-runtime";
@@ -87,8 +89,9 @@ export async function resolveBrowserTools(
   let screenshotTab: { id: number; url: string } | undefined;
   const loadedSkills = new Map<string, string[]>();
   let blocked = requestsHelp.test(message);
-  let lastScript: string | undefined;
-  let repeats = 0;
+  const progress = createToolProgress();
+  // The SDK can dispatch multiple calls from one model response concurrently.
+  const pending = new Set<string>();
 
   async function enabled(name: string) {
     switch (name) {
@@ -122,8 +125,6 @@ export async function resolveBrowserTools(
             blocked ||
             Boolean(interventionManager.getCurrentIntervention()))
         );
-      case "evaluate_script":
-        return repeats < 3;
       default:
         return true;
     }
@@ -134,7 +135,11 @@ export async function resolveBrowserTools(
     return {
       ...tool,
       async isEnabled(...args) {
-        return (await enabled(name)) && tool.isEnabled(...args);
+        return (
+          !progress.paused(name) &&
+          (await enabled(name)) &&
+          tool.isEnabled(...args)
+        );
       },
       async invoke(context, input, details) {
         // Recheck at dispatch: the mode can change while the model is streaming.
@@ -144,8 +149,20 @@ export async function resolveBrowserTools(
             error: `${name} is unavailable in the current mode or state.`,
           };
         }
-        const params = safeJsonParse<Record<string, unknown>>(input);
-        let command = input;
+        const parsed = safeJsonParse<Record<string, unknown>>(input);
+        let params = parsed ? normalizeTabId(parsed) : undefined;
+        if (
+          params &&
+          params.tabId === undefined &&
+          (name === "wait_for" ||
+            (name === "read_page" && params.mode === "content"))
+        ) {
+          const active = await getActiveTab().catch(() => undefined);
+          if (active?.id != null) params = { ...params, tabId: active.id };
+        }
+        const reason = progress.check(name, params ?? {});
+        if (reason) return { success: false, error: reason };
+        let command = params === parsed ? input : JSON.stringify(params);
         if (!full && name === "computer") {
           if (
             !screenshotTab ||
@@ -176,7 +193,30 @@ export async function resolveBrowserTools(
         if (pageChange.has(name) || name === "screenshot")
           screenshotTab = undefined;
 
-        const result = await tool.invoke(context, command, details);
+        const key =
+          params &&
+          (name === "wait_for" ||
+            name === "search_elements" ||
+            name === "read_page" ||
+            (name === "navigate" &&
+              (params.action === "go" || params.action === "reload")))
+            ? JSON.stringify([
+                name,
+                Object.entries(params).sort(([a], [b]) => a.localeCompare(b)),
+              ])
+            : undefined;
+        if (key && pending.has(key))
+          return {
+            success: false,
+            error: "An identical request is in progress. Use its result.",
+          };
+        if (key) pending.add(key);
+        let result: unknown;
+        try {
+          result = await tool.invoke(context, command, details);
+        } finally {
+          if (key) pending.delete(key);
+        }
         const data =
           typeof result === "object" && result !== null
             ? (result as Record<string, unknown>)
@@ -203,15 +243,9 @@ export async function resolveBrowserTools(
           if (skill?.metadata.enabled && skill.scripts.length)
             loadedSkills.set(params.name, skill.scripts);
         }
-        if (name === "evaluate_script") {
-          const observation = JSON.stringify([input, result]);
-          repeats = observation === lastScript ? repeats + 1 : 1;
-          lastScript = observation;
-          if (repeats >= 3) blocked = true;
-        } else if (pageChange.has(name)) {
-          repeats = 0;
-          lastScript = undefined;
-        }
+        const progressHint = progress.observe(name, params ?? {}, result);
+        if (progress.accessBlocked || progress.paused("evaluate_script"))
+          blocked = true;
         // A page may require human input even when reading it succeeded.
         const text =
           typeof result === "string" ? result : (data?.markdown ?? data?.data);
@@ -221,7 +255,10 @@ export async function resolveBrowserTools(
             /captcha|verify you are human|人机验证|验证码/i.test(text))
         )
           blocked = true;
-        return result;
+        if (!progressHint) return result;
+        return data && !Array.isArray(data)
+          ? { ...data, progressHint }
+          : { result, progressHint };
       },
     };
   });

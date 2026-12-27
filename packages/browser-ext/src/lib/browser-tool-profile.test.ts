@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@aipexstudio/browser-runtime", () => {
+vi.mock("@aipexstudio/browser-runtime", async () => {
   const tools = (...names: string[]) =>
     names.map((name) => ({
       name,
@@ -42,6 +42,7 @@ vi.mock("@aipexstudio/browser-runtime", () => {
     ...tools("extract_page_data", "switch_to_tab"),
   ];
   return {
+    ...(await import("../../../browser-runtime/src/tools/tool-progress")),
     allBrowserTools: [
       ...compactBrowserTools,
       ...tools(
@@ -219,4 +220,42 @@ it("offers intervention when blocked, respects disabled mode and breaks identica
   expect(await turn.visible()).not.toContain("evaluate_script");
   await turn.invoke("click");
   expect(await turn.visible()).toContain("evaluate_script");
+});
+
+it("keeps existing results and pauses only a repeated action in this run", async () => {
+  const run = await setup();
+  const args = { tabId: "23", expression: "document.title" };
+  await run.invoke("evaluate_script", args);
+  expect(state.invoke).toHaveBeenCalledWith(
+    "evaluate_script",
+    JSON.stringify({ ...args, tabId: 23 }),
+  );
+  expect(await run.invoke("evaluate_script", args)).toMatchObject({
+    success: true,
+    progressHint: expect.any(String),
+  });
+  await run.invoke("evaluate_script", args);
+  expect(await run.visible()).not.toContain("evaluate_script");
+  expect(await (await setup()).visible()).toContain("evaluate_script");
+  await run.invoke("search_elements", { tabId: 23, query: "*" });
+  expect(await run.visible()).toContain("evaluate_script");
+});
+
+it("skips an in-flight duplicate read on the active tab and still runs both clicks", async () => {
+  const run = await setup();
+  const reads = await Promise.all([
+    run.invoke("read_page", { mode: "content" }),
+    run.invoke("read_page", { mode: "content" }),
+  ]);
+  expect(state.invoke).toHaveBeenCalledTimes(1);
+  expect(state.invoke).toHaveBeenCalledWith(
+    "read_page",
+    JSON.stringify({ mode: "content", tabId: 7 }),
+  );
+  expect(reads).toContainEqual(
+    expect.objectContaining({ error: expect.stringContaining("in progress") }),
+  );
+  await run.invoke("read_page", { mode: "content" });
+  await Promise.all([run.invoke("click"), run.invoke("click")]);
+  expect(state.invoke).toHaveBeenCalledTimes(4);
 });

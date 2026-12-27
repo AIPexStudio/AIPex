@@ -1,4 +1,9 @@
 import {
+  createToolProgress,
+  interactionGuide,
+  normalizeTabId,
+} from "../../../packages/browser-runtime/src/tools/tool-progress.js";
+import {
   type ChatMessage,
   callDeepSeek,
   mcpToolToOpenAiTool,
@@ -44,7 +49,8 @@ export function aipexHint(tools: NormalizedTool[]) {
 - Use only the assigned tabId. For a task-created child use ${tabs} to locate it. Never touch unrelated tabs.
 - For controls, start with search_elements(tabId, query), e.g. '*' on small widgets or '{button,input,textbox,textarea,select,link,StaticText}*'. Use fresh UIDs with click, ${fill}, drag_and_drop or press_key. Reuse snapshotPreview after actions.
 - For articles, listings, model cards and tables use ${read} directly. Do not click through in-page tabs just to read.
-- Reserve evaluate_script and CSS selectors for missing non-semantic controls. Do not repeat a failed approach or wait on access blocks. Screenshots are not visible to this text-only model.`;
+- ${interactionGuide}
+- Use evaluate_script only for missing controls or missing facts. Act once you have a selector. If a tool reports no progress, change approach now. Stop on HTTP 429 or bot checks. Screenshots are not visible to this text-only model.`;
 }
 
 const PLAYWRIGHT_HINT = `
@@ -135,6 +141,7 @@ export async function runAgentTask(
       ? benchmarkTools(opts.tools, opts.fullCatalog)
       : opts.tools;
   const openAiTools = usableTools.map(mcpToolToOpenAiTool);
+  const progress = opts.runner === "aipex" ? createToolProgress() : undefined;
 
   const systemPrompt =
     COMMON_SYSTEM_PROMPT +
@@ -176,9 +183,16 @@ export async function runAgentTask(
         }
         turns = turn;
 
+        const pausedTools = progress
+          ? usableTools.map(({ name }) => name).filter(progress.paused)
+          : [];
         const llmRes = await callDeepSeek({
           messages,
-          tools: openAiTools,
+          tools: pausedTools.length
+            ? openAiTools.filter(
+                (tool) => !pausedTools.includes(tool.function.name),
+              )
+            : openAiTools,
           temperature: 0,
           maxTokens: 1024,
         });
@@ -192,6 +206,7 @@ export async function runAgentTask(
           cachedTokens: llmRes.usage.cachedTokens,
           cacheMissTokens: llmRes.usage.cacheMissTokens,
           finishReason: llmRes.finishReason,
+          ...(pausedTools.length && { pausedTools }),
         });
 
         if (llmRes.toolCalls.length === 0) {
@@ -215,106 +230,96 @@ export async function runAgentTask(
 
         let stoppedByOracle = false;
         for (const tc of llmRes.toolCalls) {
-          const forbidden = !permittedCall(
-            usableTools,
-            tc.name,
-            tc.argumentsParsed.action,
-          );
-          if (
+          const args = progress
+            ? normalizeTabId(tc.argumentsParsed)
+            : tc.argumentsParsed;
+          const forbidden =
             opts.runner === "aipex" &&
-            (forbidden ||
-              (tc.name === "close_tab" &&
-                typeof tc.argumentsParsed.tabId === "number" &&
-                opts.initialAipexTabIds?.has(tc.argumentsParsed.tabId)))
-          ) {
-            const blockedMsg = forbidden
-              ? "Refused: unavailable benchmark tool or action."
-              : "Refused: cannot close pre-existing user Chrome tab.";
+            !permittedCall(usableTools, tc.name, args.action);
+          const protectedTab =
+            opts.runner === "aipex" &&
+            tc.name === "close_tab" &&
+            typeof args.tabId === "number" &&
+            opts.initialAipexTabIds?.has(args.tabId);
+          const reason = forbidden
+            ? "Refused: unavailable benchmark tool or action."
+            : protectedTab
+              ? "Refused: cannot close pre-existing user Chrome tab."
+              : progress?.check(tc.name, args);
+          if (reason) {
             messages.push({
               role: "tool",
               tool_call_id: tc.id,
-              content: blockedMsg,
+              content: reason,
             });
             toolCalls.push({
               turn,
               name: tc.name,
-              args: tc.argumentsParsed,
+              args,
               latencyMs: 0,
-              rawPayloadChars: blockedMsg.length,
-              sentPayloadChars: blockedMsg.length,
+              rawPayloadChars: 0,
+              sentPayloadChars: reason.length,
               truncated: false,
               hadImage: false,
               imageBytes: 0,
               isError: true,
-              preview: blockedMsg,
+              preview: reason,
+              suppressed: true,
             });
             continue;
           }
 
-          if (
+          const tr = await opts.client.callTool(tc.name, args);
+          const opensTab =
             opts.runner === "aipex" &&
             (tc.name === "create_new_tab" ||
-              (tc.name === "navigate" && tc.argumentsParsed.action === "new"))
-          ) {
-            const tr = await opts.client.callTool(tc.name, tc.argumentsParsed);
+              (tc.name === "navigate" && args.action === "new"));
+          if (opensTab) {
             const newId = extractCreatedTabId(tr.text);
-            if (newId !== null && !opts.initialAipexTabIds?.has(newId)) {
+            if (newId !== null && !opts.initialAipexTabIds?.has(newId))
               createdAipexTabs.push(newId);
-            }
-            for (const u of extractUrlsFromText(tr.text)) visitedUrls.add(u);
-            if (typeof tc.argumentsParsed.url === "string")
-              visitedUrls.add(tc.argumentsParsed.url);
-            toolCalls.push({
-              turn,
-              name: tc.name,
-              args: tc.argumentsParsed,
-              latencyMs: tr.latencyMs,
-              rawPayloadChars: tr.rawPayloadChars,
-              sentPayloadChars: tr.sentPayloadChars,
-              truncated: tr.truncated,
-              hadImage: tr.hadImage,
-              imageBytes: tr.imageBytes,
-              isError: tr.isError,
-              preview: tr.text.slice(0, 160),
-            });
-            messages.push({
-              role: "tool",
-              tool_call_id: tc.id,
-              content: tr.text,
-            });
-          } else {
-            const tr = await opts.client.callTool(tc.name, tc.argumentsParsed);
-            const isTabListing =
-              tc.name === "get_all_tabs" || tc.name === "get_tabs";
-            if (typeof tc.argumentsParsed.url === "string")
-              visitedUrls.add(tc.argumentsParsed.url);
-            if (!isTabListing) {
-              for (const u of extractUrlsFromText(tr.text)) {
-                if (!u.includes("127.0.0.1") && !u.includes("localhost"))
-                  visitedUrls.add(u);
-              }
-            }
-            toolCalls.push({
-              turn,
-              name: tc.name,
-              args: tc.argumentsParsed,
-              latencyMs: tr.latencyMs,
-              rawPayloadChars: tr.rawPayloadChars,
-              sentPayloadChars: tr.sentPayloadChars,
-              truncated: tr.truncated,
-              hadImage: tr.hadImage,
-              imageBytes: tr.imageBytes,
-              isError: tr.isError,
-              preview: isTabListing
-                ? "[REDACTED_TAB_LIST]"
-                : tr.text.slice(0, 160),
-            });
-            messages.push({
-              role: "tool",
-              tool_call_id: tc.id,
-              content: tr.text,
-            });
           }
+          const isTabListing =
+            tc.name === "get_all_tabs" || tc.name === "get_tabs";
+          if (typeof args.url === "string") visitedUrls.add(args.url);
+          if (!isTabListing) {
+            for (const u of extractUrlsFromText(tr.text)) {
+              if (
+                opensTab ||
+                (!u.includes("127.0.0.1") && !u.includes("localhost"))
+              )
+                visitedUrls.add(u);
+            }
+          }
+          let result: unknown = tr.text;
+          if (progress && tr.text.startsWith("{")) {
+            try {
+              result = JSON.parse(tr.text);
+            } catch {
+              /* A truncated response can be plain text. */
+            }
+          }
+          const progressHint = progress?.observe(tc.name, args, result);
+          const content = progressHint
+            ? `${tr.text}\nAgent guidance: ${progressHint}`
+            : tr.text;
+          toolCalls.push({
+            turn,
+            name: tc.name,
+            args,
+            latencyMs: tr.latencyMs,
+            rawPayloadChars: tr.rawPayloadChars,
+            sentPayloadChars: content.length,
+            truncated: tr.truncated,
+            hadImage: tr.hadImage,
+            imageBytes: tr.imageBytes,
+            isError: tr.isError,
+            preview: isTabListing
+              ? "[REDACTED_TAB_LIST]"
+              : tr.text.slice(0, 160),
+            progressHint,
+          });
+          messages.push({ role: "tool", tool_call_id: tc.id, content });
 
           if (opts.oracleCheck) {
             const o = await opts.oracleCheck();

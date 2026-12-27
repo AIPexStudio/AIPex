@@ -13,6 +13,8 @@ export interface ToolCallRecord {
   imageBytes: number;
   isError: boolean;
   preview: string;
+  progressHint?: string;
+  suppressed?: boolean;
 }
 
 export interface LlmCallRecord {
@@ -24,6 +26,7 @@ export interface LlmCallRecord {
   cachedTokens: number;
   cacheMissTokens: number;
   finishReason: string | null;
+  pausedTools?: string[];
 }
 
 export interface RunResult {

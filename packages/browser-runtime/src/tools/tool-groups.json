@@ -20,7 +20,7 @@
   },
   {
     "name": "fill",
-    "description": "Fill a control in tabId. text: use uid or selector and value. For native date/time fields target the whole input once (YYYY-MM-DD or HH:mm), never individual spinbuttons. form: provide elements [{uid,value}] for multiple independent fields. select: choose an option by uid and either its visible label or exact value. Get UIDs via search_elements. Use returned snapshotPreview directly when available.",
+    "description": "Fill a control in tabId. text: use uid or selector and value. For native date/time fields target the whole input once (YYYY-MM-DD or HH:mm), never individual spinbuttons. form: elements [{uid,value}] for independent plain inputs only. For autocomplete use text with typeMode=keystrokes and click a suggestion before the next field. select: choose an option by uid and either its visible label or exact value. Get UIDs via search_elements. Use returned snapshotPreview directly when available.",
     "actions": {
       "text": "fill_element_by_uid",
       "form": "fill_form",

@@ -133,6 +133,8 @@ done
 npx tsx src/report/compare-tools.ts --before ./profile-results/25 --after ./profile-results/15 --out ./profile-results/25-vs-15
 ```
 
-Each profile advertises its exact catalog to the model. The runner still rejects excluded actions such as executing skill scripts, ungrouping tabs, loading skills and requesting intervention. Without `--tool-profile`, the normal benchmark also filters the definitions before prompting. The runner records the number and UTF-8 byte size of the definitions sent to the model. Use a fresh output directory when changing prompts or builds. Resume only interrupted runs with identical settings.
+Each profile starts with the exact MCP catalog. The run metadata records the initial tool count and schema size. The runner rejects excluded actions such as executing skill scripts, ungrouping tabs, loading skills and requesting intervention. Without `--tool-profile`, the normal benchmark also filters the definitions before prompting.
 
-This benchmark compares fixed MCP catalogs. The chat extension separately selects additional tools on demand. The agent uses the benchmark task instructions and a catalog-aware hint, so results do not measure the extension's chat system prompt.
+AIPex and the benchmark agent share interaction guidance and per-task progress checks. After repeated probes the agent may temporarily omit a stalled tool from the next model request. Each `llmCalls[].pausedTools` lists these omissions. The chat extension can also offer extra tools on demand and handle concurrent calls. The benchmark uses its own task instructions and serial dispatch.
+
+`toolCallCount` includes all attempts. A record with `suppressed: true` reached the guard but did not reach the browser. It contributes zero raw result characters and zero tool execution time. Feedback in `progressHint` counts toward the text sent to the model. Use a fresh output directory for each build or prompt revision. Resume only interrupted runs with identical settings. To compare against an older agent, freeze the runner, extension and bridge together.

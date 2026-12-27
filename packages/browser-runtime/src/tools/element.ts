@@ -323,13 +323,23 @@ async function probePostActionState(tabId: number): Promise<PostActionState> {
             }
             const role = el.getAttribute('role');
             if (role === 'menu') {
-              const items = Array.from(el.querySelectorAll('[role="menuitem"], li'))
-                .map(i => (i.textContent || '').replace(/\\s+/g, ' ').trim())
-                .filter(Boolean)
-                .slice(0, 6);
-              if (items.length > 0) {
-                hints.push('Menu visible: ' + JSON.stringify(items));
+              // A parent item's textContent includes the labels of its entire submenu.
+              const visibleLabel = node => {
+                if (node.nodeType === 3) return node.nodeValue;
+                if (node.nodeType !== 1 || node.matches('ul, ol, [role="menu"], [hidden], [aria-hidden="true"]')) return '';
+                const style = getComputedStyle(node);
+                if (style.display === 'none' || style.visibility !== 'visible' || style.opacity === '0') return '';
+                return Array.from(node.childNodes, visibleLabel).join('');
+              };
+              const items = new Set();
+              for (const item of el.querySelectorAll('[role="menuitem"], li')) {
+                if (item.closest('[role="menu"]') !== el || item.closest('[hidden], [aria-hidden="true"]')) continue;
+                if (!item.getClientRects().length) continue;
+                const label = visibleLabel(item).replace(/\\s+/g, ' ').trim();
+                if (label) items.add(label);
+                if (items.size === 6) break;
               }
+              if (items.size) hints.push('Menu visible: ' + JSON.stringify([...items]));
               continue;
             }
             if (role === 'dialog' || role === 'alertdialog') {
@@ -396,8 +406,23 @@ async function getCompactSnapshotPreview(
 export async function resolvePostActionContext(
   tabId: number,
   returnSnapshot?: boolean,
+  afterHover = false,
 ): Promise<{ popupHint?: string; snapshotPreview?: string }> {
-  const state = await probePostActionState(tabId);
+  let state = await probePostActionState(tabId);
+  // Cascading menus often debounce expansion. Read the new UIDs only after
+  // the submenu opens, without adding latency to other hovers or clicks.
+  if (afterHover && state.popupHint?.includes("Menu visible:")) {
+    const initial = state.popupHint;
+    for (
+      let attempt = 0;
+      attempt < 5 && state.popupHint === initial;
+      attempt++
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 90));
+      state = await probePostActionState(tabId);
+    }
+    snapshotProvider.invalidateSnapshotFreshness(tabId);
+  }
   const shouldSnapshot = shouldAttachPostActionSnapshot(
     state.isCompactPage,
     returnSnapshot,
@@ -571,7 +596,11 @@ export const hoverElementByUidTool = tool({
       handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().hover();
       snapshotProvider.invalidateSnapshotFreshness(tabId);
-      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
+      const postAction = await resolvePostActionContext(
+        tabId,
+        returnSnapshot,
+        true,
+      );
 
       return {
         success: true,
