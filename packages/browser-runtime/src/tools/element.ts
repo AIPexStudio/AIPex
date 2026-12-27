@@ -225,16 +225,35 @@ async function getElementByUidOrSelector(
   throw new Error("Either uid or selector must be provided.");
 }
 
-async function probeVisiblePopupHint(
-  tabId: number,
-): Promise<string | undefined> {
+const COMPACT_PAGE_MAX_DOM_NODES = 300;
+const COMPACT_SNAPSHOT_MAX_LINES = 80;
+const COMPACT_SNAPSHOT_MAX_CHARS = 2800;
+
+interface PostActionState {
+  popupHint?: string;
+  isCompactPage: boolean;
+}
+
+export function shouldAttachPostActionSnapshot(
+  isCompactPage: boolean,
+  returnSnapshot?: boolean,
+): boolean {
+  return returnSnapshot === true || (returnSnapshot !== false && isCompactPage);
+}
+
+async function probePostActionState(tabId: number): Promise<PostActionState> {
   try {
-    if (!debuggerManager.isAttached(tabId)) return undefined;
+    if (!debuggerManager.isAttached(tabId)) {
+      return { isCompactPage: false };
+    }
     const cdp = new CdpCommander(tabId);
-    const res = await cdp.sendCommand<{ result?: { value?: string | null } }>(
-      "Runtime.evaluate",
-      {
-        expression: `(() => {
+    const res = await cdp.sendCommand<{
+      result?: {
+        value?: { isCompactPage?: boolean; popupHint?: string | null };
+      };
+    }>("Runtime.evaluate", {
+      expression: `(() => {
+          const isCompactPage = document.getElementsByTagName('*').length <= ${COMPACT_PAGE_MAX_DOM_NODES};
           const nodes = document.querySelectorAll('.ui-autocomplete, .ui-datepicker, [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"]');
           const hints = [];
           for (const el of nodes) {
@@ -270,33 +289,78 @@ async function probeVisiblePopupHint(
               hints.push('Dialog visible: ' + JSON.stringify(label));
             }
           }
-          if (hints.length === 0) return null;
-          return hints.join(' | ').slice(0, 400);
+          return {
+            isCompactPage,
+            popupHint: hints.length === 0 ? null : hints.join(' | ').slice(0, 400),
+          };
         })()`,
-        returnByValue: true,
-      },
-    );
+      returnByValue: true,
+    });
     const val = res?.result?.value;
-    return typeof val === "string" && val.length > 0 ? val : undefined;
+    const popupHint =
+      typeof val?.popupHint === "string" && val.popupHint.length > 0
+        ? val.popupHint
+        : undefined;
+    return {
+      isCompactPage: val?.isCompactPage === true,
+      ...(popupHint ? { popupHint } : {}),
+    };
   } catch {
-    return undefined;
-  } finally {
-    debuggerManager.safeDetachDebugger(tabId, false);
+    return { isCompactPage: false };
   }
 }
 
 async function getCompactSnapshotPreview(
   tabId: number,
+  maxLines: number = COMPACT_SNAPSHOT_MAX_LINES,
+  maxChars: number = COMPACT_SNAPSHOT_MAX_CHARS,
 ): Promise<string | undefined> {
   try {
-    const text = await snapshotProvider.searchAndFormat(tabId, "*", 0);
-    if (typeof text === "string" && text.length > 0) {
-      return text.split("\n").slice(0, 40).join("\n");
+    const snapshot = await snapshotProvider.createSnapshot(tabId);
+    if (!snapshot) return undefined;
+    const text = snapshotProvider.formatSnapshot(snapshot);
+    if (typeof text !== "string" || text.length === 0) return undefined;
+    const uidLines = text.split("\n").filter((line) => line.includes("uid="));
+    if (uidLines.length === 0) return undefined;
+
+    let truncated = false;
+    let lines = uidLines;
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      truncated = true;
     }
+    let output = lines.join("\n");
+    if (output.length > maxChars) {
+      output = output.slice(0, maxChars);
+      const lastNewline = output.lastIndexOf("\n");
+      if (lastNewline > 0) {
+        output = output.slice(0, lastNewline);
+      }
+      truncated = true;
+    }
+    return truncated ? `${output}\n... (truncated)` : output;
   } catch {
-    // ignore preview errors
+    // ignore preview errors on navigation races
   }
   return undefined;
+}
+
+export async function resolvePostActionContext(
+  tabId: number,
+  returnSnapshot?: boolean,
+): Promise<{ popupHint?: string; snapshotPreview?: string }> {
+  const state = await probePostActionState(tabId);
+  const shouldSnapshot = shouldAttachPostActionSnapshot(
+    state.isCompactPage,
+    returnSnapshot,
+  );
+  const snapshotPreview = shouldSnapshot
+    ? await getCompactSnapshotPreview(tabId)
+    : undefined;
+  return {
+    ...(state.popupHint ? { popupHint: state.popupHint } : {}),
+    ...(snapshotPreview ? { snapshotPreview } : {}),
+  };
 }
 
 export const clickTool = tool({
@@ -323,9 +387,8 @@ export const clickTool = tool({
     returnSnapshot: z
       .boolean()
       .optional()
-      .default(false)
       .describe(
-        "If true, attach a compact top-40-line snapshot preview after clicking",
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
       ),
   }),
   execute: async ({
@@ -333,7 +396,7 @@ export const clickTool = tool({
     uid,
     selector,
     dblClick = false,
-    returnSnapshot = false,
+    returnSnapshot,
   }) => {
     let handle: ElementHandle | null = null;
 
@@ -341,16 +404,12 @@ export const clickTool = tool({
       handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().click({ count: dblClick ? 2 : 1 });
       snapshotProvider.invalidateSnapshotFreshness(tabId);
-      const popupHint = await probeVisiblePopupHint(tabId);
-      const snapshotPreview = returnSnapshot
-        ? await getCompactSnapshotPreview(tabId)
-        : undefined;
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
 
       return {
         success: true,
         message: `Element ${dblClick ? "double " : ""}clicked successfully`,
-        ...(popupHint ? { popupHint } : {}),
-        ...(snapshotPreview ? { snapshotPreview } : {}),
+        ...postAction,
       };
     } finally {
       if (handle) {
@@ -385,9 +444,8 @@ export const fillElementByUidTool = tool({
     returnSnapshot: z
       .boolean()
       .optional()
-      .default(false)
       .describe(
-        "If true, attach a compact top-40-line snapshot preview after filling",
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
       ),
   }),
   execute: async ({
@@ -396,7 +454,7 @@ export const fillElementByUidTool = tool({
     selector,
     value,
     typeMode = "fast",
-    returnSnapshot = false,
+    returnSnapshot,
   }) => {
     let handle: ElementHandle | null = null;
 
@@ -404,29 +462,28 @@ export const fillElementByUidTool = tool({
       handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().fill(value, { typeMode });
       snapshotProvider.invalidateSnapshotFreshness(tabId);
-      const popupHint = await probeVisiblePopupHint(tabId);
-      const snapshotPreview = returnSnapshot
-        ? await getCompactSnapshotPreview(tabId)
-        : undefined;
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
 
       return {
         success: true,
         message: "Element filled successfully",
-        ...(popupHint ? { popupHint } : {}),
-        ...(snapshotPreview ? { snapshotPreview } : {}),
+        ...postAction,
       };
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes("READONLY_INPUT_CLICKED")) {
         snapshotProvider.invalidateSnapshotFreshness(tabId);
-        const popupHint = await probeVisiblePopupHint(tabId);
+        const postAction = await resolvePostActionContext(
+          tabId,
+          returnSnapshot,
+        );
         return {
           success: false,
           readonly: true,
           clickedToOpen: true,
           message:
             "Element is readonly (e.g. a datepicker); clicked it to open its widget — inspect with search_elements or evaluate_script to pick an option.",
-          ...(popupHint ? { popupHint } : {}),
+          ...postAction,
         };
       }
       throw error;
@@ -452,18 +509,26 @@ export const hoverElementByUidTool = tool({
       .string()
       .optional()
       .describe("Optional CSS selector fallback when no snapshot UID exists"),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .describe(
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so submenu UIDs are returned immediately.",
+      ),
   }),
-  execute: async ({ tabId, uid, selector }) => {
+  execute: async ({ tabId, uid, selector, returnSnapshot }) => {
     let handle: ElementHandle | null = null;
 
     try {
       handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().hover();
       snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
 
       return {
         success: true,
         message: "Element hovered successfully",
+        ...postAction,
       };
     } finally {
       if (handle) {
@@ -608,8 +673,14 @@ export const selectOptionTool = tool({
       .string()
       .optional()
       .describe("Visible option text label to select"),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .describe(
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
+      ),
   }),
-  execute: async ({ tabId, uid, value, label }) => {
+  execute: async ({ tabId, uid, value, label, returnSnapshot }) => {
     const target = (value ?? label ?? "").trim();
     if (!target) {
       throw new Error("Either value or label must be provided.");
@@ -623,9 +694,11 @@ export const selectOptionTool = tool({
     try {
       await handle.asLocator().fill(target);
       snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
       return {
         success: true,
         message: `Selected option "${target}" successfully`,
+        ...postAction,
       };
     } finally {
       handle.dispose();
@@ -659,6 +732,12 @@ export const dragAndDropTool = tool({
       .number()
       .optional()
       .describe("Relative vertical drag offset in CSS pixels (e.g. sliders)"),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .describe(
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) to show updated list order or slider state.",
+      ),
   }),
   execute: async ({
     tabId,
@@ -668,6 +747,7 @@ export const dragAndDropTool = tool({
     targetSelector,
     deltaX,
     deltaY,
+    returnSnapshot,
   }) => {
     const hasSource = Boolean(sourceUid?.trim() || sourceSelector?.trim());
     const hasTarget = Boolean(targetUid?.trim() || targetSelector?.trim());
@@ -938,11 +1018,13 @@ export const dragAndDropTool = tool({
       });
 
       snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const postAction = await resolvePostActionContext(tabId, returnSnapshot);
       return {
         success: true,
         message: hasTarget
           ? `Dragged (${sx}, ${sy}) onto (${tx}, ${ty})`
           : `Dragged from (${sx}, ${sy}) by offset (${deltaX ?? 0}, ${deltaY ?? 0}) to (${tx}, ${ty})`,
+        ...postAction,
       };
     } finally {
       if (srcObjectId) {
@@ -979,8 +1061,14 @@ export const pressKeyTool = tool({
       .string()
       .optional()
       .describe("Optional CSS selector to focus before pressing the key(s)"),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .describe(
+        "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
+      ),
   }),
-  execute: async ({ tabId, key, uid, selector }) => {
+  execute: async ({ tabId, key, uid, selector, returnSnapshot }) => {
     if (uid?.trim() || selector?.trim()) {
       let backendNodeId: number | undefined;
       let sessionId: string | undefined;
@@ -1023,9 +1111,11 @@ export const pressKeyTool = tool({
     if (!res.success) {
       throw new Error(res.error || `Failed to press key "${key}"`);
     }
+    const postAction = await resolvePostActionContext(tabId, returnSnapshot);
     return {
       success: true,
       message: res.message || `Pressed key(s): "${key}"`,
+      ...postAction,
     };
   },
 });

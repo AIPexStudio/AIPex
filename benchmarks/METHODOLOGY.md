@@ -25,7 +25,8 @@ This document defines the exact experimental protocol used to compare **AIPex MC
 3. **Deterministic Seeding (MiniWoB++)**: Every MiniWoB++ task is served with `seed=42` injected via `Math.seedrandom(seed)` immediately before `genProblem()`, guaranteeing identical task prompts and widget states for both runners.
 4. **Episode Timeout Parity**: Local MiniWoB++ `core.EPISODE_MAX_TIME` is extended from `10s` to `120s` via an in-flight `<script src="/__bench_shim.js">` shim (upstream files in `vendor/` are never modified) so LLM API latency never triggers artificial countdown failures.
 5. **Setup Excluded from Task Timer**: Opening the starting URL and initial page settle (`650ms` local, `1800ms` live web) are measured separately as `setupMs`. The E2E task timer (`wallTimeMs`) starts on Turn 1 of the ReAct loop and stops the instant the deterministic oracle records completion (`timeToOracleMs`) on local tasks.
-6. **User Chrome Safety**: Existing tabs in the user's Chrome instance are snapshotted before each suite (`initialTabIds`). The harness refuses `close_tab` on any pre-existing tab and closes only tabs created during the run.
+6. **Symmetric Anti-Loop Guard (`maxTurns: 30`)**: Both runners share the identical safety valve (`maxTurns: 30`, `timeoutMs: 90s` local / `150s` live web) across all suites so neither tool architecture is penalized by an overly tight turn ceiling.
+7. **User Chrome Safety**: Existing tabs in the user's Chrome instance are snapshotted before each suite (`initialTabIds`). The harness refuses `close_tab` on any pre-existing tab and closes only tabs created during the run.
 
 ## 4. Datasets
 

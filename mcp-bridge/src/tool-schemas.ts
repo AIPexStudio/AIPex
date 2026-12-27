@@ -142,7 +142,7 @@ GLOB SYNTAX:
 - Patterns are case-insensitive by default.
 
 STARTER QUERIES:
-- Broad scan:      {button,link,input,textbox,StaticText}*
+- Broad scan (text + UIDs in 1 call): {button,link,input,textbox,StaticText}* (or '*' on compact forms/widgets)
 - All interactive: {button,input,textbox,textarea,select,a}*
 - Login/auth:      *[Ll]ogin*, *[Ss]ign*
 - Submit/save:     *[Ss]ubmit*, *[Ss]ave*, *[Cc]onfirm*
@@ -150,7 +150,7 @@ STARTER QUERIES:
 - Navigation:      {nav,link,a}*
 
 WORKFLOW:
-1. Call search_elements with a broad pattern to discover elements
+1. Call search_elements with a broad pattern (include StaticText or '*' on compact widgets) to get both visible text and UIDs in 1 turn without an extra extract_page_data call
 2. Elements in the result have uid= attributes (e.g. uid=btn-42)
 3. Pass that UID to click(tabId, uid) or fill_element_by_uid(tabId, uid, value)
 4. If 0 results after 2 different patterns, fall back to capture_screenshot(sendToLLM=true)
@@ -200,7 +200,7 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         returnSnapshot: {
           type: "boolean",
           description:
-            "If true, attach a compact top-40-line snapshot preview after clicking",
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
         },
       },
       required: ["tabId"],
@@ -239,7 +239,7 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         returnSnapshot: {
           type: "boolean",
           description:
-            "If true, attach a compact top-40-line snapshot preview after filling",
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so you can act directly without an extra search_elements call.",
         },
       },
       required: ["tabId", "value"],
@@ -261,6 +261,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
         label: {
           type: "string",
           description: "Visible option label to select",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
         },
       },
       required: ["tabId", "uid"],
@@ -302,6 +307,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           description:
             "Relative vertical drag offset in CSS pixels (e.g. sliders)",
         },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) to show updated list order or slider state.",
+        },
       },
       required: ["tabId"],
     },
@@ -328,6 +338,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description:
             "Optional CSS selector to focus before pressing the key(s)",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes).",
         },
       },
       required: ["tabId", "key"],
@@ -388,6 +403,11 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description:
             "Optional CSS selector fallback when no snapshot UID exists",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "Optional: true always attaches a compact post-action snapshot with fresh UIDs; false disables it; omitted auto-attaches on compact pages (<=300 DOM nodes) so submenu UIDs are returned immediately.",
         },
       },
       required: ["tabId"],

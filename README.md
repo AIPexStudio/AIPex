@@ -51,12 +51,12 @@
 
 | Metric | AIPex MCP | `@playwright/mcp` | Delta |
 | :--- | :---: | :---: | :--- |
-| **Overall Completion (55 tasks)** | **80.0% (44/55)** | 78.2% (43/55) | **+1.8 pp** |
-| **WebVoyager Live Web (15)** | **53.3% (8/15)** · **17.53s** · **23.5 KB** | 40.0% (6/15) · 38.69s · 40.6 KB | **+13.3 pp · 2.21× faster · 42% smaller** |
-| **Capabilities (10)** | **100.0% (10/10)** · **0.31s** tool | 100.0% (10/10) · 1.29s tool | **Tied 100% · 4.16× faster tool** |
-| **MiniWoB++ (30)** | 86.7% (26/30) · **0.23s** tool | **90.0% (27/30)** · 1.61s tool | **7/7 on `forms_inputs` · 7.0× faster tool** |
-| **S1 Cold-Start (5k DOM, p50)** | **1.09s** · **0.69 KB** | 1.42s · 239.7 KB | **1.31× faster · 346× smaller** |
-| **S2 Warm 5k DOM Discovery (p50)** | **36.2ms** · fill **1.3ms** · **0.69 KB** | 83.4ms · — · 251.4 KB | **2.30× faster · 363× smaller** |
+| **Overall Completion (55 tasks)** | **90.9% (50/55)** · **4.43s** med · **0.58s** tool | 85.5% (47/55) · 5.43s med · 1.75s tool | **+5.5 pp · 1.23× faster med · 3.02× faster tool** |
+| **MiniWoB++ (30)** | **93.3% (28/30)** · **3.25s** med · **0.47s** tool | 90.0% (27/30) · 3.97s med · 1.63s tool | **+3.3 pp · 1.22× faster med · 3.50× faster tool** |
+| **WebVoyager Live Web (15)** | **80.0% (12/15)** · 15.69s med · **4.34s** tool | 66.7% (10/15) · **15.09s** med · 6.38s tool | **+13.3 pp · 1.47× faster tool** |
+| **Capabilities (10)** | **100.0% (10/10)** · **0.47s** tool · **3.5 KB** | 100.0% (10/10) · 1.27s tool · 9.3 KB | **Tied 100% · 2.68× faster tool · 63% smaller** |
+| **S1 Cold-Start (5k DOM, p50)** | **1.06s** · **0.69 KB** | 1.32s · 239.7 KB | **1.25× faster · 346× smaller** |
+| **S2 Warm 5k DOM Discovery (p50)** | **32.8ms** · fill **1.3ms** · click **2.4ms** · **0.69 KB** | 67.4ms · — · 251.4 KB | **2.05× faster · 363× smaller** |
 
 > Full scripts, pinned datasets, fixtures, methodology & raw traces: **[`benchmarks/README.md`](benchmarks/README.md)** · **[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)** · **[`benchmarks/METHODOLOGY.md`](benchmarks/METHODOLOGY.md)** · **[`benchmarks/results/summary.csv`](benchmarks/results/summary.csv)**.
 > *(Out of scope: cross-engine CI testing on Firefox/WebKit, `page.route` network mocking, HAR/trace capture, and parallel headless CI farms remain Playwright strengths.)*

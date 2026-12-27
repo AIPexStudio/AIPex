@@ -8,14 +8,14 @@ A standalone, reproducible benchmark comparing **AIPex MCP (`aipex-mcp-bridge`)*
 
 | Suite | Metric | AIPex MCP | `@playwright/mcp` | Takeaway |
 | :--- | :--- | :---: | :---: | :--- |
-| **Overall (55/55)** | Pass Rate / Mean Wall / Med Tool | **80.0% (44/55)** · **10.15s** · **0.41s** | 78.2% (43/55) · 18.62s · 1.67s | **+1.8 pp**, **1.83× faster** mean wall, **4.02× faster** med tool |
-| **WebVoyager (15/15 Live Web)** | Pass Rate / Med Wall / Avg Payload | **53.3% (8/15)** · **17.53s** · **23.5 KB** | 40.0% (6/15) · 38.69s · 40.6 KB | **+13.3 pp**, **2.21× faster** med wall, **42% smaller** payload |
-| **Capabilities (10/10 Tasks)** | Pass Rate / Med Wall / Med Tool | **100.0% (10/10)** · **4.93s** · **0.31s** | 100.0% (10/10) · 5.05s · 1.29s | Tied 100%, **4.16× faster** med tool |
-| **MiniWoB++ (30/30 Tasks)** | Pass Rate / Med Wall / Med Tool | 86.7% (26/30) · 4.28s · **0.23s** | **90.0% (27/30)** · **4.00s** · 1.61s | **7/7 (100%)** on `forms_inputs`, **7.0× faster** med tool |
-| **S1 Cold-Start (5k Nodes)** | Total p50 / Discover p50 / Payload | **1087.6ms** / 471.0ms / **0.69 KB** | 1422.4ms / **133.2ms** / 239.7 KB | **1.31× faster** cold-start, **346× smaller** payload |
-| **S2 Warm (5k Nodes)** | Discover p50 / Fill p50 / Payload | **36.2ms** / **1.3ms** / **0.69 KB** | 83.4ms / — / 251.4 KB | **2.30× faster** discovery, **363× smaller** payload |
+| **Overall (55/55)** | Pass Rate / Med Wall / Med Tool | **90.9% (50/55)** · **4.43s** · **0.58s** | 85.5% (47/55) · 5.43s · 1.75s | **+5.5 pp**, **1.23× faster** med wall, **3.02× faster** med tool |
+| **MiniWoB++ (30/30 Tasks)** | Pass Rate / Med Wall / Med Tool | **93.3% (28/30)** · **3.25s** · **0.47s** | 90.0% (27/30) · 3.97s · 1.63s | **+3.3 pp**, **1.22× faster** med wall, **3.50× faster** med tool (`forms_inputs` 7/7, `tables_search_apps` 6/6) |
+| **WebVoyager (15/15 Live Web)** | Pass Rate / Med Wall / Med Tool | **80.0% (12/15)** · 15.69s · **4.34s** | 66.7% (10/15) · **15.09s** · 6.38s | **+13.3 pp**, **1.47× faster** med tool |
+| **Capabilities (10/10 Tasks)** | Pass Rate / Med Wall / Avg Payload | **100.0% (10/10)** · **3.36s** · **3.5 KB** | 100.0% (10/10) · 3.66s · 9.3 KB | Tied 100%, **2.68× faster** med tool, **63% smaller** payload |
+| **S1 Cold-Start (5k Nodes)** | Total p50 / Discover p50 / Payload | **1057.8ms** / 452.5ms / **0.69 KB** | 1324.4ms / **115ms** / 239.7 KB | **1.25× faster** cold-start, **346× smaller** payload |
+| **S2 Warm (5k Nodes)** | Discover p50 / Fill p50 / Click p50 / Payload | **32.8ms** / **1.3ms** / **2.4ms** / **0.69 KB** | 67.4ms / — / — / 251.4 KB | **2.05× faster** discovery, **363× smaller** payload |
 
-> Estimated DeepSeek API cost across all 110 E2E runs: `~$0.72` USD (`$0.3874` AIPex, `$0.3323` `@playwright/mcp`). Full per-task paired tables, failure notes, and raw JSON traces live in [`RESULTS.md`](RESULTS.md), [`results/summary.csv`](results/summary.csv), and `results/*.json`.
+> Estimated DeepSeek API cost across all 110 E2E runs (`maxTurns=30` symmetric): `~$0.90` USD (`$0.5371` AIPex, `$0.3625` `@playwright/mcp`). Full per-task paired tables, failure notes, and raw JSON traces live in [`RESULTS.md`](RESULTS.md), [`results/summary.csv`](results/summary.csv), and `results/*.json`.
 
 ## Repository Layout
 
