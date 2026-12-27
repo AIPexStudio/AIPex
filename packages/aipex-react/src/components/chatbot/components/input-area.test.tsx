@@ -126,6 +126,38 @@ describe("chat model selector", () => {
     );
   });
 
+  it("retains a legacy profile when switching to the proxy and back", () => {
+    const selector = vi.fn((_props: ModelSelectorSlotProps) => null);
+    const settings = {
+      byokEnabled: true,
+      aiModel: "legacy-model",
+      aiToken: deepseek.aiToken,
+      aiHost: deepseek.aiHost,
+    };
+    const { updateSettings, refresh } = renderInput(settings, selector);
+    selector.mock.lastCall![0].onChange!(deepseek.aiModel);
+    const change = updateSettings.mock.lastCall![0];
+    expect(change).toMatchObject({
+      aiModel: deepseek.aiModel,
+      byokEnabled: false,
+      aiToken: "",
+      aiHost: "",
+      customModels: [
+        {
+          aiModel: settings.aiModel,
+          aiToken: settings.aiToken,
+          aiHost: settings.aiHost,
+          enabled: true,
+        },
+      ],
+    });
+    refresh({ ...settings, ...change });
+    selector.mock.lastCall![0].onChange!(settings.aiModel);
+    expect(updateSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining(settings),
+    );
+  });
+
   it("resolves the selected BYOK configuration when two keys share the model ID", () => {
     const other = {
       ...deepseek,

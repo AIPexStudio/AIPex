@@ -1,3 +1,4 @@
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { describe, expect, it, vi } from "vitest";
 import {
   createAIProvider,
@@ -5,11 +6,31 @@ import {
   resolveProviderSdk,
 } from "./ai-provider";
 
+vi.mock("@ai-sdk/anthropic", { spy: true });
+
 // Provide minimal mock for import.meta.env
 vi.stubGlobal("import", { meta: { env: { PROD: false } } });
 
 describe("createAIProvider", () => {
   describe("URL validation", () => {
+    it.each([
+      "https://YOUR-RESOURCE.openai.azure.com/openai/deployments/YOUR-DEPLOYMENT",
+      "https://your-resource.openai.azure.com/openai/v1",
+    ])("rejects the Azure placeholder before any request to %s", (aiHost) => {
+      expect(() => createAIProvider({ aiProvider: "azure", aiHost })).toThrow(
+        "Azure resource",
+      );
+    });
+
+    it("allows a configured Azure resource", () => {
+      expect(() =>
+        createAIProvider({
+          aiProvider: "azure",
+          aiHost: "https://my-resource.openai.azure.com/openai/v1",
+        }),
+      ).not.toThrow();
+    });
+
     it("accepts valid https URLs", () => {
       expect(() =>
         createAIProvider({
@@ -72,6 +93,19 @@ describe("createAIProvider", () => {
   });
 
   describe("provider creation", () => {
+    it.each([
+      ["https://api.anthropic.com", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/v1", "https://api.anthropic.com/v1"],
+      ["https://api.anthropic.com/custom", "https://api.anthropic.com/custom"],
+      ["https://gateway.example.com", "https://gateway.example.com"],
+    ])("passes the correct Anthropic base URL for %s", (aiHost, baseURL) => {
+      createAIProvider({ aiProvider: "anthropic", aiHost });
+      expect(createAnthropic).toHaveBeenLastCalledWith(
+        expect.objectContaining({ baseURL }),
+      );
+    });
+
     it("creates openai provider by default", () => {
       const provider = createAIProvider({
         aiProvider: "openai",

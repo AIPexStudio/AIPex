@@ -110,7 +110,7 @@ AIPex 直接运行在你已经使用的浏览器里，不需要远程串流浏�
 ### 使用自己的 DeepSeek 密钥（可选）
 
 1. 打开 **设置 → AI 配置**，开启 **BYOK**。
-2. 选择 **DeepSeek**，打开模型的 **启用** 开关，填写 API 密钥并选择模型。
+2. 选择 **DeepSeek**，打开 **启用** 开关，填写 [API 密钥](https://platform.deepseek.com/api_keys)。可从 **预设模型** 中选择 `deepseek-flash` 或 `deepseek-v4-pro`，也可直接输入其他支持工具调用的[模型 ID](https://api-docs.deepseek.com/)。
 3. 点击 **测试连接**，再点击 **保存设置**。在聊天框的模型菜单中选中刚保存的 BYOK 模型。
 4. 打开一篇文章，试着输入“请用三条要点总结当前页面”。
 

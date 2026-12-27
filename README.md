@@ -112,7 +112,7 @@ AIPex runs inside the browser you already use instead of streaming a remote brow
 ### Use your own DeepSeek key (optional)
 
 1. Open **Settings → AI Configuration** and turn on **BYOK**.
-2. Choose **DeepSeek**, turn on **Enable**, enter your API key, and select a model.
+2. Choose **DeepSeek**, turn on **Enable**, and enter your [API key](https://platform.deepseek.com/api_keys). Select `deepseek-flash` or `deepseek-v4-pro` from **Presets**, or enter another [model ID](https://api-docs.deepseek.com/) that supports tool calling.
 3. Click **Test Connection**, then **Save Settings**. Select the saved BYOK model in chat.
 4. Open an article and try “Summarize the current page in three bullet points.”
 

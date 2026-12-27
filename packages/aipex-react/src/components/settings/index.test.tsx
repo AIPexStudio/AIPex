@@ -22,7 +22,10 @@ const model: CustomModelConfig = {
   providerType: "openai",
 };
 
-async function openSettings(overrides: AppSettings = {}) {
+async function openSettings(
+  overrides: AppSettings = {},
+  onTestConnection?: (settings: AppSettings) => Promise<boolean>,
+) {
   const storage = new InMemoryStorage<unknown>();
   await storage.save(STORAGE_KEYS.SETTINGS, {
     byokEnabled: true,
@@ -35,7 +38,11 @@ async function openSettings(overrides: AppSettings = {}) {
     ...overrides,
   } satisfies AppSettings);
   const view = render(
-    <SettingsPage initialTab="ai" storageAdapter={storage} />,
+    <SettingsPage
+      initialTab="ai"
+      storageAdapter={storage}
+      onTestConnection={onTestConnection}
+    />,
   );
   await screen.findAllByRole("switch");
   return { storage, view };
@@ -137,5 +144,104 @@ describe("BYOK settings", () => {
       aiModel: otherModel.aiModel,
       aiHost: otherModel.aiHost,
     });
+  });
+
+  it("tests and saves an exact custom ID even if the preset list has other models", async () => {
+    const testConnection = vi.fn().mockResolvedValue(true);
+    const { storage } = await openSettings({}, testConnection);
+    const input = screen.getByRole("textbox", { name: /Model ID/ });
+    expect(input).toHaveValue(model.aiModel);
+    fireEvent.change(input, { target: { value: "  personal/model-1  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Test Connection" }));
+    await screen.findByText("Connection test successful");
+    const expected = {
+      aiProvider: "deepseek",
+      aiModel: "personal/model-1",
+      aiToken: model.aiToken,
+      aiHost: model.aiHost,
+    };
+    expect(testConnection).toHaveBeenCalledWith(
+      expect.objectContaining(expected),
+    );
+    expect(await saveSettings(storage)).toMatchObject({
+      ...expected,
+      customModels: [{ ...model, aiModel: "personal/model-1" }],
+    });
+  });
+
+  it("never tests an unrelated enabled provider while editing a disabled one", async () => {
+    const { storage } = await openSettings();
+    fireEvent.click(screen.getByRole("button", { name: /Anthropic/ }));
+    expect(
+      screen.getByRole("button", { name: "Test Connection" }),
+    ).toBeDisabled();
+    expect(await saveSettings(storage)).toMatchObject({
+      aiProvider: "deepseek",
+      aiModel: model.aiModel,
+    });
+  });
+
+  it("requires an actual Azure URL and a deployment name", async () => {
+    const { storage } = await openSettings();
+    fireEvent.click(screen.getByRole("button", { name: /Azure OpenAI/ }));
+    fireEvent.click(screen.getAllByRole("switch")[1]!);
+    const host = screen.getByLabelText("API base URL");
+    const deployment = screen.getByRole("textbox", { name: /Deployment name/ });
+    expect(deployment).toHaveValue("");
+    expect(host).toHaveValue("");
+    fireEvent.change(screen.getByLabelText(/API Key/), {
+      target: { value: "azure-token" },
+    });
+    fireEvent.change(deployment, { target: { value: "my-deployment" } });
+    fireEvent.change(host, {
+      target: { value: "https://YOUR-RESOURCE.openai.azure.com/openai/v1" },
+    });
+    expect(
+      screen.getByRole("button", { name: "Test Connection" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save Settings" }),
+    ).toBeDisabled();
+    const endpoint = "https://my-resource.openai.azure.com/openai/v1";
+    fireEvent.change(host, { target: { value: endpoint } });
+    expect(await saveSettings(storage)).toMatchObject({
+      aiProvider: "azure",
+      aiHost: endpoint,
+      aiModel: "my-deployment",
+    });
+  });
+
+  it("keeps a Custom profile on the compatible adapter and requires its base URL", async () => {
+    const testConnection = vi.fn().mockResolvedValue(true);
+    const { storage } = await openSettings({}, testConnection);
+    fireEvent.click(screen.getByRole("button", { name: /Custom Custom/ }));
+    fireEvent.click(screen.getAllByRole("switch")[1]!);
+    fireEvent.change(screen.getByLabelText(/API Key/), {
+      target: { value: "custom-token" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /Model ID/ }), {
+      target: { value: "id-1" },
+    });
+    expect(
+      screen.getByRole("button", { name: "Test Connection" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save Settings" }),
+    ).toBeDisabled();
+    const endpoint = "https://api.openai.com/v1";
+    fireEvent.change(screen.getByLabelText("API base URL"), {
+      target: { value: endpoint },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Test Connection" }));
+    await screen.findByText("Connection test successful");
+    const expected = {
+      aiProvider: "custom",
+      aiModel: "id-1",
+      aiHost: endpoint,
+    };
+    expect(testConnection).toHaveBeenCalledWith(
+      expect.objectContaining(expected),
+    );
+    expect(await saveSettings(storage)).toMatchObject(expected);
   });
 });
