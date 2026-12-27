@@ -15,10 +15,11 @@ class DomLocatorImpl implements Locator {
   constructor(
     private tabId: number,
     private uid: string,
+    private frameId?: number,
   ) {}
 
   async fill(value: string): Promise<void> {
-    const locator = new DomLocator(this.tabId);
+    const locator = new DomLocator(this.tabId, this.frameId);
     const result = await locator.fill(this.uid, { value, commit: true });
     if (!result.success) {
       throw new Error(result.error || "Failed to fill element");
@@ -26,7 +27,7 @@ class DomLocatorImpl implements Locator {
   }
 
   async click(options?: { count?: number }): Promise<void> {
-    const locator = new DomLocator(this.tabId);
+    const locator = new DomLocator(this.tabId, this.frameId);
     const result = await locator.click(this.uid, {
       count: options?.count ?? 1,
       scroll: true,
@@ -37,7 +38,7 @@ class DomLocatorImpl implements Locator {
   }
 
   async hover(): Promise<void> {
-    const locator = new DomLocator(this.tabId);
+    const locator = new DomLocator(this.tabId, this.frameId);
     const result = await locator.hover(this.uid, { scroll: true });
     if (!result.success) {
       throw new Error(result.error || "Failed to hover element");
@@ -50,7 +51,7 @@ class DomLocatorImpl implements Locator {
     width: number;
     height: number;
   } | null> {
-    const locator = new DomLocator(this.tabId);
+    const locator = new DomLocator(this.tabId, this.frameId);
     const result = await locator.boundingBox(this.uid);
     if (!result.success) {
       throw new Error(result.error || "Failed to get bounding box");
@@ -59,7 +60,7 @@ class DomLocatorImpl implements Locator {
   }
 
   async getEditorValue(): Promise<string | null> {
-    const locator = new DomLocator(this.tabId);
+    const locator = new DomLocator(this.tabId, this.frameId);
     const result = await locator.editorValue(this.uid);
     if (!result.success) {
       // For editor value, return null instead of throwing
@@ -85,7 +86,7 @@ export class DomElementHandle implements ElementHandle {
   private locator: DomLocatorImpl;
 
   constructor(tabId: number, node: TextSnapshotNode) {
-    this.locator = new DomLocatorImpl(tabId, node.id);
+    this.locator = new DomLocatorImpl(tabId, node.id, node.domFrameId);
   }
 
   asLocator(): Locator {

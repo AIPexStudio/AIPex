@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+  <rect x="0.5" y="0.5" width="959" height="355" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
+  <text x="24" y="33" font-size="19" font-weight="800" fill="#0f172a">AIPex MCP vs @playwright/mcp — Benchmark Overview</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 latency micro-benchmarks · Identical DeepSeek agent</text>
+  <rect x="714" y="22" width="12" height="12" rx="3" fill="#2563eb"/>
+  <text x="732" y="32" font-size="12" font-weight="600" fill="#0f172a">AIPex MCP</text>
+  <rect x="814" y="22" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="832" y="32" font-size="12" fill="#475569">@playwright/mcp</text>
+  
+  <rect x="24" y="78" width="292" height="254" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="78" width="292" height="5" rx="3" fill="#2563eb"/>
+  <text x="42" y="108" font-size="13" font-weight="700" fill="#0f172a">COMPLETION · 55 Tasks</text>
+  <text x="42" y="140" font-size="25" font-weight="800" fill="#2563eb">80.0%</text>
+  <text x="42" y="158" font-size="11" fill="#64748b">44/55 passed vs @playwright/mcp 78.2% (43/55)</text>
+  <line x1="42" y1="168" x2="298" y2="168" stroke="#e2e8f0" stroke-width="1"/>
+  
+    <text x="42" y="182" font-size="11.5" font-weight="500" fill="#334155">Overall (55)</text>
+    <text x="42" y="197" font-size="11" font-weight="700" fill="#1d4ed8">44/55</text>
+    <text x="110" y="197" font-size="10.5" fill="#94a3b8">vs 43/55</text>
+    <rect x="224" y="174" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="262" y="188" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">+1.8 pp</text>
+
+    <text x="42" y="218" font-size="11.5" font-weight="500" fill="#334155">WebVoyager (15)</text>
+    <text x="42" y="233" font-size="11" font-weight="700" fill="#1d4ed8">53.3%</text>
+    <text x="110" y="233" font-size="10.5" fill="#94a3b8">vs 40.0%</text>
+    <rect x="224" y="210" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="262" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">+13.3 pp</text>
+
+    <text x="42" y="254" font-size="11.5" font-weight="500" fill="#334155">Capabilities (10)</text>
+    <text x="42" y="269" font-size="11" font-weight="700" fill="#1d4ed8">100.0%</text>
+    <text x="110" y="269" font-size="10.5" fill="#94a3b8">vs 100.0%</text>
+    <rect x="224" y="246" width="76" height="20" rx="10" fill="#f1f5f9"/>
+    <text x="262" y="260" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Tied 100%</text>
+
+    <text x="42" y="290" font-size="11.5" font-weight="500" fill="#334155">Forms &amp; Inputs (7)</text>
+    <text x="42" y="305" font-size="11" font-weight="700" fill="#1d4ed8">100.0%</text>
+    <text x="110" y="305" font-size="10.5" fill="#94a3b8">vs 71.4%</text>
+    <rect x="224" y="282" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="262" y="296" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">+28.6 pp</text>
+
+  <rect x="334" y="78" width="292" height="254" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="334" y="78" width="292" height="5" rx="3" fill="#0ea5e9"/>
+  <text x="352" y="108" font-size="13" font-weight="700" fill="#0f172a">SPEED · Lower is Better</text>
+  <text x="352" y="140" font-size="25" font-weight="800" fill="#0ea5e9">4.02×</text>
+  <text x="352" y="158" font-size="11" fill="#64748b">faster median tool latency (0.41s vs 1.67s)</text>
+  <line x1="352" y1="168" x2="608" y2="168" stroke="#e2e8f0" stroke-width="1"/>
+  
+    <text x="352" y="182" font-size="11.5" font-weight="500" fill="#334155">Mean E2E Wall (55)</text>
+    <text x="352" y="197" font-size="11" font-weight="700" fill="#1d4ed8">10.15s</text>
+    <text x="420" y="197" font-size="10.5" fill="#94a3b8">vs 18.62s</text>
+    <rect x="534" y="174" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="572" y="188" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">1.83× faster</text>
+
+    <text x="352" y="218" font-size="11.5" font-weight="500" fill="#334155">WebVoyager Wall</text>
+    <text x="352" y="233" font-size="11" font-weight="700" fill="#1d4ed8">17.53s</text>
+    <text x="420" y="233" font-size="10.5" fill="#94a3b8">vs 38.69s</text>
+    <rect x="534" y="210" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="572" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">2.21× faster</text>
+
+    <text x="352" y="254" font-size="11.5" font-weight="500" fill="#334155">Cold-Start 5k DOM</text>
+    <text x="352" y="269" font-size="11" font-weight="700" fill="#1d4ed8">1.09s</text>
+    <text x="420" y="269" font-size="10.5" fill="#94a3b8">vs 1.42s</text>
+    <rect x="534" y="246" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="572" y="260" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">1.31× faster</text>
+
+    <text x="352" y="290" font-size="11.5" font-weight="500" fill="#334155">Warm 5k Discover</text>
+    <text x="352" y="305" font-size="11" font-weight="700" fill="#1d4ed8">36.2ms</text>
+    <text x="420" y="305" font-size="10.5" fill="#94a3b8">vs 83.4ms</text>
+    <rect x="534" y="282" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="572" y="296" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">2.30× faster</text>
+
+  <rect x="644" y="78" width="292" height="254" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="644" y="78" width="292" height="5" rx="3" fill="#10b981"/>
+  <text x="662" y="108" font-size="13" font-weight="700" fill="#0f172a">EFFICIENCY · Lower is Better</text>
+  <text x="662" y="140" font-size="25" font-weight="800" fill="#10b981">363×</text>
+  <text x="662" y="158" font-size="11" fill="#64748b">smaller 5k-DOM payload (0.69 KB vs 251.4 KB)</text>
+  <line x1="662" y1="168" x2="918" y2="168" stroke="#e2e8f0" stroke-width="1"/>
+  
+    <text x="662" y="182" font-size="11.5" font-weight="500" fill="#334155">5k-DOM Payload</text>
+    <text x="662" y="197" font-size="11" font-weight="700" fill="#1d4ed8">0.69 KB</text>
+    <text x="730" y="197" font-size="10.5" fill="#94a3b8">vs 251.4 KB</text>
+    <rect x="844" y="174" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="882" y="188" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">363× smaller</text>
+
+    <text x="662" y="218" font-size="11.5" font-weight="500" fill="#334155">WebVoyager Payload</text>
+    <text x="662" y="233" font-size="11" font-weight="700" fill="#1d4ed8">23.5 KB</text>
+    <text x="730" y="233" font-size="10.5" fill="#94a3b8">vs 40.6 KB</text>
+    <rect x="844" y="210" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="882" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">42% smaller</text>
+
+    <text x="662" y="254" font-size="11.5" font-weight="500" fill="#334155">WebVoyager Tokens</text>
+    <text x="662" y="269" font-size="11" font-weight="700" fill="#1d4ed8">132.7k</text>
+    <text x="730" y="269" font-size="10.5" fill="#94a3b8">vs 161.3k</text>
+    <rect x="844" y="246" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="882" y="260" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">18% fewer</text>
+
+    <text x="662" y="290" font-size="11.5" font-weight="500" fill="#334155">Overall Payload</text>
+    <text x="662" y="305" font-size="11" font-weight="700" fill="#1d4ed8">11.9 KB</text>
+    <text x="730" y="305" font-size="10.5" fill="#94a3b8">vs 15.2 KB</text>
+    <rect x="844" y="282" width="76" height="20" rx="10" fill="#ecfdf5"/>
+    <text x="882" y="296" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">22% smaller</text>
+</svg>

@@ -3,18 +3,23 @@ import type { z } from "zod";
 import { computerTool } from "./computer";
 import {
   clickTool,
+  dragAndDropTool,
   fillElementByUidTool,
   fillFormTool,
   getEditorValueTool,
   hoverElementByUidTool,
+  pressKeyTool,
+  selectOptionTool,
 } from "./element";
 import { extractPageDataTool } from "./extract-page-data";
 import { interventionTools } from "./interventions/index.js";
 import {
+  evaluateScriptTool,
   getPageMetadataTool,
   highlightElementTool,
   highlightTextInlineTool,
   scrollToElementTool,
+  waitForTool,
 } from "./page";
 import {
   captureScreenshotTool,
@@ -36,6 +41,9 @@ import {
   getAllTabsTool,
   getCurrentTabTool,
   getTabInfoTool,
+  goBackTool,
+  navigateTabTool,
+  reloadTabTool,
   switchToTabTool,
   ungroupTabsTool,
 } from "./tab";
@@ -69,23 +77,31 @@ const browserFunctionTools: BrowserFunctionTool[] = [
   getCurrentTabTool,
   switchToTabTool,
   createNewTabTool,
+  navigateTabTool,
+  goBackTool,
+  reloadTabTool,
   getTabInfoTool,
   closeTabTool,
   ungroupTabsTool,
 
-  // UI Operations (8 tools) - computer tool replaces visual XY tools
+  // UI Operations (10 tools) - computer tool replaces visual XY tools
   searchElementsTool,
   clickTool,
   fillElementByUidTool,
+  selectOptionTool,
+  dragAndDropTool,
   getEditorValueTool,
   fillFormTool,
   hoverElementByUidTool,
+  pressKeyTool,
   uploadFileToInputTool,
   computerTool,
 
-  // Page Content (5 tools)
+  // Page Content (7 tools)
   extractPageDataTool,
   getPageMetadataTool,
+  evaluateScriptTool,
+  waitForTool,
   scrollToElementTool,
   highlightElementTool,
   highlightTextInlineTool,

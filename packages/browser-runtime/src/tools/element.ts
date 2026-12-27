@@ -1,18 +1,152 @@
 import { tool } from "@aipexstudio/aipex-core";
 import { z } from "zod";
 import { type ElementHandle, SmartElementHandle } from "../automation";
+import { CdpCommander } from "../automation/cdp-commander";
+import { performKey } from "../automation/computer";
+import { debuggerManager } from "../automation/debugger-manager";
 import { DomElementHandle } from "../automation/dom-element-handle";
 import * as snapshotProvider from "../automation/snapshot-provider";
-import {
-  playClickAnimationAndReturn,
-  scrollAndMoveFakeMouseToElement,
-  waitForEventsAfterAction,
-} from "./ui-operations";
+import type { TextSnapshotNode } from "../automation/types";
+
+function normalizeUid(uid: string): string {
+  return uid.trim().replace(/^uid=/i, "");
+}
+
+async function resolveBackendNodeBySelector(
+  tabId: number,
+  selector: string,
+): Promise<number> {
+  const attached = await debuggerManager.safeAttachDebugger(tabId);
+  if (!attached) {
+    throw new Error("Failed to attach debugger");
+  }
+  const cdp = new CdpCommander(tabId);
+  let objectId: string | undefined;
+  try {
+    await cdp.sendCommand("DOM.enable", {});
+    const expr = `(() => {
+      const sel = ${JSON.stringify(selector)};
+      const findDeep = (root) => {
+        try {
+          const direct = root.querySelector(sel);
+          if (direct) return direct;
+        } catch {
+          return null;
+        }
+        const all = root.querySelectorAll("*");
+        for (const el of all) {
+          if (el.shadowRoot) {
+            const found = findDeep(el.shadowRoot);
+            if (found) return found;
+          }
+        }
+        const iframes = root.querySelectorAll("iframe");
+        for (const iframe of iframes) {
+          try {
+            if (iframe.contentDocument) {
+              const found = findDeep(iframe.contentDocument);
+              if (found) return found;
+            }
+          } catch {}
+        }
+        return null;
+      };
+      return findDeep(document);
+    })()`;
+
+    const evalRes = await cdp.sendCommand<{
+      result?: { objectId?: string; subtype?: string; type?: string };
+      exceptionDetails?: { text?: string };
+    }>("Runtime.evaluate", {
+      expression: expr,
+      returnByValue: false,
+    });
+
+    if (
+      evalRes?.exceptionDetails ||
+      !evalRes?.result?.objectId ||
+      evalRes.result.subtype === "null"
+    ) {
+      throw new Error(`No element matched CSS selector "${selector}"`);
+    }
+
+    objectId = evalRes.result.objectId;
+    const desc = await cdp.sendCommand<{ node?: { backendNodeId?: number } }>(
+      "DOM.describeNode",
+      { objectId },
+    );
+    const backendNodeId = desc?.node?.backendNodeId;
+    if (!backendNodeId) {
+      throw new Error(
+        `Could not resolve backendNodeId for CSS selector "${selector}"`,
+      );
+    }
+    return backendNodeId;
+  } finally {
+    if (objectId) {
+      await cdp
+        .sendCommand("Runtime.releaseObject", { objectId })
+        .catch(() => {});
+    }
+    debuggerManager.safeDetachDebugger(tabId, false);
+  }
+}
+
+async function stampDomElementBySelector(
+  tabId: number,
+  selector: string,
+): Promise<string> {
+  const res = await chrome.scripting.executeScript({
+    target: { tabId },
+    args: [selector],
+    func: (sel: string) => {
+      const findDeep = (root: Document | ShadowRoot): Element | null => {
+        try {
+          const direct = root.querySelector(sel);
+          if (direct) return direct;
+        } catch {
+          return null;
+        }
+        for (const el of root.querySelectorAll("*")) {
+          if (el.shadowRoot) {
+            const found = findDeep(el.shadowRoot);
+            if (found) return found;
+          }
+        }
+        for (const iframe of root.querySelectorAll("iframe")) {
+          try {
+            if (iframe.contentDocument) {
+              const found = findDeep(iframe.contentDocument);
+              if (found) return found;
+            }
+          } catch {
+            // cross-origin iframe
+          }
+        }
+        return null;
+      };
+      const el = findDeep(document);
+      if (!el) return null;
+      let id = el.getAttribute("data-aipex-nodeid");
+      if (!id) {
+        id = `esel${Math.random().toString(36).slice(2, 9)}`;
+        el.setAttribute("data-aipex-nodeid", id);
+      }
+      return id;
+    },
+  });
+  const uid = res[0]?.result as string | null | undefined;
+  if (!uid) {
+    throw new Error(`No element matched CSS selector "${selector}"`);
+  }
+  return uid;
+}
 
 async function getElementByUid(
   tabId: number,
   uid: string,
 ): Promise<ElementHandle | null> {
+  const cleanUid = normalizeUid(uid);
   // Ensure snapshot exists (auto-create if needed)
   let snapshot = snapshotProvider.getSnapshot(tabId);
   if (!snapshot) {
@@ -25,16 +159,16 @@ async function getElementByUid(
     }
   }
 
-  const node = snapshotProvider.getNodeByUid(tabId, uid);
+  const node = snapshotProvider.getNodeByUid(tabId, cleanUid);
   if (!node) {
     throw new Error(
-      "No such element found in the snapshot, the page content may have changed, please call search_elements again to get a fresh snapshot.",
+      `No element found for UID "${cleanUid}" in the snapshot; the page may have changed. Call search_elements again for a fresh snapshot.`,
     );
   }
 
   // Select handle based on snapshot mode
   const mode = await snapshotProvider.getSnapshotMode();
-  console.log(`🔧 [element.ts] Using ${mode} mode handle for uid ${uid}`);
+  console.log(`🔧 [element.ts] Using ${mode} mode handle for uid ${cleanUid}`);
 
   if (mode === "dom") {
     // DOM mode: use DomElementHandle (no CDP required)
@@ -50,36 +184,173 @@ async function getElementByUid(
   }
 }
 
+async function getElementByUidOrSelector(
+  tabId: number,
+  uid?: string,
+  selector?: string,
+): Promise<ElementHandle> {
+  if (uid && uid.trim().length > 0) {
+    const handle = await getElementByUid(tabId, uid);
+    if (!handle) {
+      throw new Error(
+        "Element not found in current snapshot. Call search_elements first.",
+      );
+    }
+    return handle;
+  }
+  if (selector && selector.trim().length > 0) {
+    const cleanSel = selector.trim();
+    const mode = await snapshotProvider.getSnapshotMode();
+    if (mode === "dom") {
+      const stampedUid = await stampDomElementBySelector(tabId, cleanSel);
+      const syntheticNode: TextSnapshotNode = {
+        id: stampedUid,
+        role: "generic",
+        children: [],
+      };
+      return new DomElementHandle(tabId, syntheticNode);
+    }
+    const backendDOMNodeId = await resolveBackendNodeBySelector(
+      tabId,
+      cleanSel,
+    );
+    const syntheticNode: TextSnapshotNode = {
+      id: `sel:${cleanSel}`,
+      role: "generic",
+      children: [],
+      backendDOMNodeId,
+    };
+    return new SmartElementHandle(tabId, syntheticNode, backendDOMNodeId);
+  }
+  throw new Error("Either uid or selector must be provided.");
+}
+
+async function probeVisiblePopupHint(
+  tabId: number,
+): Promise<string | undefined> {
+  try {
+    if (!debuggerManager.isAttached(tabId)) return undefined;
+    const cdp = new CdpCommander(tabId);
+    const res = await cdp.sendCommand<{ result?: { value?: string | null } }>(
+      "Runtime.evaluate",
+      {
+        expression: `(() => {
+          const nodes = document.querySelectorAll('.ui-autocomplete, .ui-datepicker, [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"]');
+          const hints = [];
+          for (const el of nodes) {
+            if (el.offsetWidth <= 0 || el.offsetHeight <= 0) continue;
+            if (el.classList.contains('ui-datepicker')) {
+              const title = (el.querySelector('.ui-datepicker-title')?.textContent || '').replace(/\\s+/g, ' ').trim();
+              hints.push('Datepicker visible' + (title ? ' (' + title + ')' : '') + ' — click a day link');
+              continue;
+            }
+            if (el.classList.contains('ui-autocomplete') || el.getAttribute('role') === 'listbox') {
+              const items = Array.from(el.querySelectorAll('li, [role="option"]'))
+                .map(i => (i.textContent || '').replace(/\\s+/g, ' ').trim())
+                .filter(Boolean)
+                .slice(0, 6);
+              if (items.length > 0) {
+                hints.push('Autocomplete/Listbox visible: ' + JSON.stringify(items));
+              }
+              continue;
+            }
+            const role = el.getAttribute('role');
+            if (role === 'menu') {
+              const items = Array.from(el.querySelectorAll('[role="menuitem"], li'))
+                .map(i => (i.textContent || '').replace(/\\s+/g, ' ').trim())
+                .filter(Boolean)
+                .slice(0, 6);
+              if (items.length > 0) {
+                hints.push('Menu visible: ' + JSON.stringify(items));
+              }
+              continue;
+            }
+            if (role === 'dialog' || role === 'alertdialog') {
+              const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
+              hints.push('Dialog visible: ' + JSON.stringify(label));
+            }
+          }
+          if (hints.length === 0) return null;
+          return hints.join(' | ').slice(0, 400);
+        })()`,
+        returnByValue: true,
+      },
+    );
+    const val = res?.result?.value;
+    return typeof val === "string" && val.length > 0 ? val : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    debuggerManager.safeDetachDebugger(tabId, false);
+  }
+}
+
+async function getCompactSnapshotPreview(
+  tabId: number,
+): Promise<string | undefined> {
+  try {
+    const text = await snapshotProvider.searchAndFormat(tabId, "*", 0);
+    if (typeof text === "string" && text.length > 0) {
+      return text.split("\n").slice(0, 40).join("\n");
+    }
+  } catch {
+    // ignore preview errors
+  }
+  return undefined;
+}
+
 export const clickTool = tool({
   name: "click",
-  description: "Click an element using its unique UID from a snapshot",
+  description:
+    "Click an element using its unique UID from a snapshot, or fall back to a CSS selector (supports open shadow roots and same-origin iframes).",
   parameters: z.object({
     tabId: z.number().describe("The ID of the tab to click on"),
     uid: z
       .string()
+      .optional()
       .describe("The unique identifier of an element from the page snapshot"),
+    selector: z
+      .string()
+      .optional()
+      .describe(
+        "Optional CSS selector fallback when the element has no snapshot UID (e.g. non-semantic icon buttons like '#send-reply')",
+      ),
     dblClick: z
       .boolean()
       .optional()
       .default(false)
       .describe("Set to true for double clicks"),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe(
+        "If true, attach a compact top-40-line snapshot preview after clicking",
+      ),
   }),
-  execute: async ({ tabId, uid, dblClick = false }) => {
+  execute: async ({
+    tabId,
+    uid,
+    selector,
+    dblClick = false,
+    returnSnapshot = false,
+  }) => {
     let handle: ElementHandle | null = null;
 
     try {
-      handle = await getElementByUid(tabId, uid);
-      if (!handle) {
-        throw new Error(
-          "Element not found in current snapshot. Call take_snapshot first.",
-        );
-      }
-
+      handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().click({ count: dblClick ? 2 : 1 });
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const popupHint = await probeVisiblePopupHint(tabId);
+      const snapshotPreview = returnSnapshot
+        ? await getCompactSnapshotPreview(tabId)
+        : undefined;
 
       return {
         success: true,
         message: `Element ${dblClick ? "double " : ""}clicked successfully`,
+        ...(popupHint ? { popupHint } : {}),
+        ...(snapshotPreview ? { snapshotPreview } : {}),
       };
     } finally {
       if (handle) {
@@ -91,29 +362,74 @@ export const clickTool = tool({
 
 export const fillElementByUidTool = tool({
   name: "fill_element_by_uid",
-  description: "Fill an input element using its unique UID from a snapshot",
+  description:
+    "Fill an input, textarea, or select element using its UID from a snapshot (or CSS selector fallback). Replaces existing value immediately, normalizes date/time formats, guards readonly inputs, and dispatches keydown/input/keyup/change.",
   parameters: z.object({
     tabId: z.number().describe("The ID of the tab to fill the element in"),
-    uid: z.string().describe("The unique identifier of the element to fill"),
+    uid: z
+      .string()
+      .optional()
+      .describe("The unique identifier of the element to fill"),
+    selector: z
+      .string()
+      .optional()
+      .describe("Optional CSS selector fallback when no snapshot UID exists"),
     value: z.string().describe("The value to fill into the element"),
+    typeMode: z
+      .enum(["fast", "keystrokes"])
+      .optional()
+      .default("fast")
+      .describe(
+        "Use 'fast' (default) for instant native setter fill with keydown/keyup events, or 'keystrokes' for CDP insertText typing (useful for strict autocomplete inputs).",
+      ),
+    returnSnapshot: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe(
+        "If true, attach a compact top-40-line snapshot preview after filling",
+      ),
   }),
-  execute: async ({ tabId, uid, value }) => {
+  execute: async ({
+    tabId,
+    uid,
+    selector,
+    value,
+    typeMode = "fast",
+    returnSnapshot = false,
+  }) => {
     let handle: ElementHandle | null = null;
 
     try {
-      handle = await getElementByUid(tabId, uid);
-      if (!handle) {
-        throw new Error(
-          "Element not found in current snapshot. Call take_snapshot first.",
-        );
-      }
-
-      await handle.asLocator().fill(value);
+      handle = await getElementByUidOrSelector(tabId, uid, selector);
+      await handle.asLocator().fill(value, { typeMode });
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const popupHint = await probeVisiblePopupHint(tabId);
+      const snapshotPreview = returnSnapshot
+        ? await getCompactSnapshotPreview(tabId)
+        : undefined;
 
       return {
         success: true,
         message: "Element filled successfully",
+        ...(popupHint ? { popupHint } : {}),
+        ...(snapshotPreview ? { snapshotPreview } : {}),
       };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes("READONLY_INPUT_CLICKED")) {
+        snapshotProvider.invalidateSnapshotFreshness(tabId);
+        const popupHint = await probeVisiblePopupHint(tabId);
+        return {
+          success: false,
+          readonly: true,
+          clickedToOpen: true,
+          message:
+            "Element is readonly (e.g. a datepicker); clicked it to open its widget — inspect with search_elements or evaluate_script to pick an option.",
+          ...(popupHint ? { popupHint } : {}),
+        };
+      }
+      throw error;
     } finally {
       if (handle) {
         handle.dispose();
@@ -124,25 +440,26 @@ export const fillElementByUidTool = tool({
 
 export const hoverElementByUidTool = tool({
   name: "hover_element_by_uid",
-  description: "Hover over an element using its unique UID from a snapshot",
+  description:
+    "Hover over an element using its unique UID from a snapshot, or fall back to a CSS selector.",
   parameters: z.object({
     tabId: z.number().describe("The ID of the tab to hover over"),
     uid: z
       .string()
+      .optional()
       .describe("The unique identifier of the element to hover over"),
+    selector: z
+      .string()
+      .optional()
+      .describe("Optional CSS selector fallback when no snapshot UID exists"),
   }),
-  execute: async ({ tabId, uid }) => {
+  execute: async ({ tabId, uid, selector }) => {
     let handle: ElementHandle | null = null;
 
     try {
-      handle = await getElementByUid(tabId, uid);
-      if (!handle) {
-        throw new Error(
-          "Element not found in current snapshot. Call take_snapshot first.",
-        );
-      }
-
+      handle = await getElementByUidOrSelector(tabId, uid, selector);
       await handle.asLocator().hover();
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
 
       return {
         success: true,
@@ -240,16 +557,7 @@ export const fillFormTool = tool({
           continue;
         }
 
-        // Scroll to element and move fake mouse (optional visual feedback)
-        await scrollAndMoveFakeMouseToElement({
-          tabId,
-          handle,
-        });
-
-        // Fill the element with event handling
-        await waitForEventsAfterAction(async () => {
-          await handle!.asLocator().fill(element.value);
-        });
+        await handle.asLocator().fill(element.value);
 
         results.push({
           uid: element.uid,
@@ -270,9 +578,8 @@ export const fillFormTool = tool({
       }
     }
 
-    // Play animation after filling all fields
     if (successCount > 0) {
-      await playClickAnimationAndReturn(tabId);
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
     }
 
     return {
@@ -285,6 +592,440 @@ export const fillFormTool = tool({
         successCount === elements.length
           ? `Successfully filled all ${elements.length} form fields`
           : `Filled ${successCount} of ${elements.length} form fields`,
+    };
+  },
+});
+
+export const selectOptionTool = tool({
+  name: "select_option",
+  description:
+    "Select an option in a <select> dropdown element by its UID from a snapshot (matches by value or visible label).",
+  parameters: z.object({
+    tabId: z.number().describe("The ID of the tab containing the <select>"),
+    uid: z.string().describe("UID of the <select> element from snapshot"),
+    value: z.string().optional().describe("Option value attribute to select"),
+    label: z
+      .string()
+      .optional()
+      .describe("Visible option text label to select"),
+  }),
+  execute: async ({ tabId, uid, value, label }) => {
+    const target = (value ?? label ?? "").trim();
+    if (!target) {
+      throw new Error("Either value or label must be provided.");
+    }
+    const handle = await getElementByUid(tabId, uid);
+    if (!handle) {
+      throw new Error(
+        "Element not found in current snapshot. Call search_elements first.",
+      );
+    }
+    try {
+      await handle.asLocator().fill(target);
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      return {
+        success: true,
+        message: `Selected option "${target}" successfully`,
+      };
+    } finally {
+      handle.dispose();
+    }
+  },
+});
+
+export const dragAndDropTool = tool({
+  name: "drag_and_drop",
+  description:
+    "Drag an element onto a target element OR by a relative pixel offset (ideal for sliders and sortable lists). Supports snapshot UIDs (sourceUid/targetUid) and CSS selectors (sourceSelector/targetSelector).",
+  parameters: z.object({
+    tabId: z.number().describe("The ID of the tab"),
+    sourceUid: z.string().optional().describe("UID of the element to drag"),
+    sourceSelector: z
+      .string()
+      .optional()
+      .describe("CSS selector of the element to drag (fallback when no UID)"),
+    targetUid: z.string().optional().describe("UID of the drop target element"),
+    targetSelector: z
+      .string()
+      .optional()
+      .describe(
+        "CSS selector of the drop target element (fallback when no UID)",
+      ),
+    deltaX: z
+      .number()
+      .optional()
+      .describe("Relative horizontal drag offset in CSS pixels (e.g. sliders)"),
+    deltaY: z
+      .number()
+      .optional()
+      .describe("Relative vertical drag offset in CSS pixels (e.g. sliders)"),
+  }),
+  execute: async ({
+    tabId,
+    sourceUid,
+    sourceSelector,
+    targetUid,
+    targetSelector,
+    deltaX,
+    deltaY,
+  }) => {
+    const hasSource = Boolean(sourceUid?.trim() || sourceSelector?.trim());
+    const hasTarget = Boolean(targetUid?.trim() || targetSelector?.trim());
+    const hasDelta = typeof deltaX === "number" || typeof deltaY === "number";
+
+    if (!hasSource) {
+      throw new Error("Either sourceUid or sourceSelector must be provided.");
+    }
+    if (!hasTarget && !hasDelta) {
+      throw new Error(
+        "Provide either targetUid/targetSelector OR deltaX/deltaY offset.",
+      );
+    }
+
+    const mode = await snapshotProvider.getSnapshotMode();
+    if (mode === "dom") {
+      if (!hasTarget) {
+        throw new Error(
+          "Relative deltaX/deltaY dragging requires focus mode (CDP).",
+        );
+      }
+      const sUid = sourceUid
+        ? normalizeUid(sourceUid)
+        : await stampDomElementBySelector(tabId, sourceSelector!.trim());
+      const tUid = targetUid
+        ? normalizeUid(targetUid)
+        : await stampDomElementBySelector(tabId, targetSelector!.trim());
+
+      const res = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: (sId: string, tId: string) => {
+          const findEl = (id: string): Element | null => {
+            const sel = `[data-aipex-nodeid="${CSS.escape(id)}"]`;
+            return document.querySelector(sel);
+          };
+          const src = findEl(sId);
+          const dst = findEl(tId);
+          if (!src || !dst)
+            return { success: false, error: "Element not found" };
+          const dt = new DataTransfer();
+          src.dispatchEvent(
+            new DragEvent("dragstart", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          dst.dispatchEvent(
+            new DragEvent("dragenter", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          dst.dispatchEvent(
+            new DragEvent("dragover", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          dst.dispatchEvent(
+            new DragEvent("drop", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          src.dispatchEvent(
+            new DragEvent("dragend", {
+              bubbles: true,
+              cancelable: true,
+              dataTransfer: dt,
+            }),
+          );
+          return { success: true };
+        },
+        args: [sUid, tUid],
+      });
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      const r = res[0]?.result as
+        | { success: boolean; error?: string }
+        | undefined;
+      if (!r?.success) throw new Error(r?.error || "DOM drag and drop failed");
+      return { success: true, message: `Dragged ${sUid} onto ${tUid}` };
+    }
+
+    let srcBackendId: number | undefined;
+    let srcSessionId: string | undefined;
+    let dstBackendId: number | undefined;
+    let dstSessionId: string | undefined;
+
+    if (sourceUid?.trim()) {
+      const cleanSource = normalizeUid(sourceUid);
+      let snapshot = snapshotProvider.getSnapshot(tabId);
+      if (!snapshot) {
+        snapshot = await snapshotProvider.createSnapshot(tabId);
+      }
+      const srcNode = snapshotProvider.getNodeByUid(tabId, cleanSource);
+      if (!srcNode?.backendDOMNodeId) {
+        throw new Error(
+          `Source UID "${cleanSource}" not found. Call search_elements again or pass sourceSelector.`,
+        );
+      }
+      srcBackendId = srcNode.backendDOMNodeId;
+      srcSessionId = srcNode.sessionId;
+    } else {
+      srcBackendId = await resolveBackendNodeBySelector(
+        tabId,
+        sourceSelector!.trim(),
+      );
+    }
+
+    if (hasTarget) {
+      if (targetUid?.trim()) {
+        const cleanTarget = normalizeUid(targetUid);
+        let snapshot = snapshotProvider.getSnapshot(tabId);
+        if (!snapshot) {
+          snapshot = await snapshotProvider.createSnapshot(tabId);
+        }
+        const dstNode = snapshotProvider.getNodeByUid(tabId, cleanTarget);
+        if (!dstNode?.backendDOMNodeId) {
+          throw new Error(
+            `Target UID "${cleanTarget}" not found. Call search_elements again or pass targetSelector.`,
+          );
+        }
+        dstBackendId = dstNode.backendDOMNodeId;
+        dstSessionId = dstNode.sessionId;
+      } else {
+        dstBackendId = await resolveBackendNodeBySelector(
+          tabId,
+          targetSelector!.trim(),
+        );
+      }
+    }
+
+    const attached = await debuggerManager.safeAttachDebugger(tabId);
+    if (!attached) {
+      throw new Error("Failed to attach debugger");
+    }
+
+    const cdp = new CdpCommander(tabId, srcSessionId);
+    const dstCdp = new CdpCommander(tabId, dstSessionId);
+
+    const resolveRectAndParent = async (
+      cmd: CdpCommander,
+      backendNodeId: number,
+    ): Promise<{
+      rect: { x: number; y: number; width: number; height: number } | null;
+      objectId: string | null;
+    }> => {
+      const obj = await cmd.sendCommand<{ object?: { objectId?: string } }>(
+        "DOM.resolveNode",
+        { backendNodeId },
+      );
+      const objectId = obj?.object?.objectId ?? null;
+      if (!objectId) return { rect: null, objectId: null };
+      const r = await cmd.sendCommand<{
+        result?: {
+          value?: {
+            x: number;
+            y: number;
+            width: number;
+            height: number;
+          } | null;
+        };
+      }>("Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration: `function(){
+          const el = this && this.nodeType === 3 ? this.parentElement : this;
+          if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+          el.scrollIntoView({ block: 'center', inline: 'center' });
+          const b = el.getBoundingClientRect();
+          return b.width > 0 && b.height > 0 ? { x: b.left, y: b.top, width: b.width, height: b.height } : null;
+        }`,
+        returnByValue: true,
+      });
+      return { rect: r?.result?.value ?? null, objectId };
+    };
+
+    let srcObjectId: string | null = null;
+    let dstObjectId: string | null = null;
+
+    try {
+      await cdp.sendCommand("DOM.enable", {});
+      const srcInfo = await resolveRectAndParent(cdp, srcBackendId!);
+      srcObjectId = srcInfo.objectId;
+
+      const dstInfo = dstBackendId
+        ? await resolveRectAndParent(dstCdp, dstBackendId)
+        : null;
+      dstObjectId = dstInfo?.objectId ?? null;
+
+      // Step 1: HTML5 DragEvent sequence only when dropping onto a target element
+      if (hasTarget && srcObjectId && dstObjectId) {
+        await cdp
+          .sendCommand("Runtime.callFunctionOn", {
+            objectId: srcObjectId,
+            functionDeclaration: `function(target) {
+              const src = this && this.nodeType === 3 ? this.parentElement : this;
+              const dst = target && target.nodeType === 3 ? target.parentElement : target;
+              if (!src || !dst) return false;
+              const dt = new DataTransfer();
+              try { dt.setData('text/plain', src.id || src.textContent || ''); } catch {}
+              src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+              dst.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt }));
+              dst.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+              dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+              src.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: dt }));
+              return true;
+            }`,
+            arguments: [{ objectId: dstObjectId }],
+            returnByValue: true,
+          })
+          .catch(() => {});
+      }
+
+      // Step 2: Real CDP pointer drag with buttons: 1 (covers jQuery UI sortable/slider & mouse handlers)
+      if (!srcInfo.rect) {
+        throw new Error("Could not determine source element bounding box");
+      }
+      const sx = Math.round(srcInfo.rect.x + srcInfo.rect.width / 2);
+      const sy = Math.round(srcInfo.rect.y + srcInfo.rect.height / 2);
+      let tx: number;
+      let ty: number;
+      if (hasTarget && dstInfo?.rect) {
+        const rawTx = dstInfo.rect.x + dstInfo.rect.width / 2;
+        const rawTy = dstInfo.rect.y + dstInfo.rect.height / 2;
+        tx = Math.round(rawTx + (rawTx > sx ? 4 : rawTx < sx ? -4 : 0));
+        ty = Math.round(rawTy + (rawTy > sy ? 4 : rawTy < sy ? -4 : 0));
+      } else {
+        tx = Math.round(sx + (deltaX ?? 0));
+        ty = Math.round(sy + (deltaY ?? 0));
+      }
+
+      await cdp.sendCommand("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x: sx,
+        y: sy,
+      });
+      await cdp.sendCommand("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x: sx,
+        y: sy,
+        button: "left",
+        buttons: 1,
+        clickCount: 1,
+      });
+      const steps = 10;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        await cdp.sendCommand("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          x: Math.round(sx + (tx - sx) * t),
+          y: Math.round(sy + (ty - sy) * t),
+          button: "left",
+          buttons: 1,
+        });
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      await cdp.sendCommand("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x: tx,
+        y: ty,
+        button: "left",
+        buttons: 0,
+        clickCount: 1,
+      });
+
+      snapshotProvider.invalidateSnapshotFreshness(tabId);
+      return {
+        success: true,
+        message: hasTarget
+          ? `Dragged (${sx}, ${sy}) onto (${tx}, ${ty})`
+          : `Dragged from (${sx}, ${sy}) by offset (${deltaX ?? 0}, ${deltaY ?? 0}) to (${tx}, ${ty})`,
+      };
+    } finally {
+      if (srcObjectId) {
+        await cdp
+          .sendCommand("Runtime.releaseObject", { objectId: srcObjectId })
+          .catch(() => {});
+      }
+      if (dstObjectId) {
+        await dstCdp
+          .sendCommand("Runtime.releaseObject", { objectId: dstObjectId })
+          .catch(() => {});
+      }
+      debuggerManager.safeDetachDebugger(tabId, false);
+    }
+  },
+});
+
+export const pressKeyTool = tool({
+  name: "press_key",
+  description:
+    "Press a keyboard key or space-separated key sequence (e.g. 'Enter', 'Tab', 'ArrowRight ArrowRight', 'Escape', 'cmd+a'). Optionally focuses an element by UID or CSS selector first.",
+  parameters: z.object({
+    tabId: z.number().describe("The ID of the tab"),
+    key: z
+      .string()
+      .describe(
+        "Key or space-separated key sequence (e.g. 'Enter', 'ArrowLeft', 'Tab', 'Escape', 'cmd+a').",
+      ),
+    uid: z
+      .string()
+      .optional()
+      .describe("Optional element UID to focus before pressing the key(s)"),
+    selector: z
+      .string()
+      .optional()
+      .describe("Optional CSS selector to focus before pressing the key(s)"),
+  }),
+  execute: async ({ tabId, key, uid, selector }) => {
+    if (uid?.trim() || selector?.trim()) {
+      let backendNodeId: number | undefined;
+      let sessionId: string | undefined;
+      if (uid?.trim()) {
+        const cleanUid = normalizeUid(uid);
+        let snapshot = snapshotProvider.getSnapshot(tabId);
+        if (!snapshot) {
+          snapshot = await snapshotProvider.createSnapshot(tabId);
+        }
+        const node = snapshotProvider.getNodeByUid(tabId, cleanUid);
+        if (!node?.backendDOMNodeId) {
+          throw new Error(
+            `No element found for UID "${cleanUid}". Call search_elements again or use selector.`,
+          );
+        }
+        backendNodeId = node.backendDOMNodeId;
+        sessionId = node.sessionId;
+      } else {
+        backendNodeId = await resolveBackendNodeBySelector(
+          tabId,
+          selector!.trim(),
+        );
+      }
+
+      const attached = await debuggerManager.safeAttachDebugger(tabId);
+      if (!attached) {
+        throw new Error("Failed to attach debugger");
+      }
+      const cdp = new CdpCommander(tabId, sessionId);
+      try {
+        await cdp.sendCommand("DOM.enable", {});
+        await cdp.sendCommand("DOM.focus", { backendNodeId });
+      } finally {
+        debuggerManager.safeDetachDebugger(tabId, false);
+      }
+    }
+
+    const res = await performKey(tabId, key);
+    snapshotProvider.invalidateSnapshotFreshness(tabId);
+    if (!res.success) {
+      throw new Error(res.error || `Failed to press key "${key}"`);
+    }
+    return {
+      success: true,
+      message: res.message || `Pressed key(s): "${key}"`,
     };
   },
 });

@@ -82,19 +82,25 @@ export interface UnifiedSnapshot {
  * Cache for DOM-based snapshots (per tab)
  */
 const domSnapshotCache = new Map<number, UnifiedSnapshot>();
+const snapshotMetaCache = new Map<number, { ts: number; url: string }>();
+const SNAPSHOT_REUSE_TTL_MS = 1500;
 
 /**
  * Convert DOM snapshot node to TextSnapshotNode format
  */
-function convertDomNodeToTextNode(node: DomSnapshotNode): TextSnapshotNode {
+function convertDomNodeToTextNode(
+  node: DomSnapshotNode,
+  domFrameId?: number,
+): TextSnapshotNode {
   const textNode: TextSnapshotNode = {
     id: node.id,
     role: node.role,
     name: node.name || "",
     value: node.value,
     description: node.description,
-    children: node.children.map(convertDomNodeToTextNode),
+    children: node.children.map((c) => convertDomNodeToTextNode(c, domFrameId)),
     tagName: node.tagName,
+    domFrameId,
     focused: node.focused,
     disabled: node.disabled,
     expanded: node.expanded,
@@ -117,14 +123,16 @@ function convertDomNodeToTextNode(node: DomSnapshotNode): TextSnapshotNode {
 function convertDomSnapshotToUnified(
   domSnapshot: SerializedDomSnapshot,
   tabId: number,
+  domFrameId?: number,
 ): UnifiedSnapshot {
-  const root = convertDomNodeToTextNode(domSnapshot.root);
+  const root = convertDomNodeToTextNode(domSnapshot.root, domFrameId);
   const idToNode = new Map<string, TextSnapshotNode>();
 
-  // Build idToNode map from flat map
-  for (const [uid, node] of Object.entries(domSnapshot.idToNode)) {
-    idToNode.set(uid, convertDomNodeToTextNode(node));
-  }
+  const indexTree = (n: TextSnapshotNode) => {
+    idToNode.set(n.id, n);
+    for (const c of n.children) indexTree(c);
+  };
+  indexTree(root);
 
   return {
     root,
@@ -139,6 +147,7 @@ function convertDomSnapshotToUnified(
 async function requestDomSnapshot(
   tabId: number,
   options?: any,
+  frameId: number = 0,
 ): Promise<SerializedDomSnapshot> {
   if (typeof chrome === "undefined" || !chrome.tabs?.sendMessage) {
     throw new Error("chrome.tabs API unavailable in this context.");
@@ -150,7 +159,7 @@ async function requestDomSnapshot(
       type: DOM_SNAPSHOT_MESSAGE,
       options,
     } as DomSnapshotMessageRequest,
-    { frameId: 0 },
+    { frameId },
   )) as DomSnapshotMessageResponse;
 
   if (!response) {
@@ -170,6 +179,60 @@ async function requestDomSnapshot(
 }
 
 /**
+ * Collect DOM snapshot including same-origin & cross-origin child frames in background mode
+ */
+async function requestDomSnapshotAllFrames(
+  tabId: number,
+): Promise<UnifiedSnapshot> {
+  const mainDom = await requestDomSnapshot(tabId, undefined, 0);
+  const unified = convertDomSnapshotToUnified(mainDom, tabId, 0);
+
+  if (typeof chrome !== "undefined" && chrome.webNavigation?.getAllFrames) {
+    try {
+      const frames = await new Promise<
+        chrome.webNavigation.GetAllFrameResultDetails[]
+      >((resolve) => {
+        chrome.webNavigation.getAllFrames({ tabId }, (res) =>
+          resolve(res || []),
+        );
+      });
+      const childFrames = frames.filter(
+        (f) =>
+          f.frameId !== 0 &&
+          f.url &&
+          !f.url.startsWith("about:") &&
+          !f.url.startsWith("javascript:") &&
+          !f.url.startsWith("data:") &&
+          !f.url.startsWith("chrome-extension:"),
+      );
+      for (const cf of childFrames) {
+        try {
+          const childDom = await requestDomSnapshot(
+            tabId,
+            undefined,
+            cf.frameId,
+          );
+          const childUnified = convertDomSnapshotToUnified(
+            childDom,
+            tabId,
+            cf.frameId,
+          );
+          unified.root.children.push(childUnified.root);
+          for (const [uid, node] of childUnified.idToNode.entries()) {
+            unified.idToNode.set(uid, node);
+          }
+        } catch {
+          // Skip inaccessible child frames
+        }
+      }
+    } catch {
+      // webNavigation unavailable - fall back to main frame
+    }
+  }
+  return unified;
+}
+
+/**
  * Create a snapshot using the appropriate implementation based on automation mode
  */
 export async function createSnapshot(
@@ -183,17 +246,13 @@ export async function createSnapshot(
   if (mode === "background") {
     console.log("🧪 [SnapshotProvider] Using DOM snapshot (background mode)");
     try {
-      const domSnapshot = await requestDomSnapshot(tabId);
+      const unified = await requestDomSnapshotAllFrames(tabId);
       console.log(
-        `🧪 [SnapshotProvider] DOM snapshot received, nodes: ${Object.keys(domSnapshot.idToNode).length}`,
+        `🧪 [SnapshotProvider] DOM snapshot received, nodes: ${unified.idToNode.size}`,
       );
-      const unified = convertDomSnapshotToUnified(domSnapshot, tabId);
       domSnapshotCache.set(tabId, unified);
       // Clear CDP cache to avoid confusion
       snapshotManager.clearSnapshot(tabId);
-      console.log(
-        "🧪 [SnapshotProvider] DOM snapshot cached, CDP cache cleared",
-      );
       return unified;
     } catch (error) {
       console.error("❌ [SnapshotProvider] DOM snapshot failed:", error);
@@ -207,7 +266,14 @@ export async function createSnapshot(
     console.log("🔍 [SnapshotProvider] Using CDP snapshot (focus mode)");
     // Clear DOM cache when using CDP mode
     domSnapshotCache.delete(tabId);
-    return snapshotManager.createSnapshot(tabId);
+    const snap = await snapshotManager.createSnapshot(tabId);
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      snapshotMetaCache.set(tabId, { ts: Date.now(), url: tab.url || "" });
+    } catch {
+      // ignore
+    }
+    return snap;
   }
 }
 
@@ -241,23 +307,16 @@ export function getNodeByUid(
   tabId: number,
   uid: string,
 ): TextSnapshotNode | null {
+  const cleanUid = uid.trim().replace(/^uid=/i, "");
   // Check DOM cache first
   const domCached = domSnapshotCache.get(tabId);
   if (domCached) {
-    const node = domCached.idToNode.get(uid) || null;
-    console.log(
-      `🔧 [SnapshotProvider] getNodeByUid from DOM cache: uid=${uid}, found=${!!node}`,
-    );
+    const node = domCached.idToNode.get(cleanUid) || null;
     return node;
   }
 
   // Fall back to CDP
-  const node = snapshotManager.getNodeByUid(tabId, uid);
-  if (node) {
-    console.log(
-      `🔧 [SnapshotProvider] getNodeByUid from CDP cache: uid=${uid}`,
-    );
-  }
+  const node = snapshotManager.getNodeByUid(tabId, cleanUid);
   return node;
 }
 
@@ -314,6 +373,7 @@ function buildFocusAncestorSet(
  */
 function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
   const role = node.role || "";
+  const roleLower = role.toLowerCase();
   const name = node.name || "";
 
   // Include root web area (always first)
@@ -321,7 +381,7 @@ function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
     return true;
   }
 
-  // Always include interactive elements
+  // Always include interactive elements and structural/date-time widgets
   const interactiveRoles = [
     "button",
     "link",
@@ -335,9 +395,27 @@ function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
     "slider",
     "spinbutton",
     "searchbox",
+    "listitem",
+    "treeitem",
+    "option",
+    "tabpanel",
+    "dialog",
+    "alertdialog",
+    "date",
+    "inputtime",
+    "datetime",
   ];
 
-  if (interactiveRoles.includes(role)) {
+  if (interactiveRoles.includes(roleLower)) {
+    return true;
+  }
+
+  // Preserve focusable generic/custom widgets (e.g., slider handles) before SKIP_ROLES filtering
+  if (
+    node.focusable === true &&
+    roleLower !== "rootwebarea" &&
+    roleLower !== "webarea"
+  ) {
     return true;
   }
 
@@ -346,8 +424,8 @@ function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
     return true;
   }
 
-  // Include StaticText with meaningful content
-  if (role === "StaticText" && name && name.trim().length >= 2) {
+  // Include StaticText with non-empty content (keep 1-char labels like pagination "1", ">", digits)
+  if (role === "StaticText" && name && name.trim().length >= 1) {
     return true;
   }
 
@@ -368,10 +446,13 @@ function shouldIncludeInOutput(node: TextSnapshotNode): boolean {
  */
 function getNodeAttributes(node: TextSnapshotNode): string[] {
   const attributes = [`uid=${node.id}`, node.role, `"${node.name || ""}"`];
+  const roleLower = (node.role || "").toLowerCase();
 
-  // Add tagName if available
+  // Add tagName if available; hint <input> on date/time roles so {input,...}* globs match them
   if (node.tagName) {
     attributes.push(`<${node.tagName}>`);
+  } else if (["date", "inputtime", "datetime"].includes(roleLower)) {
+    attributes.push("<input>");
   }
 
   // Add value properties
@@ -382,12 +463,18 @@ function getNodeAttributes(node: TextSnapshotNode): string[] {
     "valuemax",
     "level",
     "autocomplete",
+    "haspopup",
   ];
   for (const property of valueProperties) {
     const value = (node as any)[property];
     if (value !== undefined && value !== null) {
       attributes.push(`${property}="${value}"`);
     }
+  }
+
+  const desc = node.description?.trim();
+  if (desc && desc !== (node.name || "").trim()) {
+    attributes.push(`description="${desc}"`);
   }
 
   // Add boolean properties
@@ -397,7 +484,6 @@ function getNodeAttributes(node: TextSnapshotNode): string[] {
     focused: "focusable",
     selected: "selectable",
     modal: "modal",
-    readonly: "readonly",
     required: "required",
   };
 
@@ -409,6 +495,13 @@ function getNodeAttributes(node: TextSnapshotNode): string[] {
         attributes.push(property);
       }
     }
+  }
+
+  if (node.focusable && !node.focused) {
+    attributes.push("focusable");
+  }
+  if (node.readonly) {
+    attributes.push("readonly");
   }
 
   // Add mixed properties (pressed, checked) - output as property="value"
@@ -515,7 +608,28 @@ export async function searchAndFormat(
   contextLevels: number = 1,
   options?: Partial<SearchOptions>,
 ): Promise<string | null> {
-  const snapshot = await createSnapshot(tabId);
+  // Short-TTL snapshot reuse avoids duplicate full-DOM scans on consecutive searches
+  let snapshot: UnifiedSnapshot | null = null;
+  const cachedMeta = snapshotMetaCache.get(tabId);
+  if (cachedMeta && Date.now() - cachedMeta.ts < SNAPSHOT_REUSE_TTL_MS) {
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      if ((tab.url || "") === cachedMeta.url) {
+        snapshot = getSnapshot(tabId);
+      }
+    } catch {
+      snapshot = null;
+    }
+  }
+  if (!snapshot) {
+    snapshot = await createSnapshot(tabId);
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      snapshotMetaCache.set(tabId, { ts: Date.now(), url: tab.url || "" });
+    } catch {
+      // ignore
+    }
+  }
 
   if (!snapshot) {
     return null;
@@ -528,6 +642,15 @@ export async function searchAndFormat(
   });
 
   if (searchResult.totalMatches === 0) {
+    const previewLines = snapshotText
+      .split("\n")
+      .filter((line) => line.includes("uid="))
+      .slice(0, 30)
+      .join("\n")
+      .slice(0, 2000);
+    if (previewLines) {
+      return `No matches found for: ${query}\n\nAvailable elements preview (top 30):\n${previewLines}`;
+    }
     return `No matches found for: ${query}`;
   }
 
@@ -543,10 +666,19 @@ export async function getSnapshotMode(): Promise<"cdp" | "dom"> {
 }
 
 /**
+ * Invalidate snapshot freshness timestamp so the next search_elements refreshes DOM,
+ * while preserving existing UIDs in memory for subsequent actions in the same turn.
+ */
+export function invalidateSnapshotFreshness(tabId: number): void {
+  snapshotMetaCache.delete(tabId);
+}
+
+/**
  * Clear snapshot cache for a tab
  */
 export function clearSnapshot(tabId: number): void {
   domSnapshotCache.delete(tabId);
+  snapshotMetaCache.delete(tabId);
   snapshotManager.clearSnapshot(tabId);
 }
 

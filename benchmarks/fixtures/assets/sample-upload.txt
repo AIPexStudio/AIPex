@@ -1,0 +1,2 @@
+This is a sample file uploaded by the AIPex vs Playwright MCP benchmark suite.
+TOKEN=AIPEX-BENCH-UPLOAD-42

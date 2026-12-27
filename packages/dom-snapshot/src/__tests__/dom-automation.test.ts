@@ -537,7 +537,19 @@ describe("DOM snapshot collector", () => {
     const nodeId = $("button")!.getAttribute("data-aipex-nodeid");
 
     expect(nodeId).toBeTruthy();
-    expect(nodeId).toMatch(/^dom_/);
+    expect(nodeId).toMatch(/^e[A-Za-z0-9]{7}$/);
+  });
+
+  it("traverses open Shadow DOM children and assigns clean UIDs", () => {
+    document.body.innerHTML = `<div id="shadow-host"></div>`;
+    const host = document.getElementById("shadow-host")!;
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<input id="s-in" placeholder="Secret" /><button id="s-btn">Verify</button>`;
+    const snap = collectDomSnapshot(document);
+    const nodes = Object.values(snap.idToNode);
+    const btn = nodes.find((n) => n.name === "Verify" && n.role === "button");
+    expect(btn).toBeTruthy();
+    expect(btn?.id).toMatch(/^e[A-Za-z0-9]{7}$/);
   });
 
   it("reuses existing node IDs", () => {

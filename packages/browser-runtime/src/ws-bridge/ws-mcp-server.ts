@@ -71,7 +71,7 @@ function buildMcpContent(
     if (data.startsWith("data:image/")) {
       const commaIndex = data.indexOf(",");
       if (commaIndex > 0) {
-        const mimeType = data.slice(5, data.indexOf(";"));
+        const mimeType = data.slice(5, data.indexOf(";")) || "image/png";
         const base64Data = data.slice(commaIndex + 1);
         return [{ type: "image", data: base64Data, mimeType }];
       }
@@ -79,7 +79,17 @@ function buildMcpContent(
     return [{ type: "text", text: data }];
   }
 
-  return [{ type: "text", text: JSON.stringify(data, null, 2) }];
+  try {
+    const serialized = JSON.stringify(data, null, 2);
+    return [
+      {
+        type: "text",
+        text: typeof serialized === "string" ? serialized : "null",
+      },
+    ];
+  } catch {
+    return [{ type: "text", text: String(data) }];
+  }
 }
 
 export class WsMcpServer {

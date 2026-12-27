@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="310" viewBox="0 0 780 310" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+  <rect x="0.5" y="0.5" width="779" height="309" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
+  <text x="28" y="31" font-size="17" font-weight="700" fill="#0f172a">Efficiency Comparison (Normalized per Metric)</text>
+  <text x="28" y="51" font-size="12" fill="#64748b">Payload &amp; context overhead sent back by MCP discovery/action tools · lower is better</text>
+  <rect x="534" y="20" width="12" height="12" rx="3" fill="#2563eb"/>
+  <text x="552" y="30" font-size="12" font-weight="600" fill="#0f172a">AIPex MCP</text>
+  <rect x="634" y="20" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="652" y="30" font-size="12" fill="#475569">@playwright/mcp</text>
+  <line x1="28" y1="66" x2="752" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  
+  <text x="28" y="96" font-size="12.5" font-weight="600" fill="#0f172a">5k-DOM Discovery Payload</text>
+  <rect x="210" y="80" width="6.0" height="14" rx="4" fill="#2563eb"/>
+  <text x="224.0" y="91" font-size="11" font-weight="700" fill="#1d4ed8">0.69 KB</text>
+  <rect x="210" y="100" width="330.0" height="14" rx="4" fill="#94a3b8"/>
+  <text x="548.0" y="111" font-size="11" font-weight="600" fill="#475569">251.4 KB</text>
+  <rect x="636" y="86" width="114" height="24" rx="12" fill="#ecfdf5"/>
+  <text x="693" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">363× smaller</text>
+  <line x1="28" y1="126" x2="752" y2="126" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="28" y="150" font-size="12.5" font-weight="600" fill="#0f172a">WebVoyager Avg Payload</text>
+  <rect x="210" y="134" width="190.9" height="14" rx="4" fill="#2563eb"/>
+  <text x="408.9" y="145" font-size="11" font-weight="700" fill="#1d4ed8">23.5 KB</text>
+  <rect x="210" y="154" width="330.0" height="14" rx="4" fill="#94a3b8"/>
+  <text x="548.0" y="165" font-size="11" font-weight="600" fill="#475569">40.6 KB</text>
+  <rect x="636" y="140" width="114" height="24" rx="12" fill="#ecfdf5"/>
+  <text x="693" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">42% smaller</text>
+  <line x1="28" y1="180" x2="752" y2="180" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="28" y="204" font-size="12.5" font-weight="600" fill="#0f172a">Overall Avg Payload (55)</text>
+  <rect x="210" y="188" width="257.2" height="14" rx="4" fill="#2563eb"/>
+  <text x="475.2" y="199" font-size="11" font-weight="700" fill="#1d4ed8">11.9 KB</text>
+  <rect x="210" y="208" width="330.0" height="14" rx="4" fill="#94a3b8"/>
+  <text x="548.0" y="219" font-size="11" font-weight="600" fill="#475569">15.2 KB</text>
+  <rect x="636" y="194" width="114" height="24" rx="12" fill="#ecfdf5"/>
+  <text x="693" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">22% smaller</text>
+  <line x1="28" y1="234" x2="752" y2="234" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="28" y="258" font-size="12.5" font-weight="600" fill="#0f172a">WebVoyager Prompt Tokens</text>
+  <rect x="210" y="242" width="271.4" height="14" rx="4" fill="#2563eb"/>
+  <text x="489.4" y="253" font-size="11" font-weight="700" fill="#1d4ed8">132.7k</text>
+  <rect x="210" y="262" width="330.0" height="14" rx="4" fill="#94a3b8"/>
+  <text x="548.0" y="273" font-size="11" font-weight="600" fill="#475569">161.3k</text>
+  <rect x="636" y="248" width="114" height="24" rx="12" fill="#ecfdf5"/>
+  <text x="693" y="264" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">18% fewer</text>
+  
+</svg>

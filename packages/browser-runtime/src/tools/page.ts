@@ -1,5 +1,8 @@
 import { tool } from "@aipexstudio/aipex-core";
 import { z } from "zod";
+import { CdpCommander } from "../automation/cdp-commander";
+import { debuggerManager } from "../automation/debugger-manager";
+import * as snapshotProvider from "../automation/snapshot-provider";
 import { getActiveTab } from "./tab-utils";
 
 /**
@@ -433,5 +436,251 @@ export const highlightTextInlineTool = tool({
     });
 
     return results[0]?.result || null;
+  },
+});
+
+const MAX_EVAL_RESULT_CHARS = 16_000;
+
+/**
+ * Evaluate JavaScript in the page context via CDP Runtime.evaluate (bypasses page CSP).
+ */
+export const evaluateScriptTool = tool({
+  name: "evaluate_script",
+  description:
+    "[FALLBACK — NON-SEMANTIC CONTROLS ONLY] Evaluate JavaScript in the target tab via CDP Runtime.evaluate. DO NOT use evaluate_script to read or scrape articles, search results, model cards, or page listings — use search_elements or extract_page_data(includeTabs=false, includeRawText=true) instead (1 call, far fewer turns). Use evaluate_script ONLY when search_elements misses a specific non-semantic icon/widget (e.g., an empty <span> button or slider handle) and you need its CSS selector or bounding box.",
+  parameters: z.object({
+    tabId: z
+      .number()
+      .optional()
+      .describe("Target tab ID. Defaults to the currently active tab."),
+    expression: z
+      .string()
+      .describe(
+        "JavaScript expression, arrow/function, or multi-statement body (with return) to evaluate in the page.",
+      ),
+  }),
+  execute: async ({ tabId, expression }) => {
+    const targetTabId = tabId ?? (await getActiveTab()).id;
+    if (!targetTabId) {
+      return { success: false, error: "Could not resolve target tabId" };
+    }
+
+    const attached = await debuggerManager.safeAttachDebugger(targetTabId);
+    if (!attached) {
+      return { success: false, error: "Failed to attach debugger" };
+    }
+
+    const cdp = new CdpCommander(targetTabId);
+    try {
+      const evalExpr = async (wrapped: string) =>
+        cdp.sendCommand<{
+          result?: { value?: unknown; type?: string; description?: string };
+          exceptionDetails?: {
+            text?: string;
+            exception?: { description?: string };
+          };
+        }>("Runtime.evaluate", {
+          expression: wrapped,
+          awaitPromise: true,
+          returnByValue: true,
+        });
+
+      let res = await evalExpr(
+        `(async () => { const __r = (${expression}); return typeof __r === "function" ? await __r() : await __r; })()`,
+      );
+
+      const errText =
+        res?.exceptionDetails?.exception?.description ||
+        res?.exceptionDetails?.text ||
+        "";
+      if (res?.exceptionDetails && errText.includes("SyntaxError")) {
+        res = await evalExpr(`(async () => {\n${expression}\n})()`);
+      }
+
+      if (res?.exceptionDetails) {
+        return {
+          success: false,
+          error:
+            res.exceptionDetails.exception?.description ||
+            res.exceptionDetails.text ||
+            "Evaluation failed",
+        };
+      }
+
+      const rawValue =
+        res?.result?.value !== undefined ? res.result.value : null;
+      let serialized = "";
+      try {
+        serialized = JSON.stringify(rawValue);
+      } catch {
+        serialized = String(rawValue);
+      }
+      snapshotProvider.invalidateSnapshotFreshness(targetTabId);
+
+      if (serialized && serialized.length > MAX_EVAL_RESULT_CHARS) {
+        return {
+          success: true,
+          value: serialized.slice(0, MAX_EVAL_RESULT_CHARS),
+          truncated: true,
+          originalLength: serialized.length,
+        };
+      }
+
+      return {
+        success: true,
+        value: rawValue,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    } finally {
+      debuggerManager.safeDetachDebugger(targetTabId, false);
+    }
+  },
+});
+
+/**
+ * Wait for text, text disappearance, CSS selector visibility, or a fixed delay.
+ */
+export const waitForTool = tool({
+  name: "wait_for",
+  description:
+    "Wait until specified text appears, disappears, a CSS selector matches in the DOM (including open shadow roots), or a fixed timeMs delay passes. Do NOT loop wait_for on Cloudflare, CAPTCHA, or bot-protection challenge pages — if blocked, stop and report immediately.",
+  parameters: z.object({
+    tabId: z
+      .number()
+      .optional()
+      .describe("Target tab ID. Defaults to the currently active tab."),
+    text: z
+      .string()
+      .optional()
+      .describe("Wait until document visible text contains this substring."),
+    textGone: z
+      .string()
+      .optional()
+      .describe(
+        "Wait until document visible text no longer contains this substring.",
+      ),
+    selector: z
+      .string()
+      .optional()
+      .describe("Wait until this CSS selector matches an element."),
+    timeMs: z
+      .number()
+      .optional()
+      .describe("Fixed sleep duration in milliseconds (max 10000ms)."),
+    timeoutMs: z
+      .number()
+      .optional()
+      .describe(
+        "Maximum time to wait for conditions in ms (default 5000, range 100-15000).",
+      ),
+  }),
+  execute: async ({
+    tabId,
+    text,
+    textGone,
+    selector,
+    timeMs,
+    timeoutMs = 5000,
+  }) => {
+    const start = Date.now();
+    const hasCondition =
+      typeof text === "string" ||
+      typeof textGone === "string" ||
+      typeof selector === "string";
+
+    if (!hasCondition) {
+      const waitMs = Math.min(Math.max(0, timeMs ?? 500), 10_000);
+      await new Promise((r) => setTimeout(r, waitMs));
+      return {
+        success: true,
+        waitedMs: Date.now() - start,
+        message: `Waited ${waitMs}ms`,
+      };
+    }
+
+    const targetTabId = tabId ?? (await getActiveTab()).id;
+    if (!targetTabId) {
+      return {
+        success: false,
+        waitedMs: 0,
+        message: "Could not resolve target tabId",
+      };
+    }
+
+    const maxWait = Math.min(Math.max(100, timeoutMs), 15_000);
+    const attached = await debuggerManager.safeAttachDebugger(targetTabId);
+    if (!attached) {
+      return {
+        success: false,
+        waitedMs: 0,
+        message: "Failed to attach debugger",
+      };
+    }
+
+    const cdp = new CdpCommander(targetTabId);
+    const checkExpr = `(() => {
+      const text = ${JSON.stringify(text ?? null)};
+      const textGone = ${JSON.stringify(textGone ?? null)};
+      const selector = ${JSON.stringify(selector ?? null)};
+      const bodyText = document.body ? (document.body.innerText || "") : "";
+      if (text !== null && !bodyText.includes(text)) return false;
+      if (textGone !== null && bodyText.includes(textGone)) return false;
+      if (selector !== null) {
+        const findDeep = (root) => {
+          try {
+            if (root.querySelector(selector)) return true;
+          } catch {
+            return false;
+          }
+          const all = root.querySelectorAll("*");
+          for (const el of all) {
+            if (el.shadowRoot && findDeep(el.shadowRoot)) return true;
+          }
+          return false;
+        };
+        if (!findDeep(document)) return false;
+      }
+      return true;
+    })()`;
+
+    try {
+      while (Date.now() - start <= maxWait) {
+        const res = await cdp.sendCommand<{ result?: { value?: boolean } }>(
+          "Runtime.evaluate",
+          {
+            expression: checkExpr,
+            returnByValue: true,
+          },
+        );
+        if (res?.result?.value === true) {
+          snapshotProvider.invalidateSnapshotFreshness(targetTabId);
+          const waitedMs = Date.now() - start;
+          return {
+            success: true,
+            waitedMs,
+            message: `Condition met in ${waitedMs}ms`,
+          };
+        }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      const waitedMs = Date.now() - start;
+      return {
+        success: false,
+        waitedMs,
+        message: `Timed out after ${waitedMs}ms waiting for condition`,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        waitedMs: Date.now() - start,
+        message: error instanceof Error ? error.message : String(error),
+      };
+    } finally {
+      debuggerManager.safeDetachDebugger(targetTabId, false);
+    }
   },
 });

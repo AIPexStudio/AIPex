@@ -307,19 +307,45 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         isError: true,
       };
     }
-    if (result?.content) {
-      return result as {
-        content: Array<{
-          type: string;
-          text?: string;
-          data?: string;
-          mimeType?: string;
-        }>;
+    if (result?.content && Array.isArray(result.content)) {
+      const normalizedContent = result.content.map((item) => {
+        if (item && typeof item === "object") {
+          const b = item as Record<string, unknown>;
+          if (b.type === "image" && typeof b.data === "string") {
+            return {
+              type: "image",
+              data: b.data,
+              mimeType:
+                typeof b.mimeType === "string" && b.mimeType
+                  ? b.mimeType
+                  : "image/png",
+            };
+          }
+          if (b.type === "text") {
+            return {
+              type: "text",
+              text:
+                typeof b.text === "string"
+                  ? b.text
+                  : JSON.stringify(b.text ?? ""),
+            };
+          }
+          return { type: "text", text: JSON.stringify(b) };
+        }
+        return { type: "text", text: String(item ?? "") };
+      });
+      return {
+        content: normalizedContent,
+        ...(typeof result.isError === "boolean"
+          ? { isError: result.isError }
+          : {}),
       };
     }
 
     return {
-      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      content: [
+        { type: "text", text: JSON.stringify(result ?? null, null, 2) },
+      ],
     };
   } catch (error) {
     return {

@@ -2,7 +2,15 @@
 # Exclude README files from typos checking (they contain multiple languages)
 # Exclude bundled-modules directory (contains third-party bundled code)
 # Exclude mcp-bridge directory (tool schemas contain glob patterns that trigger false positives)
-extend-exclude = ["README*.md", "**/bundled-modules/**", "mcp-bridge/**"]
+# Exclude benchmark fixtures/datasets/results (upstream Latin text & raw DOM traces)
+extend-exclude = [
+  "README*.md",
+  "**/bundled-modules/**",
+  "mcp-bridge/**",
+  "benchmarks/results/**",
+  "benchmarks/datasets/**",
+  "benchmarks/fixtures/**",
+]
 
 [default]
 # Layui 2.5 uses these exact class names for disabled controls.

@@ -61,6 +61,44 @@ export const toolSchemas: ToolSchema[] = [
     },
   },
   {
+    name: "navigate_tab",
+    description: "Navigate an existing tab to a specified URL",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab to navigate" },
+        url: { type: "string", description: "The target URL to navigate to" },
+      },
+      required: ["tabId", "url"],
+    },
+  },
+  {
+    name: "go_back",
+    description: "Navigate back one entry in the specified tab's history",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
+    name: "reload_tab",
+    description: "Reload the specified tab",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab to reload" },
+        bypassCache: {
+          type: "boolean",
+          description: "If true, bypass cache when reloading",
+        },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
     name: "get_tab_info",
     description: "Get detailed information about a specific tab",
     inputSchema: {
@@ -101,14 +139,14 @@ GLOB SYNTAX:
 - ? matches exactly one character
 - [abc] matches any of those characters
 - {a,b,c} matches any of those alternatives (e.g. {button,input}* finds all buttons and inputs)
-- Patterns are case-sensitive by default; use [Ll] to match both cases
+- Patterns are case-insensitive by default.
 
 STARTER QUERIES:
-- Broad scan:      {button,link,input,StaticText}*
-- All interactive: {button,input,textarea,select,a}*
+- Broad scan:      {button,link,input,textbox,StaticText}*
+- All interactive: {button,input,textbox,textarea,select,a}*
 - Login/auth:      *[Ll]ogin*, *[Ss]ign*
 - Submit/save:     *[Ss]ubmit*, *[Ss]ave*, *[Cc]onfirm*
-- Search boxes:    *[Ss]earch*, {input,textarea}*
+- Search boxes:    *[Ss]earch*, {input,textbox,textarea}*
 - Navigation:      {nav,link,a}*
 
 WORKFLOW:
@@ -139,7 +177,8 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
   },
   {
     name: "click",
-    description: "Click an element using its unique UID from a snapshot",
+    description:
+      "Click an element using its unique UID from a snapshot, or fall back to a CSS selector (supports open shadow roots and same-origin iframes).",
     inputSchema: {
       type: "object",
       properties: {
@@ -149,17 +188,28 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           description:
             "The unique identifier of an element from the page snapshot",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when the element has no snapshot UID (e.g. non-semantic icon buttons like '#send-reply')",
+        },
         dblClick: {
           type: "boolean",
           description: "Set to true for double clicks",
         },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "If true, attach a compact top-40-line snapshot preview after clicking",
+        },
       },
-      required: ["tabId", "uid"],
+      required: ["tabId"],
     },
   },
   {
     name: "fill_element_by_uid",
-    description: "Fill an input element using its unique UID from a snapshot",
+    description:
+      "Fill an input, textarea, or select element using its UID from a snapshot (or CSS selector fallback). Replaces existing value immediately, normalizes date/time formats, guards readonly inputs, and dispatches keydown/input/keyup/change.",
     inputSchema: {
       type: "object",
       properties: {
@@ -171,12 +221,116 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description: "The unique identifier of the element to fill",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when no snapshot UID exists",
+        },
         value: {
           type: "string",
           description: "The value to fill into the element",
         },
+        typeMode: {
+          type: "string",
+          enum: ["fast", "keystrokes"],
+          description:
+            "Use 'fast' (default) for instant native setter fill with keydown/keyup events, or 'keystrokes' for CDP insertText typing (useful for strict autocomplete inputs).",
+        },
+        returnSnapshot: {
+          type: "boolean",
+          description:
+            "If true, attach a compact top-40-line snapshot preview after filling",
+        },
       },
-      required: ["tabId", "uid", "value"],
+      required: ["tabId", "value"],
+    },
+  },
+  {
+    name: "select_option",
+    description:
+      "Select an option in a <select> dropdown element by its UID from a snapshot (matches by value or visible label).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        uid: { type: "string", description: "UID of the <select> element" },
+        value: {
+          type: "string",
+          description: "Option value attribute to select",
+        },
+        label: {
+          type: "string",
+          description: "Visible option label to select",
+        },
+      },
+      required: ["tabId", "uid"],
+    },
+  },
+  {
+    name: "drag_and_drop",
+    description:
+      "Drag an element onto a target element OR by a relative pixel offset (ideal for sliders and sortable lists). Supports snapshot UIDs (sourceUid/targetUid) and CSS selectors (sourceSelector/targetSelector).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        sourceUid: {
+          type: "string",
+          description: "UID of the element to drag",
+        },
+        sourceSelector: {
+          type: "string",
+          description:
+            "CSS selector of the element to drag (fallback when no UID)",
+        },
+        targetUid: {
+          type: "string",
+          description: "UID of the drop target element",
+        },
+        targetSelector: {
+          type: "string",
+          description:
+            "CSS selector of the drop target element (fallback when no UID)",
+        },
+        deltaX: {
+          type: "number",
+          description:
+            "Relative horizontal drag offset in CSS pixels (e.g. sliders)",
+        },
+        deltaY: {
+          type: "number",
+          description:
+            "Relative vertical drag offset in CSS pixels (e.g. sliders)",
+        },
+      },
+      required: ["tabId"],
+    },
+  },
+  {
+    name: "press_key",
+    description:
+      "Press a keyboard key or space-separated key sequence (e.g. 'Enter', 'Tab', 'ArrowRight ArrowRight', 'Escape', 'cmd+a'). Optionally focuses an element by UID or CSS selector first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: { type: "number", description: "The ID of the tab" },
+        key: {
+          type: "string",
+          description:
+            "Key or space-separated key sequence (e.g. 'Enter', 'ArrowLeft', 'Tab', 'Escape', 'cmd+a').",
+        },
+        uid: {
+          type: "string",
+          description:
+            "Optional element UID to focus before pressing the key(s)",
+        },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector to focus before pressing the key(s)",
+        },
+      },
+      required: ["tabId", "key"],
     },
   },
   {
@@ -217,7 +371,8 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
   },
   {
     name: "hover_element_by_uid",
-    description: "Hover over an element using its unique UID from a snapshot",
+    description:
+      "Hover over an element using its unique UID from a snapshot, or fall back to a CSS selector.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,8 +384,13 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
           type: "string",
           description: "The unique identifier of the element to hover over",
         },
+        selector: {
+          type: "string",
+          description:
+            "Optional CSS selector fallback when no snapshot UID exists",
+        },
       },
-      required: ["tabId", "uid"],
+      required: ["tabId"],
     },
   },
   {
@@ -278,9 +438,11 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
 PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill_element_by_uid/hover_element_by_uid. These are faster and more reliable.
 
 USE THIS TOOL ONLY WHEN:
-- search_elements returned 0 matches after trying 2 different query patterns
-- UID-based actions failed twice (element not interactable)
-- The goal requires visual/pixel-level interaction: canvas apps, drag-and-drop, sliders, charts, hover-only menus
+- search_elements returned 0 matches after trying 2 different query patterns AND evaluate_script + click(selector=...) cannot locate the element
+- UID-based and selector-based actions failed twice (element not interactable)
+- The goal requires visual/pixel-level interaction: canvas apps or charts
+
+For drag-and-drop and sliders, prefer \`drag_and_drop\` (supports UID, CSS selector, and deltaX/deltaY offsets). For keyboard input, prefer \`press_key\`.
 
 PREREQUISITE: If you choose coordinate actions, you MUST first call capture_screenshot(sendToLLM=true). Coordinates are in screenshot pixel space.
 
@@ -357,7 +519,7 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call capture_scre
   {
     name: "extract_page_data",
     description:
-      'Extract visible text in DOM order, fields, tables and visible same-origin frames in the background. Defaults to Markdown and traversal of verified in-page tabs and child tabs with restoration. Use includeTabs=false for a read without navigation or format="json" for structured data. targetTab selects one in-page tab and leaves it selected. Never activates the browser tab, attaches a debugger or moves the pointer. Starting-page edits are protected. Set dismissUnsavedPrompt=false to stop at every prompt.',
+      "PREFERRED tool for reading full page content, articles, listings, cards, and tables on information-retrieval/content pages — ALWAYS pass includeTabs=false and includeRawText=true for fast read-only extraction (1 call instead of writing JS scrapers). Warning: includeTabs=true (default) physically clicks in-page tabs; do NOT use extract_page_data for interactive widget discovery (use search_elements first).",
     inputSchema: {
       type: "object",
       properties: {
@@ -417,6 +579,64 @@ PREREQUISITE: If you choose coordinate actions, you MUST first call capture_scre
     description:
       "Get page metadata including title, description, keywords, etc.",
     inputSchema: { type: "object", properties: {}, required: [] },
+  },
+  {
+    name: "evaluate_script",
+    description:
+      "[FALLBACK — NON-SEMANTIC CONTROLS ONLY] Evaluate JavaScript in the target tab via CDP Runtime.evaluate. DO NOT use evaluate_script to read or scrape articles, search results, model cards, or page listings — use search_elements or extract_page_data(includeTabs=false, includeRawText=true) instead (1 call, far fewer turns). Use evaluate_script ONLY when search_elements misses a specific non-semantic icon/widget (e.g., an empty <span> button or slider handle) and you need its CSS selector or bounding box.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: {
+          type: "number",
+          description: "Target tab ID. Defaults to the currently active tab.",
+        },
+        expression: {
+          type: "string",
+          description:
+            "JavaScript expression, arrow/function, or multi-statement body (with return) to evaluate in the page.",
+        },
+      },
+      required: ["expression"],
+    },
+  },
+  {
+    name: "wait_for",
+    description:
+      "Wait until specified text appears, disappears, a CSS selector matches in the DOM (including open shadow roots), or a fixed timeMs delay passes. Do NOT loop wait_for on Cloudflare, CAPTCHA, or bot-protection challenge pages — if blocked, stop and report immediately.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tabId: {
+          type: "number",
+          description: "Target tab ID. Defaults to the currently active tab.",
+        },
+        text: {
+          type: "string",
+          description:
+            "Wait until document visible text contains this substring.",
+        },
+        textGone: {
+          type: "string",
+          description:
+            "Wait until document visible text no longer contains this substring.",
+        },
+        selector: {
+          type: "string",
+          description: "Wait until this CSS selector matches an element.",
+        },
+        timeMs: {
+          type: "number",
+          description: "Fixed sleep duration in milliseconds (max 10000ms).",
+        },
+        timeoutMs: {
+          type: "number",
+          description:
+            "Maximum time to wait for conditions in ms (default 5000, range 100-15000).",
+        },
+      },
+      required: [],
+    },
   },
   {
     name: "scroll_to_element",
