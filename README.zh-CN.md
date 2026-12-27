@@ -39,6 +39,22 @@
 
 ---
 
+## 2.2.45 的浏览器工具
+
+在聊天输入框旁打开 **选择自动化模式** 菜单（眼睛或月亮图标），找到 **工具集**。以下说明适用于 [2.2.45 源码构建版](DEVELOPMENT.md)。如果商店安装的版本较早，菜单可能有所不同。
+
+| 聊天工具集 | 适用场景 |
+| --- | --- |
+| **精简 · 15 项**（默认） | 阅读网页、导航和填表。用 `read_page` 读取正文，用 `search_elements` 查找可操作的控件及其 ID。 |
+| **兼容 · 18 项** | 需要分别调用切换标签页、提取页面内容、读取元数据和读取编辑器内容的工具。 |
+| **完整 · 25 项** | 经常使用技能、下载图片或高亮页面内容，希望一开始就能选择这些工具。 |
+
+精简和兼容模式会按需增加工具。后台模式关闭截图，因此精简模式通常从 14 项开始。如果模型在同一页面反复探查，AIPex 会提示换一种操作，必要时临时隐藏反复调用的工具。
+
+在 [55 题工具选择复测](benchmarks/README.md#comparing-aipex-tool-profiles) 中，15 项版由 **44/55** 提升到 **49/55**，相邻两次工具名和参数都相同的请求从 **55 次降至 11 次**。同期 25 项对照组通过 **45/55**。这轮测试覆盖工具选择和重试策略，下方与 Playwright 的对比来自另一次独立测试。
+
+---
+
 ## 基准评测：AIPex MCP vs `@playwright/mcp`
 
 > **55 道配对任务**（[MiniWoB++](https://github.com/Farama-Foundation/MiniWoB-plusplus) 30 · [WebVoyager](https://github.com/MinorJerry/WebVoyager) 15 · 现代 Web 能力 10）+ S1/S2 冷启动与大 DOM 原语微基准。双方使用完全相同的 DeepSeek 模型（`deepseek-chat` 纯文本函数调用，`deepseek-v4-pro` 脱敏盲审裁判）。
@@ -91,6 +107,13 @@ AIPex 直接运行在你已经使用的浏览器里，不需要远程串流浏�
 2. **打开** — 点击 AIPex 图标
 3. **自动化** — 用自然语言说出你想做的事
 
+### 使用自己的 DeepSeek 密钥（可选）
+
+1. 打开 **设置 → AI 配置**，开启 **BYOK**。
+2. 选择 **DeepSeek**，打开模型的 **启用** 开关，填写 API 密钥并选择模型。
+3. 点击 **测试连接**，再点击 **保存设置**。在聊天框的模型菜单中选中刚保存的 BYOK 模型。
+4. 打开一篇文章，试着输入“请用三条要点总结当前页面”。
+
 ---
 
 ## 与 AI 编程助手集成（MCP）
@@ -137,11 +160,11 @@ claude mcp add aipex-browser -- npx -y aipex-mcp-bridge
 
 ### 第二步：连接扩展程序
 
-1. 打开 Chrome → 点击 AIPex 图标 → **选项**
+1. 启动 MCP 客户端，再打开 AIPex **设置 → 连接 → MCP WebSocket Bridge**
 2. 将 WebSocket URL 设置为 `ws://localhost:9223/extension`
-3. 点击 **连接**
+3. 点击 **Connect**（连接）
 
-你的 AI 助手现在可以通过 MCP 使用 25 个浏览器自动化工具。更多配置详见 [mcp-bridge/README.md](mcp-bridge/README.md)。
+MCP 客户端的工具清单单独配置。[仓库中的桥接程序](mcp-bridge/README.md#raw-cli) 默认列出 **25 项工具**。如需改用 15 或 18 项，在桥接进程的环境变量中将 `AIPEX_TOOL_PROFILE` 设为 `15` 或 `18`，然后重启客户端。15 项配置需要支持 `read_page` 的扩展版本。这个设置只影响工具发现，不限制调用权限。
 
 ---
 
@@ -167,7 +190,7 @@ browser-cli interact click btn-42 --tab 123
 
 AIPex 提供了一个 **`aipex-browser`** skill —— 供支持 skill 协议的 agent（如 [Claude Code](https://claude.ai/code) 及兼容 [OpenClaw](https://openclaw.dev) 的运行时）使用的即开即用自动化技能包。
 
-该 skill 内置了工具使用策略、全部 25 个浏览器工具的完整参数 schema，以及常用自动化模式，让 agent 无需自行摸索即可高效控制浏览器。
+该技能介绍了 MCP 默认的 25 项工具、参数格式和常用自动化流程。
 
 详见 [`skill/SKILL.md`](skill/SKILL.md)。
 
