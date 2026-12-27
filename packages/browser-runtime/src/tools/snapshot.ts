@@ -36,9 +36,9 @@ export const searchElementsTool = tool({
   description: `[FAST - USE FIRST] Search for elements in the current page using a query string with grep/glob pattern support. Returns all matching elements with their UIDs for direct interaction via click/fill_element_by_uid.
 
 Example queries:
-- Broad scan: '{button,link,input,StaticText}*'
+- Broad scan: '{button,link,input,textbox,StaticText}*'
 - Find buttons: 'button*' or '*[Ss]ubmit*'
-- Find inputs: '{input,textarea,select}*'
+- Find inputs: '{input,textbox,textarea,select}*'
 - Find by text: '*login*', '*search*'
 
 This is the PREFERRED first step for page interaction - faster and more reliable than screenshots.`,

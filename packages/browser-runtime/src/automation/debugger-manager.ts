@@ -112,6 +112,10 @@ export class DebuggerManager {
     }
   }
 
+  isAttached(tabId: number): boolean {
+    return this.debuggerAttachedTabs.has(tabId);
+  }
+
   async safeAttachDebugger(tabId: number): Promise<boolean> {
     this.initialize();
     this.cancelAutoDetach(tabId);
@@ -119,6 +123,11 @@ export class DebuggerManager {
     const chromeApi = this.getChrome();
     if (!chromeApi) {
       return false;
+    }
+
+    if (this.debuggerAttachedTabs.has(tabId)) {
+      this.scheduleAutoDetach(tabId);
+      return true;
     }
 
     if (this.debuggerLock.has(tabId)) {

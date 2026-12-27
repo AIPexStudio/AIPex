@@ -278,6 +278,11 @@ function traverseElement(
   let hasVisibilityVisibleInChildren = false;
 
   const childElements = Array.from(element.children);
+  if ((element as HTMLElement).shadowRoot) {
+    childElements.push(
+      ...Array.from((element as HTMLElement).shadowRoot!.children),
+    );
+  }
   for (const child of childElements) {
     if (child.tagName.toLowerCase() === "iframe") {
       const iframeResult = traverseIframe(
@@ -885,15 +890,19 @@ function ensureElementUid(element: Element): string {
   if (existing) {
     return existing;
   }
-  const uid = `dom_${generateShortId()}`;
+  const uid = `e${generateShortId()}`;
   element.setAttribute(NODE_ID_ATTR, uid);
   return uid;
 }
 
 function generateShortId(): string {
-  const random = Math.random().toString(36).slice(2, 8);
-  const time = Date.now().toString(36).slice(-4);
-  return `${time}${random}`;
+  const alphabet =
+    "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let out = "";
+  for (let i = 0; i < 7; i++) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
 }
 
 function normalizeTextContent(text: string): string {

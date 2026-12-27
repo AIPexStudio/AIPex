@@ -16,11 +16,73 @@ export type {
 } from "./screenshot-helpers.js";
 export { captureVisibleTabWithElementCrop } from "./screenshot-helpers.js";
 
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  const buffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return `data:${blob.type || "image/jpeg"};base64,${btoa(binary)}`;
+}
+
+async function getImageDimensions(
+  dataUrl: string,
+): Promise<{ width: number; height: number }> {
+  if (
+    typeof createImageBitmap === "function" &&
+    (typeof Image === "undefined" || typeof document === "undefined")
+  ) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const dims = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return dims;
+  }
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+  return { width: img.width, height: img.height };
+}
+
 async function compressImage(
   dataUrl: string,
   quality: number = 0.6,
   maxWidth: number = 1024,
-): Promise<string> {
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  // MV3 Service Worker-safe path (no Image / document required)
+  if (
+    typeof OffscreenCanvas !== "undefined" &&
+    typeof createImageBitmap === "function" &&
+    (typeof Image === "undefined" || typeof document === "undefined")
+  ) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const bitmap = await createImageBitmap(blob);
+    let width = bitmap.width;
+    let height = bitmap.height;
+    if (width > maxWidth) {
+      height = Math.round((height * maxWidth) / width);
+      width = maxWidth;
+    }
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      throw new Error("Failed to get OffscreenCanvas 2D context");
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const outBlob = await canvas.convertToBlob({
+      type: "image/jpeg",
+      quality,
+    });
+    return { dataUrl: await blobToDataUrl(outBlob), width, height };
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -35,7 +97,7 @@ async function compressImage(
       let height = img.height;
 
       if (width > maxWidth) {
-        height = (height * maxWidth) / width;
+        height = Math.round((height * maxWidth) / width);
         width = maxWidth;
       }
 
@@ -43,7 +105,11 @@ async function compressImage(
       canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
 
-      resolve(canvas.toDataURL("image/jpeg", quality));
+      resolve({
+        dataUrl: canvas.toDataURL("image/jpeg", quality),
+        width,
+        height,
+      });
     };
     img.onerror = () => reject(new Error("Failed to load image"));
     img.src = dataUrl;
@@ -134,39 +200,27 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost, may capture sensit
     let imageHeight = 0;
 
     if (sendToLLM) {
-      // Compress for LLM
-      dataUrl = await compressImage(dataUrl, 0.6, 1024);
-
-      // Extract image dimensions
-      const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = dataUrl;
-      });
-      imageWidth = img.width;
-      imageHeight = img.height;
-
-      // Cache screenshot metadata for computer tool
-      if (viewport) {
-        cacheScreenshotMetadata(
-          tab.id,
-          img.width,
-          img.height,
-          viewport.width,
-          viewport.height,
-        );
-      }
+      // Compress for LLM (Service Worker-safe)
+      const compressed = await compressImage(dataUrl, 0.6, 1024);
+      dataUrl = compressed.dataUrl;
+      imageWidth = compressed.width;
+      imageHeight = compressed.height;
     } else {
-      // Get original image dimensions for non-LLM screenshots
-      const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = dataUrl;
-      });
-      imageWidth = img.width;
-      imageHeight = img.height;
+      // Get original image dimensions for non-LLM screenshots (Service Worker-safe)
+      const dims = await getImageDimensions(dataUrl);
+      imageWidth = dims.width;
+      imageHeight = dims.height;
+    }
+
+    // Always cache screenshot metadata for computer tool regardless of sendToLLM
+    if (viewport && imageWidth > 0 && imageHeight > 0) {
+      cacheScreenshotMetadata(
+        tab.id,
+        imageWidth,
+        imageHeight,
+        viewport.width,
+        viewport.height,
+      );
     }
 
     // Save screenshot to IndexedDB and get uid
@@ -276,39 +330,27 @@ When sendToLLM=true: Sends image to LLM (higher latency/cost) and enables coordi
     let imageHeight = 0;
 
     if (sendToLLM) {
-      // Compress for LLM
-      dataUrl = await compressImage(dataUrl, 0.6, 1024);
-
-      // Extract image dimensions
-      const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = dataUrl;
-      });
-      imageWidth = img.width;
-      imageHeight = img.height;
-
-      // Cache screenshot metadata for computer tool
-      if (viewport) {
-        cacheScreenshotMetadata(
-          tabId,
-          img.width,
-          img.height,
-          viewport.width,
-          viewport.height,
-        );
-      }
+      // Compress for LLM (Service Worker-safe)
+      const compressed = await compressImage(dataUrl, 0.6, 1024);
+      dataUrl = compressed.dataUrl;
+      imageWidth = compressed.width;
+      imageHeight = compressed.height;
     } else {
-      // Get original image dimensions for non-LLM screenshots
-      const img = new Image();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = dataUrl;
-      });
-      imageWidth = img.width;
-      imageHeight = img.height;
+      // Get original image dimensions for non-LLM screenshots (Service Worker-safe)
+      const dims = await getImageDimensions(dataUrl);
+      imageWidth = dims.width;
+      imageHeight = dims.height;
+    }
+
+    // Always cache screenshot metadata for computer tool regardless of sendToLLM
+    if (viewport && imageWidth > 0 && imageHeight > 0) {
+      cacheScreenshotMetadata(
+        tabId,
+        imageWidth,
+        imageHeight,
+        viewport.width,
+        viewport.height,
+      );
     }
 
     // Save screenshot to IndexedDB and get uid
@@ -440,23 +482,22 @@ PREFER search_elements for finding/interacting with elements. Use this only when
       );
     }
 
+    let imageWidth = 0;
+    let imageHeight = 0;
     if (sendToLLM) {
-      // Compress for LLM
-      dataUrl = await compressImage(dataUrl, 0.6, 1024);
+      // Compress for LLM (Service Worker-safe)
+      const compressed = await compressImage(dataUrl, 0.6, 1024);
+      dataUrl = compressed.dataUrl;
+      imageWidth = compressed.width;
+      imageHeight = compressed.height;
+    } else {
+      const dims = await getImageDimensions(dataUrl);
+      imageWidth = dims.width;
+      imageHeight = dims.height;
     }
 
-    // Extract image dimensions
-    const finalImg = new Image();
-    await new Promise<void>((resolve, reject) => {
-      finalImg.onload = () => resolve();
-      finalImg.onerror = () => reject(new Error("Failed to load image"));
-      finalImg.src = dataUrl;
-    });
-    const imageWidth = finalImg.width;
-    const imageHeight = finalImg.height;
-
-    // Cache screenshot metadata for computer tool
-    if (sendToLLM && viewport) {
+    // Always cache screenshot metadata for computer tool
+    if (viewport && imageWidth > 0 && imageHeight > 0) {
       cacheScreenshotMetadata(
         tab.id,
         imageWidth,

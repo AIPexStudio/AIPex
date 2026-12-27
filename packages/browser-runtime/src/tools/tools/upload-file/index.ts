@@ -19,7 +19,8 @@ async function resolveFileInputNodeId(
   inputIndex: number,
 ): Promise<{ nodeId: number; error?: string }> {
   if (uid) {
-    const esc = uid.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const cleanUid = uid.trim().replace(/^uid=/i, "");
+    const esc = cleanUid.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
     const result = await cdp.sendCommand<{ nodeId: number }>(
       "DOM.querySelector",
       {

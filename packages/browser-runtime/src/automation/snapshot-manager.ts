@@ -4,8 +4,18 @@
  * 基于文档指南实现优化的快照机制，提供清晰的UID管理和元素定位
  */
 
-import { nanoid } from "nanoid";
+import { customAlphabet } from "nanoid";
 import pLimit from "p-limit";
+
+const cleanUidGenerator = customAlphabet(
+  "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  7,
+);
+
+function generateCleanUid(): string {
+  return `e${cleanUidGenerator()}`;
+}
+
 import { CdpCommander } from "./cdp-commander";
 import { debuggerManager } from "./debugger-manager";
 import { DomElementHandle } from "./dom-element-handle";
@@ -72,28 +82,62 @@ type ExistingNodeInfo = {
 export class SnapshotManager {
   #snapshotMap: Map<number, TextSnapshot> = new Map();
   #snapshotStrategyMap: Map<number, SnapshotStrategy> = new Map();
+  #backendUidCache: Map<number, Map<number, string>> = new Map();
   /**
    * Fetch existing data-aipex-nodeid attributes from DOM elements and tagName
    * Returns a map of backendDOMNodeId → { existingId, tagName }
+   * Fast path: run a single Runtime.evaluate check first; on large pages with no
+   * existing data-aipex-nodeid attributes and no custom UI-kit wrappers, skip all
+   * per-node DOM.resolveNode IPC calls.
    */
   private async fetchExistingNodeIds(
     tabId: number,
     nodeMap: Map<string, AXNode>,
   ): Promise<Map<number, ExistingNodeInfo>> {
-    console.log(
-      "🔍 [DEBUG] Fetching existing aipex-nodeids and tagNames from page",
-    );
     const existingData = new Map<number, ExistingNodeInfo>();
     const cdpCommander = new CdpCommander(tabId);
 
     try {
-      // Ensure debugger is attached
       const attached = await debuggerManager.safeAttachDebugger(tabId);
       if (!attached) {
-        console.warn(
-          "⚠️ [DEBUG] Failed to attach debugger for fetching existing IDs and tagNames",
-        );
         return existingData;
+      }
+
+      // Single fast probe: skip 15,000+ per-node CDP calls on standard/large pages
+      const nodesWithBackend = Array.from(nodeMap.values()).filter(
+        (axNode) => axNode.backendDOMNodeId && !axNode.sessionId,
+      );
+      if (nodesWithBackend.length > 50) {
+        try {
+          const probe = await cdpCommander.sendCommand<{
+            result?: { value?: { hasIds: boolean; hasCustom: boolean } };
+          }>("Runtime.evaluate", {
+            expression: `(() => ({
+              hasIds: !!document.querySelector('[data-aipex-nodeid]'),
+              hasCustom: !!document.querySelector('.layui-form-checkbox, .layui-form-radio, .layui-form-switch, .el-checkbox, .el-radio, .el-switch, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-switch, .ivu-checkbox-wrapper, .ivu-radio-wrapper, .ivu-switch')
+            }))()`,
+            returnByValue: true,
+          });
+          if (
+            probe?.result?.value &&
+            !probe.result.value.hasIds &&
+            !probe.result.value.hasCustom
+          ) {
+            debuggerManager.safeDetachDebugger(tabId, false);
+            return existingData;
+          }
+          // Even if IDs exist, on very large pages (>300 nodes) skip expensive full AX scan unless custom UI controls exist
+          if (
+            probe?.result?.value &&
+            !probe.result.value.hasCustom &&
+            nodesWithBackend.length > 300
+          ) {
+            debuggerManager.safeDetachDebugger(tabId, false);
+            return existingData;
+          }
+        } catch {
+          // Probe failed; continue with standard path
+        }
       }
 
       // Enable DOM domain
@@ -106,28 +150,26 @@ export class SnapshotManager {
       const limit = pLimit(50);
 
       // Create fetch tasks for each node with backendDOMNodeId
-      const fetchTasks = Array.from(nodeMap.values())
-        .filter((axNode) => axNode.backendDOMNodeId)
-        .map((axNode) => {
-          return limit(async () => {
-            try {
-              // Resolve backendNodeId to objectId
-              const resolved = await cdpCommander.sendCommand<{
-                object?: { objectId?: string };
-              }>("DOM.resolveNode", {
-                backendNodeId: axNode.backendDOMNodeId,
-              });
+      const fetchTasks = nodesWithBackend.map((axNode) => {
+        return limit(async () => {
+          try {
+            // Resolve backendNodeId to objectId
+            const resolved = await cdpCommander.sendCommand<{
+              object?: { objectId?: string };
+            }>("DOM.resolveNode", {
+              backendNodeId: axNode.backendDOMNodeId,
+            });
 
-              if (!resolved?.object?.objectId) {
-                return;
-              }
+            if (!resolved?.object?.objectId) {
+              return;
+            }
 
-              // Read the data-aipex-nodeid attribute, tagName, and custom control state
-              const result = await cdpCommander.sendCommand<{
-                result?: { value?: ExistingNodeInfo };
-              }>("Runtime.callFunctionOn", {
-                objectId: resolved.object.objectId,
-                functionDeclaration: `
+            // Read the data-aipex-nodeid attribute, tagName, and custom control state
+            const result = await cdpCommander.sendCommand<{
+              result?: { value?: ExistingNodeInfo };
+            }>("Runtime.callFunctionOn", {
+              objectId: resolved.object.objectId,
+              functionDeclaration: `
                   function() {
                     if (!this || this.nodeType !== 1) return null;
                     var info = {
@@ -194,24 +236,24 @@ export class SnapshotManager {
                     return info;
                   }
                 `,
-                returnByValue: true,
-              });
+              returnByValue: true,
+            });
 
-              // Store the existing ID, tagName, and custom control state if found
-              if (result?.result?.value && axNode.backendDOMNodeId) {
-                existingData.set(axNode.backendDOMNodeId, result.result.value);
-              }
-
-              // Release remote object
-              await cdpCommander.sendCommand("Runtime.releaseObject", {
-                objectId: resolved.object.objectId,
-              });
-            } catch {
-              // Silently skip nodes that fail to resolve
-              // This is normal for nodes that are no longer in the DOM
+            // Store the existing ID, tagName, and custom control state if found
+            if (result?.result?.value && axNode.backendDOMNodeId) {
+              existingData.set(axNode.backendDOMNodeId, result.result.value);
             }
-          });
+
+            // Release remote object
+            await cdpCommander.sendCommand("Runtime.releaseObject", {
+              objectId: resolved.object.objectId,
+            });
+          } catch {
+            // Silently skip nodes that fail to resolve
+            // This is normal for nodes that are no longer in the DOM
+          }
         });
+      });
 
       // Wait for all fetch tasks to complete
       await Promise.all(fetchTasks);
@@ -671,7 +713,32 @@ export class SnapshotManager {
     }
 
     // Rule 2.5: Always include iframe nodes to preserve boundaries
-    if (role === "Iframe" || role === "WebArea") {
+    const roleLower = role.toLowerCase();
+    if (roleLower === "iframe" || role === "WebArea") {
+      return true;
+    }
+
+    // Rule 2.6: Preserve structural list/tree/dialog/date-time widgets unconditionally when not ignored
+    const alwaysInterestingStructural = [
+      "listitem",
+      "treeitem",
+      "option",
+      "tabpanel",
+      "dialog",
+      "alertdialog",
+      "date",
+      "inputtime",
+      "datetime",
+    ];
+    if (!axNode.ignored && alwaysInterestingStructural.includes(roleLower)) {
+      return true;
+    }
+
+    // Preserve heading/status/row/cell when they carry text or value (avoids bloating empty table cells)
+    if (
+      ["heading", "status", "row", "cell"].includes(roleLower) &&
+      (name.trim().length > 0 || value.trim().length > 0)
+    ) {
       return true;
     }
 
@@ -695,13 +762,23 @@ export class SnapshotManager {
       return true;
     }
 
+    // Rule 3.5: Preserve focusable or described non-ignored widgets (e.g., slider handles, icon buttons)
+    const isFocusable = axNode.properties?.some(
+      (p) => p.name === "focusable" && p.value?.value === true,
+    );
+    if (!axNode.ignored && (isFocusable || description.trim().length > 0)) {
+      if (roleLower !== "rootwebarea" && roleLower !== "webarea") {
+        return true;
+      }
+    }
+
     // Rule 4: Images are interesting
     if (role === "image" || role === "img") {
       return true;
     }
 
-    // Rule 5: Text content with meaningful names
-    if (role === "StaticText" && name && name.trim().length >= 2) {
+    // Rule 5: Text content with meaningful names (include 1-char labels like pagination "1", "2", ">")
+    if (role === "StaticText" && name && name.trim().length >= 1) {
       return true;
     }
 
@@ -827,7 +904,7 @@ export class SnapshotManager {
       const nodeId =
         existingData?.existingId && !idToNode.has(existingData.existingId)
           ? existingData.existingId
-          : nanoid(8);
+          : generateCleanUid();
       const tagName = existingData?.tagName || "";
 
       const containerNode: TextSnapshotNode = {
@@ -837,6 +914,7 @@ export class SnapshotManager {
         children: serializedChildren,
         backendDOMNodeId: axNode.backendDOMNodeId,
         frameId: axNode.frameId,
+        sessionId: axNode.sessionId,
         tagName,
       };
 
@@ -888,7 +966,7 @@ export class SnapshotManager {
     const nodeId =
       existingData?.existingId && !idToNode.has(existingData.existingId)
         ? existingData.existingId
-        : nanoid(8);
+        : generateCleanUid();
     const tagName = existingData?.tagName || "";
 
     const node: TextSnapshotNode = {
@@ -898,6 +976,7 @@ export class SnapshotManager {
       children: serializedChildren,
       backendDOMNodeId: axNode.backendDOMNodeId,
       frameId: axNode.frameId,
+      sessionId: axNode.sessionId,
       tagName,
     };
 
@@ -914,6 +993,12 @@ export class SnapshotManager {
         switch (propName) {
           case "focused":
             if (propValue) node.focused = true;
+            break;
+          case "focusable":
+            if (propValue) node.focusable = true;
+            break;
+          case "readonly":
+            if (propValue) node.readonly = true;
             break;
           case "disabled":
             if (propValue) node.disabled = true;
@@ -1070,8 +1155,17 @@ export class SnapshotManager {
           finalInterestingNodes.add(nodeId);
           continue;
         }
-        // Skip pure layout containers with no meaningful content
-        if (role === "generic" && !name && !value && !description) {
+        const isFocusable = node.properties?.some(
+          (p) => p.name === "focusable" && p.value?.value === true,
+        );
+        // Skip pure layout containers with no meaningful content (keep focusable custom widgets like slider handles)
+        if (
+          role === "generic" &&
+          !name &&
+          !value &&
+          !description &&
+          !isFocusable
+        ) {
           // Check if this node has any interesting descendants
           const hasInterestingDescendants = this.hasInterestingDescendantsInSet(
             node,
@@ -1087,7 +1181,7 @@ export class SnapshotManager {
         }
 
         // Additional quality filter: Skip nodes with very short or meaningless content
-        if (role === "generic" && name) {
+        if (role === "generic" && name && !isFocusable) {
           const trimmedName = name.trim();
           // Skip nodes with very short names (likely just layout)
           if (trimmedName.length < 2) {
@@ -1260,6 +1354,18 @@ export class SnapshotManager {
 
       console.log("🔍 [DEBUG] Existing node data:", existingNodeData);
 
+      // Reuse in-memory backendDOMNodeId -> UID mapping when page hasn't stamped DOM attributes
+      let tabUidCache = this.#backendUidCache.get(tabId);
+      if (!tabUidCache) {
+        tabUidCache = new Map<number, string>();
+        this.#backendUidCache.set(tabId, tabUidCache);
+      }
+      for (const [bId, uid] of tabUidCache.entries()) {
+        if (!existingNodeData.has(bId)) {
+          existingNodeData.set(bId, { existingId: uid, tagName: "" });
+        }
+      }
+
       const snapshotResult = this.convertAccessibilityTreeToSnapshot(
         axTree,
         existingNodeData,
@@ -1272,13 +1378,23 @@ export class SnapshotManager {
         idToNode: snapshotResult.idToNode,
         tabId,
       };
-      // inject aipex-nodeId attribute to page elements for precise positioning
-      // only inject new nodes, skip those that already have the correct ID
-      await this.injectNodeIdsToPage(
-        tabId,
-        snapshot.idToNode,
-        existingNodeData,
-      );
+
+      // Update in-memory backendDOMNodeId -> UID cache
+      for (const [uid, node] of snapshot.idToNode.entries()) {
+        if (node.backendDOMNodeId && !node.sessionId) {
+          tabUidCache.set(node.backendDOMNodeId, uid);
+        }
+      }
+
+      // On large pages (>300 nodes), skip per-node DOM attribute stamping to keep search_elements <150ms
+      // (SmartLocator uses backendDOMNodeId directly and does not require data-aipex-nodeid on the DOM)
+      if (snapshot.idToNode.size <= 300) {
+        await this.injectNodeIdsToPage(
+          tabId,
+          snapshot.idToNode,
+          existingNodeData,
+        );
+      }
       this.#snapshotMap.set(tabId, snapshot);
       this.#snapshotStrategyMap.set(tabId, strategy);
       return snapshot;
@@ -1418,7 +1534,8 @@ export class SnapshotManager {
     if (!snapshot) {
       return null;
     }
-    return snapshot.idToNode.get(uid) || null;
+    const cleanUid = uid.trim().replace(/^uid=/i, "");
+    return snapshot.idToNode.get(cleanUid) || null;
   }
 
   /**
@@ -1600,6 +1717,7 @@ export class SnapshotManager {
   clearSnapshot(tabId: number): void {
     this.#snapshotMap.delete(tabId);
     this.#snapshotStrategyMap.delete(tabId);
+    this.#backendUidCache.delete(tabId);
   }
 
   /**
@@ -1608,6 +1726,7 @@ export class SnapshotManager {
   clearAllSnapshots(): void {
     this.#snapshotMap.clear();
     this.#snapshotStrategyMap.clear();
+    this.#backendUidCache.clear();
   }
 
   /**
@@ -1618,7 +1737,8 @@ export class SnapshotManager {
     if (!snapshot) {
       return false;
     }
-    return snapshot.idToNode.has(uid);
+    const cleanUid = uid.trim().replace(/^uid=/i, "");
+    return snapshot.idToNode.has(cleanUid);
   }
 
   /**
@@ -1627,6 +1747,7 @@ export class SnapshotManager {
    */
   private shouldIncludeInOutput(node: TextSnapshotNode): boolean {
     const role = node.role || "";
+    const roleLower = role.toLowerCase();
     const name = node.name || "";
 
     // Include root web area (always first)
@@ -1634,7 +1755,7 @@ export class SnapshotManager {
       return true;
     }
 
-    // Always include interactive elements
+    // Always include interactive elements and structural/date-time widgets
     const interactiveRoles = [
       "button",
       "link",
@@ -1648,9 +1769,27 @@ export class SnapshotManager {
       "slider",
       "spinbutton",
       "searchbox",
+      "listitem",
+      "treeitem",
+      "option",
+      "tabpanel",
+      "dialog",
+      "alertdialog",
+      "date",
+      "inputtime",
+      "datetime",
     ];
 
-    if (interactiveRoles.includes(role)) {
+    if (interactiveRoles.includes(roleLower)) {
+      return true;
+    }
+
+    // Preserve focusable generic/custom widgets (e.g., slider handles) before SKIP_ROLES filtering
+    if (
+      node.focusable === true &&
+      roleLower !== "rootwebarea" &&
+      roleLower !== "webarea"
+    ) {
       return true;
     }
 
@@ -1659,13 +1798,9 @@ export class SnapshotManager {
       return true;
     }
 
-    // Include StaticText with meaningful content (like link text)
-    if (role === "StaticText" && name && name.trim().length > 0) {
-      // But skip very short or meaningless text
-      const trimmedName = name.trim();
-      if (trimmedName.length >= 2) {
-        return true;
-      }
+    // Include StaticText with non-empty content (keep 1-char labels like pagination "1", ">", digits)
+    if (role === "StaticText" && name && name.trim().length >= 1) {
+      return true;
     }
 
     if (SKIP_ROLES.includes(role)) {
@@ -1713,10 +1848,13 @@ export class SnapshotManager {
    */
   private getNodeAttributes(node: TextSnapshotNode): string[] {
     const attributes = [`uid=${node.id}`, node.role, `"${node.name || ""}"`];
+    const roleLower = (node.role || "").toLowerCase();
 
-    // Add tagName if available
+    // Add tagName if available; hint <input> on date/time roles so {input,...}* globs match them
     if (node.tagName) {
       attributes.push(`<${node.tagName}>`);
+    } else if (["date", "inputtime", "datetime"].includes(roleLower)) {
+      attributes.push("<input>");
     }
 
     // 添加值属性
@@ -1727,12 +1865,18 @@ export class SnapshotManager {
       "valuemax",
       "level",
       "autocomplete",
+      "haspopup",
     ];
     for (const property of valueProperties) {
       const value = (node as any)[property];
       if (value !== undefined && value !== null) {
         attributes.push(`${property}="${value}"`);
       }
+    }
+
+    const desc = node.description?.trim();
+    if (desc && desc !== (node.name || "").trim()) {
+      attributes.push(`description="${desc}"`);
     }
 
     // 添加布尔属性
@@ -1742,7 +1886,6 @@ export class SnapshotManager {
       focused: "focusable",
       selected: "selectable",
       modal: "modal",
-      readonly: "readonly",
       required: "required",
     };
 
@@ -1754,6 +1897,13 @@ export class SnapshotManager {
           attributes.push(property);
         }
       }
+    }
+
+    if (node.focusable && !node.focused) {
+      attributes.push("focusable");
+    }
+    if (node.readonly) {
+      attributes.push("readonly");
     }
 
     // 添加混合属性 (pressed, checked) - output as property="value"

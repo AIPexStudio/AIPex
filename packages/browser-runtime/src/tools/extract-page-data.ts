@@ -379,7 +379,7 @@ async function runExtractSingle(
 export const extractPageDataTool = tool({
   name: "extract_page_data",
   description:
-    'Extract visible text in DOM order, fields, tables and visible same-origin frames in the background. Defaults to Markdown and traversal of verified in-page tabs and child tabs with restoration. Use includeTabs=false for a read without navigation or format="json" for structured data. targetTab selects one in-page tab and leaves it selected. Never activates the browser tab, attaches a debugger or moves the pointer. Starting-page edits are protected. Set dismissUnsavedPrompt=false to stop at every prompt.',
+    "PREFERRED tool for reading full page content, articles, listings, cards, and tables on information-retrieval/content pages — ALWAYS pass includeTabs=false and includeRawText=true for fast read-only extraction (1 call instead of writing JS scrapers). Warning: includeTabs=true (default) physically clicks in-page tabs; do NOT use extract_page_data for interactive widget discovery (use search_elements first).",
   parameters: z.object({
     tabId: z
       .number()

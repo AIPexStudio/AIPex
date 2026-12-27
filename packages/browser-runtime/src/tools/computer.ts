@@ -10,9 +10,11 @@ export const computerTool = tool({
 PREFER UID-BASED TOOLS FIRST: For clicking buttons, filling forms, or hovering elements, use search_elements to get UIDs, then use click/fill_element_by_uid/hover_element_by_uid. These are faster and more reliable.
 
 USE THIS TOOL ONLY WHEN:
-- search_elements returned 0 matches after trying 2 different query patterns
-- UID-based actions failed twice (element not interactable)
-- The goal requires visual/pixel-level interaction: canvas apps, drag-and-drop, sliders, charts, hover-only menus
+- search_elements returned 0 matches after trying 2 different query patterns AND evaluate_script + click(selector=...) cannot locate the element
+- UID-based and selector-based actions failed twice (element not interactable)
+- The goal requires visual/pixel-level interaction: canvas apps or charts
+
+For drag-and-drop and sliders, prefer \`drag_and_drop\` (supports UID, CSS selector, and deltaX/deltaY offsets). For keyboard input, prefer \`press_key\`.
 
 PREREQUISITE: If you choose coordinate actions, you MUST first call capture_screenshot(sendToLLM=true). Coordinates are in screenshot pixel space.
 
