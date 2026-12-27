@@ -7,7 +7,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-button.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -18,7 +18,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-button-sequence.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -29,7 +29,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-link.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -40,7 +40,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-option.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -51,7 +51,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-tab.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -62,7 +62,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-tab-2.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -73,7 +73,7 @@
     "seed": "42",
     "urlPath": "/miniwob/enter-text.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -84,7 +84,7 @@
     "seed": "42",
     "urlPath": "/miniwob/enter-text-2.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -95,7 +95,7 @@
     "seed": "42",
     "urlPath": "/miniwob/enter-password.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -106,7 +106,7 @@
     "seed": "42",
     "urlPath": "/miniwob/login-user.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -117,7 +117,7 @@
     "seed": "42",
     "urlPath": "/miniwob/enter-date.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -128,7 +128,7 @@
     "seed": "42",
     "urlPath": "/miniwob/enter-time.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -139,7 +139,7 @@
     "seed": "42",
     "urlPath": "/miniwob/choose-list.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -150,7 +150,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-checkboxes.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -161,7 +161,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-checkboxes-large.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -172,7 +172,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-collapsible.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -183,7 +183,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-collapsible-2.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -194,7 +194,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-dialog-2.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -205,7 +205,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-menu.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -216,7 +216,7 @@
     "seed": "42",
     "urlPath": "/miniwob/read-table-2.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -227,7 +227,7 @@
     "seed": "42",
     "urlPath": "/miniwob/search-engine.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -238,7 +238,7 @@
     "seed": "42",
     "urlPath": "/miniwob/email-inbox-reply.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -249,7 +249,7 @@
     "seed": "42",
     "urlPath": "/miniwob/email-inbox-forward.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -260,7 +260,7 @@
     "seed": "42",
     "urlPath": "/miniwob/book-flight-nodelay.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -271,7 +271,7 @@
     "seed": "42",
     "urlPath": "/miniwob/social-media.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -282,7 +282,7 @@
     "seed": "42",
     "urlPath": "/miniwob/use-autocomplete-nodelay.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -293,7 +293,7 @@
     "seed": "42",
     "urlPath": "/miniwob/click-scroll-list.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -304,7 +304,7 @@
     "seed": "42",
     "urlPath": "/miniwob/navigate-tree.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -315,7 +315,7 @@
     "seed": "42",
     "urlPath": "/miniwob/use-slider.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   },
   {
@@ -326,7 +326,7 @@
     "seed": "42",
     "urlPath": "/miniwob/drag-sort-numbers.html",
     "prompt": "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-    "maxTurns": 15,
+    "maxTurns": 30,
     "timeoutMs": 90000
   }
 ]

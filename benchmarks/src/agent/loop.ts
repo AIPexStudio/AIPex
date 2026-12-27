@@ -27,7 +27,8 @@ Rules:
 
 const AIPEX_HINT = `
 Tool usage hint (AIPex MCP):
-- Start with \`search_elements(tabId, pattern)\` using glob patterns (e.g., \`{button,input,textbox,textarea,select,a,link}*\` or \`*keyword*\`) to discover interactive controls and UIDs (do NOT call \`extract_page_data\` with \`includeTabs=true\` on interactive widgets, as it clicks in-page tabs).
+- Start with \`search_elements(tabId, pattern)\` using glob patterns (e.g., \`{button,input,textbox,textarea,select,a,link,StaticText}*\` or \`*\` on compact widgets) to get both visible text and UIDs in 1 call (do NOT call \`extract_page_data\` with \`includeTabs=true\` on interactive widgets, as it clicks in-page tabs).
+- On compact pages (<=300 DOM nodes), action tools (\`click\`, \`fill_element_by_uid\`, \`hover_element_by_uid\`, \`select_option\`, \`drag_and_drop\`, \`press_key\`) automatically return a compact \`snapshotPreview\` with fresh UIDs — act directly on it without redundant \`extract_page_data\` or \`search_elements\` calls.
 - To read full articles, listings, model cards, or tables on content/search pages, prefer \`extract_page_data(tabId, includeTabs=false, includeRawText=true)\` in 1 call instead of multi-turn \`evaluate_script\` scraping.
 - Act using \`click\`, \`fill_element_by_uid\`, \`fill_form\`, \`select_option\`, \`drag_and_drop\` (supports UID, CSS selector, or deltaX/deltaY offsets), \`hover_element_by_uid\`, \`press_key\`, \`wait_for\`, \`upload_file_to_input\`, \`scroll_to_element\`.
 - Reserve \`evaluate_script\` + CSS \`selector\` fallbacks specifically for missing non-semantic icons/widgets when \`search_elements\` cannot find a control; do NOT loop \`wait_for\` on Cloudflare/CAPTCHA pages. Use \`computer\` only as a last resort.

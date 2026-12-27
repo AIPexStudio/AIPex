@@ -6,7 +6,7 @@
     "web": "https://github.com/",
     "ques": "Search for an open-source project related to 'climate change data visualization' on GitHub and report the project with the most stars.",
     "category": "github",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -16,7 +16,7 @@
     "web": "https://github.com/",
     "ques": "Look for the trending Python repositories on GitHub with most stars.",
     "category": "github",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -26,7 +26,7 @@
     "web": "https://github.com/",
     "ques": "Look up the latest stable release version of Vuex and find out when it was published.",
     "category": "github",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -36,7 +36,7 @@
     "web": "https://arxiv.org/",
     "ques": "Search papers about \"quantum computing\" which has been submitted to the Quantum Physics category on ArXiv. How many results in total. What if search in all archives?",
     "category": "arxiv",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -46,7 +46,7 @@
     "web": "https://arxiv.org/",
     "ques": "How many figures and tables are in the paper \"On the Sentence Embeddings from Pre-trained Language Models\"?",
     "category": "arxiv",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -56,7 +56,7 @@
     "web": "https://arxiv.org/",
     "ques": "Visit ArXiv Help on how to withdraw an article if the submission is not yet announced.",
     "category": "arxiv",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -66,7 +66,7 @@
     "web": "https://huggingface.co/",
     "ques": "Look up a model with a license of cc-by-sa-4.0 with the most likes on Hugging face.",
     "category": "huggingface",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -76,7 +76,7 @@
     "web": "https://huggingface.co/",
     "ques": "Which is the most downloaded audio related dataset on Hugging face currently.",
     "category": "huggingface",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -86,7 +86,7 @@
     "web": "https://huggingface.co/",
     "ques": "Find the most download machine translation model on Huggingface which focuses on English and Japanese (en-ja) and report the evaluation metrics stated for it.",
     "category": "huggingface",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -96,7 +96,7 @@
     "web": "https://dictionary.cambridge.org/",
     "ques": "Look for the British English pronunciation of the word \"innovate\" and write down the International Phonetic Alphabet (IPA) notation, then find one example sentence provided in the Cambridge Dictionary that uses this word.",
     "category": "cambridge_dictionary",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -106,7 +106,7 @@
     "web": "https://dictionary.cambridge.org/",
     "ques": "Search for the word \"sustainability\" on the Cambridge Dictionary, what is the translation of sustainability into Chinese and French in the dictionary.",
     "category": "cambridge_dictionary",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -116,7 +116,7 @@
     "web": "https://www.bbc.com/news/",
     "ques": "Find the article \"What is climate change? A really simple guide\" and use it to answer what human activities are causing climate change.",
     "category": "bbc_news",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -126,7 +126,7 @@
     "web": "https://www.bbc.com/news/",
     "ques": "Find the top story from BBC News in the technology section for today.",
     "category": "bbc_news",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -136,7 +136,7 @@
     "web": "https://www.allrecipes.com/",
     "ques": "Locate a recipe for vegan chocolate chip cookies with over 60 reviews and a rating of at least 4.5 stars on Allrecipes.",
     "category": "allrecipes",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   },
   {
@@ -146,7 +146,7 @@
     "web": "https://www.allrecipes.com/",
     "ques": "Find a recipe for Baked Salmon that takes less than 30 minutes to prepare and has at least a 4 star rating based on user reviews.",
     "category": "allrecipes",
-    "maxTurns": 20,
+    "maxTurns": 30,
     "timeoutMs": 150000
   }
 ]

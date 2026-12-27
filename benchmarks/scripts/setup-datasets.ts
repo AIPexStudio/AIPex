@@ -121,7 +121,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-shadow-dom",
       prompt:
         'Inside the nested open Shadow DOM on this page, fill the secret code input with "SHADOW-OK-99" and click the "Verify Shadow Form" button.',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -132,7 +132,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-same-origin-iframe",
       prompt:
         'Inside the embedded same-origin iframe on this page, enter "IFRAME-SAME-7" into the note input and click "Submit Same-Origin".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -143,7 +143,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-cross-origin-iframe",
       prompt:
         'Inside the embedded cross-origin iframe (served from port 4102), enter "CROSS-OK-42" into the verification code input and click "Submit Cross-Origin".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -154,7 +154,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-hidden-file-upload",
       prompt:
         'Upload the local file "{{UPLOAD_FILE_PATH}}" to the file upload input on this page (it may be visually hidden behind a styled button) and then click "Complete Upload".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -165,7 +165,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-dynamic-ajax",
       prompt:
         'Click the "Fetch Verification Code" button, wait until the loading spinner finishes (about 1.5 seconds) and the 8-character code appears, then enter that exact code into the verification input and click "Verify Code".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -176,7 +176,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-hover-menu",
       prompt:
         'Hover over the "Actions" navigation menu to reveal the dropdown menu, then click the "Export Audit Log" submenu item.',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -187,7 +187,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-drag-drop",
       prompt:
         'Drag the Kanban card labeled "Deploy v2" from the "Todo" column and drop it into the "Done" column.',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -198,7 +198,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-multi-tab-copy",
       prompt:
         'Click the "Open Invoice Tab" link (it opens a new tab with target="_blank"). Read the Invoice Total and Confirmation Code from the new tab, return to the original tab, enter both values into the form, and click "Submit Invoice Summary".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -209,7 +209,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-large-dom-5000",
       prompt:
         'Find the user row for "Elena Rostova" (ID #437) in this large admin dashboard table and click her "Approve" button.',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
     {
@@ -220,7 +220,7 @@ function buildCapabilityTasks(): CapabilityTask[] {
       urlPath: "/cap/cap-modal-confirm",
       prompt:
         'Change the record status/title field to "Release Candidate Approved", click "Save Changes", and when the in-page confirmation modal appears, click "Confirm Save".',
-      maxTurns: 15,
+      maxTurns: 30,
       timeoutMs: 90_000,
     },
   ];
@@ -262,7 +262,7 @@ async function main() {
         urlPath: `/miniwob/${taskName}.html`,
         prompt:
           "Complete the MiniWoB++ task shown in the page instruction banner at the top of the page. Read the exact instruction carefully, perform all required UI actions on the widget, and submit if needed. Once the page displays TASK FINISHED, stop immediately.",
-        maxTurns: 15,
+        maxTurns: 30,
         timeoutMs: 90_000,
       };
     },
@@ -314,7 +314,7 @@ async function main() {
         web: row.web,
         ques: row.ques,
         category: row.web_name.toLowerCase().replace(/\s+/g, "_"),
-        maxTurns: 20,
+        maxTurns: 30,
         timeoutMs: 150_000,
       };
     },

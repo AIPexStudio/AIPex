@@ -10,30 +10,30 @@
   <line x1="64" y1="266.0" x2="748" y2="266.0" stroke="#e2e8f0" stroke-width="1"/>
       <text x="54" y="270.0" text-anchor="end" font-size="11" fill="#64748b">0.0k</text>
 <line x1="64" y1="220.0" x2="748" y2="220.0" stroke="#e2e8f0" stroke-width="1"/>
-      <text x="54" y="224.0" text-anchor="end" font-size="11" fill="#64748b">47.6k</text>
+      <text x="54" y="224.0" text-anchor="end" font-size="11" fill="#64748b">80.3k</text>
 <line x1="64" y1="174.0" x2="748" y2="174.0" stroke="#e2e8f0" stroke-width="1"/>
-      <text x="54" y="178.0" text-anchor="end" font-size="11" fill="#64748b">95.2k</text>
+      <text x="54" y="178.0" text-anchor="end" font-size="11" fill="#64748b">160.5k</text>
 <line x1="64" y1="128.0" x2="748" y2="128.0" stroke="#e2e8f0" stroke-width="1"/>
-      <text x="54" y="132.0" text-anchor="end" font-size="11" fill="#64748b">142.8k</text>
+      <text x="54" y="132.0" text-anchor="end" font-size="11" fill="#64748b">240.8k</text>
 <line x1="64" y1="82.0" x2="748" y2="82.0" stroke="#e2e8f0" stroke-width="1"/>
-      <text x="54" y="86.0" text-anchor="end" font-size="11" fill="#64748b">190.4k</text>
+      <text x="54" y="86.0" text-anchor="end" font-size="11" fill="#64748b">321.1k</text>
   
-      <rect x="126.0" y="207.2" width="48" height="58.8" rx="5" fill="#2563eb"/>
-      <text x="150.0" y="200.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">60.9k</text>
-      <rect x="182.0" y="236.2" width="48" height="29.8" rx="5" fill="#94a3b8"/>
-      <text x="206.0" y="229.2" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">30.8k</text>
+      <rect x="126.0" y="234.6" width="48" height="31.4" rx="5" fill="#2563eb"/>
+      <text x="150.0" y="227.6" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">54.9k</text>
+      <rect x="182.0" y="246.0" width="48" height="20.0" rx="5" fill="#94a3b8"/>
+      <text x="206.0" y="239.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">34.9k</text>
       <text x="178.0" y="290" text-anchor="middle" font-size="12" font-weight="500" fill="#0f172a">MiniWoB++ (30)</text>
 
-      <rect x="354.0" y="231.4" width="48" height="34.6" rx="5" fill="#2563eb"/>
-      <text x="378.0" y="224.4" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">35.8k</text>
-      <rect x="410.0" y="241.9" width="48" height="24.1" rx="5" fill="#94a3b8"/>
-      <text x="434.0" y="234.9" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">24.9k</text>
+      <rect x="354.0" y="247.1" width="48" height="18.9" rx="5" fill="#2563eb"/>
+      <text x="378.0" y="240.1" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">32.9k</text>
+      <rect x="410.0" y="251.4" width="48" height="14.6" rx="5" fill="#94a3b8"/>
+      <text x="434.0" y="244.4" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">25.6k</text>
       <text x="406.0" y="290" text-anchor="middle" font-size="12" font-weight="500" fill="#0f172a">Capabilities (10)</text>
 
-      <rect x="582.0" y="137.7" width="48" height="128.3" rx="5" fill="#2563eb"/>
-      <text x="606.0" y="130.7" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">132.7k</text>
-      <rect x="638.0" y="110.1" width="48" height="155.9" rx="5" fill="#94a3b8"/>
-      <text x="662.0" y="103.1" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">161.3k</text>
+      <rect x="582.0" y="110.1" width="48" height="155.9" rx="5" fill="#2563eb"/>
+      <text x="606.0" y="103.1" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">272.1k</text>
+      <rect x="638.0" y="168.4" width="48" height="97.6" rx="5" fill="#94a3b8"/>
+      <text x="662.0" y="161.4" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">170.4k</text>
       <text x="634.0" y="290" text-anchor="middle" font-size="12" font-weight="500" fill="#0f172a">WebVoyager (15)</text>
   <line x1="64" y1="266" x2="748" y2="266" stroke="#cbd5e1" stroke-width="1"/>
 </svg>

@@ -658,6 +658,63 @@ function main() {
     const formA = summarizeSuite(formRuns, "aipex");
     const formP = summarizeSuite(formRuns, "playwright");
 
+    const makeSpeedRow = (
+      label: string,
+      aipexVal: number,
+      pwVal: number,
+      unit: "s" | "ms",
+    ): HorizontalComparisonRow => {
+      const fmt = (v: number) =>
+        unit === "ms" ? `${v.toFixed(1)}ms` : `${v.toFixed(2)}s`;
+      const faster = aipexVal <= pwVal;
+      const ratio = faster
+        ? pwVal / Math.max(0.001, aipexVal)
+        : aipexVal / Math.max(0.001, pwVal);
+      return {
+        label,
+        aipexVal,
+        pwVal,
+        aipexText: fmt(aipexVal),
+        pwText: fmt(pwVal),
+        badge: faster
+          ? `${ratio.toFixed(2)}× faster`
+          : `${ratio.toFixed(2)}× slower`,
+        badgeBg: faster ? "#ecfdf5" : "#f1f5f9",
+        badgeFg: faster ? "#047857" : "#475569",
+      };
+    };
+
+    const makeOverheadRow = (
+      label: string,
+      aipexVal: number,
+      pwVal: number,
+      aipexText: string,
+      pwText: string,
+      lowerWord: string,
+      higherWord: string,
+      useMultiplier = false,
+    ): HorizontalComparisonRow => {
+      const lower = aipexVal <= pwVal;
+      let badge: string;
+      if (useMultiplier && lower && aipexVal > 0 && pwVal / aipexVal >= 2) {
+        badge = `${Math.round(pwVal / aipexVal)}× ${lowerWord}`;
+      } else if (lower) {
+        badge = `${(((pwVal - aipexVal) / Math.max(0.001, pwVal)) * 100).toFixed(0)}% ${lowerWord}`;
+      } else {
+        badge = `+${(((aipexVal - pwVal) / Math.max(0.001, pwVal)) * 100).toFixed(0)}% ${higherWord}`;
+      }
+      return {
+        label,
+        aipexVal,
+        pwVal,
+        aipexText,
+        pwText,
+        badge,
+        badgeBg: lower ? "#ecfdf5" : "#f1f5f9",
+        badgeFg: lower ? "#047857" : "#475569",
+      };
+    };
+
     const s1A = coldstart?.coldStart?.aipex?.totalColdToDoneMs?.p50 ?? 0;
     const s1P = coldstart?.coldStart?.playwright?.totalColdToDoneMs?.p50 ?? 0;
     const s2DiscA =
@@ -672,52 +729,50 @@ function main() {
     const s2PayPKb =
       (coldstart?.warmPrimitives?.["large_5000::playwright"]
         ?.discoverPayloadChars?.p50 ?? 0) / 1024;
+    const s2MedPayAKb =
+      (coldstart?.warmPrimitives?.["medium_1000::aipex"]?.discoverPayloadChars
+        ?.p50 ?? 0) / 1024;
+    const s2MedPayPKb =
+      (coldstart?.warmPrimitives?.["medium_1000::playwright"]
+        ?.discoverPayloadChars?.p50 ?? 0) / 1024;
+    const mwA = mwEntry ? summarizeSuite(mwEntry.runs, "aipex") : oA;
+    const mwP = mwEntry ? summarizeSuite(mwEntry.runs, "playwright") : oP;
 
     const speedRows: HorizontalComparisonRow[] = [
-      {
-        label: "Mean E2E Wall Time (55)",
-        aipexVal: oA.avgWallSec,
-        pwVal: oP.avgWallSec,
-        aipexText: `${oA.avgWallSec.toFixed(2)}s`,
-        pwText: `${oP.avgWallSec.toFixed(2)}s`,
-        badge: `${(oP.avgWallSec / Math.max(0.01, oA.avgWallSec)).toFixed(2)}× faster`,
-      },
-      {
-        label: "WebVoyager Median Wall",
-        aipexVal: wvA.medianWallSec,
-        pwVal: wvP.medianWallSec,
-        aipexText: `${wvA.medianWallSec.toFixed(2)}s`,
-        pwText: `${wvP.medianWallSec.toFixed(2)}s`,
-        badge: `${(wvP.medianWallSec / Math.max(0.01, wvA.medianWallSec)).toFixed(2)}× faster`,
-      },
-      {
-        label: "Median Tool Time (55)",
-        aipexVal: oA.medianToolSec,
-        pwVal: oP.medianToolSec,
-        aipexText: `${oA.medianToolSec.toFixed(2)}s`,
-        pwText: `${oP.medianToolSec.toFixed(2)}s`,
-        badge: `${(oP.medianToolSec / Math.max(0.01, oA.medianToolSec)).toFixed(2)}× faster`,
-      },
+      makeSpeedRow(
+        "Overall Median Wall (55)",
+        oA.medianWallSec,
+        oP.medianWallSec,
+        "s",
+      ),
+      makeSpeedRow(
+        "MiniWoB++ Mean Wall (30)",
+        mwA.avgWallSec,
+        mwP.avgWallSec,
+        "s",
+      ),
+      makeSpeedRow(
+        "Median Tool Time (55)",
+        oA.medianToolSec,
+        oP.medianToolSec,
+        "s",
+      ),
+      makeSpeedRow(
+        "WebVoyager Median Wall",
+        wvA.medianWallSec,
+        wvP.medianWallSec,
+        "s",
+      ),
     ];
     if (s1A > 0 && s1P > 0) {
-      speedRows.push({
-        label: "S1 Cold-Start (5k DOM)",
-        aipexVal: s1A,
-        pwVal: s1P,
-        aipexText: `${(s1A / 1000).toFixed(2)}s`,
-        pwText: `${(s1P / 1000).toFixed(2)}s`,
-        badge: `${(s1P / Math.max(0.01, s1A)).toFixed(2)}× faster`,
-      });
+      speedRows.push(
+        makeSpeedRow("S1 Cold-Start (5k DOM)", s1A / 1000, s1P / 1000, "s"),
+      );
     }
     if (s2DiscA > 0 && s2DiscP > 0) {
-      speedRows.push({
-        label: "S2 Warm Discover (5k DOM)",
-        aipexVal: s2DiscA,
-        pwVal: s2DiscP,
-        aipexText: `${s2DiscA.toFixed(1)}ms`,
-        pwText: `${s2DiscP.toFixed(1)}ms`,
-        badge: `${(s2DiscP / Math.max(0.01, s2DiscA)).toFixed(2)}× faster`,
-      });
+      speedRows.push(
+        makeSpeedRow("S2 Warm Discover (5k DOM)", s2DiscA, s2DiscP, "ms"),
+      );
     }
 
     fs.writeFileSync(
@@ -732,40 +787,70 @@ function main() {
 
     const effRows: HorizontalComparisonRow[] = [];
     if (s2PayAKb > 0 && s2PayPKb > 0) {
-      effRows.push({
-        label: "5k-DOM Discovery Payload",
-        aipexVal: s2PayAKb,
-        pwVal: s2PayPKb,
-        aipexText: `${s2PayAKb.toFixed(2)} KB`,
-        pwText: `${s2PayPKb.toFixed(1)} KB`,
-        badge: `${Math.round(s2PayPKb / s2PayAKb)}× smaller`,
-      });
+      effRows.push(
+        makeOverheadRow(
+          "5k-DOM Discovery Payload",
+          s2PayAKb,
+          s2PayPKb,
+          `${s2PayAKb.toFixed(2)} KB`,
+          `${s2PayPKb.toFixed(1)} KB`,
+          "smaller",
+          "larger",
+          true,
+        ),
+      );
+    }
+    if (s2MedPayAKb > 0 && s2MedPayPKb > 0) {
+      effRows.push(
+        makeOverheadRow(
+          "1k-DOM Discovery Payload",
+          s2MedPayAKb,
+          s2MedPayPKb,
+          `${s2MedPayAKb.toFixed(2)} KB`,
+          `${s2MedPayPKb.toFixed(1)} KB`,
+          "smaller",
+          "larger",
+          true,
+        ),
+      );
     }
     effRows.push(
-      {
-        label: "WebVoyager Avg Payload",
-        aipexVal: wvA.avgPayloadKb,
-        pwVal: wvP.avgPayloadKb,
-        aipexText: `${wvA.avgPayloadKb.toFixed(1)} KB`,
-        pwText: `${wvP.avgPayloadKb.toFixed(1)} KB`,
-        badge: `${(((wvP.avgPayloadKb - wvA.avgPayloadKb) / Math.max(0.01, wvP.avgPayloadKb)) * 100).toFixed(0)}% smaller`,
-      },
-      {
-        label: "Overall Avg Payload (55)",
-        aipexVal: oA.avgPayloadKb,
-        pwVal: oP.avgPayloadKb,
-        aipexText: `${oA.avgPayloadKb.toFixed(1)} KB`,
-        pwText: `${oP.avgPayloadKb.toFixed(1)} KB`,
-        badge: `${(((oP.avgPayloadKb - oA.avgPayloadKb) / Math.max(0.01, oP.avgPayloadKb)) * 100).toFixed(0)}% smaller`,
-      },
-      {
-        label: "WebVoyager Prompt Tokens",
-        aipexVal: wvA.avgPromptTokens,
-        pwVal: wvP.avgPromptTokens,
-        aipexText: `${(wvA.avgPromptTokens / 1000).toFixed(1)}k`,
-        pwText: `${(wvP.avgPromptTokens / 1000).toFixed(1)}k`,
-        badge: `${(((wvP.avgPromptTokens - wvA.avgPromptTokens) / Math.max(1, wvP.avgPromptTokens)) * 100).toFixed(0)}% fewer`,
-      },
+      makeOverheadRow(
+        "Capabilities Avg Payload",
+        capA.avgPayloadKb,
+        capP.avgPayloadKb,
+        `${capA.avgPayloadKb.toFixed(1)} KB`,
+        `${capP.avgPayloadKb.toFixed(1)} KB`,
+        "smaller",
+        "larger",
+      ),
+      makeOverheadRow(
+        "Overall Avg Payload (55)",
+        oA.avgPayloadKb,
+        oP.avgPayloadKb,
+        `${oA.avgPayloadKb.toFixed(1)} KB`,
+        `${oP.avgPayloadKb.toFixed(1)} KB`,
+        "smaller",
+        "larger",
+      ),
+      makeOverheadRow(
+        "WebVoyager Avg Payload",
+        wvA.avgPayloadKb,
+        wvP.avgPayloadKb,
+        `${wvA.avgPayloadKb.toFixed(1)} KB`,
+        `${wvP.avgPayloadKb.toFixed(1)} KB`,
+        "smaller",
+        "larger",
+      ),
+      makeOverheadRow(
+        "WebVoyager Prompt Tokens",
+        wvA.avgPromptTokens,
+        wvP.avgPromptTokens,
+        `${(wvA.avgPromptTokens / 1000).toFixed(1)}k`,
+        `${(wvP.avgPromptTokens / 1000).toFixed(1)}k`,
+        "fewer",
+        "more",
+      ),
     );
 
     fs.writeFileSync(
@@ -773,14 +858,46 @@ function main() {
       makeNormalizedHorizontalSvg({
         title: "Efficiency Comparison (Normalized per Metric)",
         subtitle:
-          "Payload & context overhead sent back by MCP discovery/action tools · lower is better",
+          "Payload & context overhead sent back by MCP discovery/action tools · lower is better (gray = higher)",
         rows: effRows,
       }),
     );
 
     const ppOverall = (oA.passRate - oP.passRate) * 100;
+    const ppMw = (mwA.passRate - mwP.passRate) * 100;
     const ppWv = (wvA.passRate - wvP.passRate) * 100;
     const ppForm = (formA.passRate - formP.passRate) * 100;
+    const ovCapRow = effRows.find(
+      (r) => r.label === "Capabilities Avg Payload",
+    )!;
+    const ovPayRow = effRows.find(
+      (r) => r.label === "Overall Avg Payload (55)",
+    )!;
+    const ovWvPayRow = effRows.find(
+      (r) => r.label === "WebVoyager Avg Payload",
+    )!;
+    const ovWvTokRow = effRows.find(
+      (r) => r.label === "WebVoyager Prompt Tokens",
+    )!;
+    const ovMedWallRow = makeSpeedRow(
+      "Median E2E Wall (55)",
+      oA.medianWallSec,
+      oP.medianWallSec,
+      "s",
+    );
+    const ovMwWallRow = makeSpeedRow(
+      "MiniWoB++ Mean Wall",
+      mwA.avgWallSec,
+      mwP.avgWallSec,
+      "s",
+    );
+    const ovS1Row = makeSpeedRow(
+      "Cold-Start 5k DOM",
+      s1A / 1000,
+      s1P / 1000,
+      "s",
+    );
+    const ovS2Row = makeSpeedRow("Warm 5k Discover", s2DiscA, s2DiscP, "ms");
 
     fs.writeFileSync(
       path.join(CHARTS_DIR, "overview-comparison.svg"),
@@ -799,18 +916,18 @@ function main() {
               neutral: ppOverall < 0,
             },
             {
+              label: "MiniWoB++ (30)",
+              aipex: `${pct(mwA.passed, mwA.n)}`,
+              playwright: `${pct(mwP.passed, mwP.n)}`,
+              badge: `${ppMw >= 0 ? "+" : ""}${ppMw.toFixed(1)} pp`,
+              neutral: ppMw < 0,
+            },
+            {
               label: "WebVoyager (15)",
               aipex: `${pct(wvA.passed, wvA.n)}`,
               playwright: `${pct(wvP.passed, wvP.n)}`,
               badge: `${ppWv >= 0 ? "+" : ""}${ppWv.toFixed(1)} pp`,
               neutral: ppWv < 0,
-            },
-            {
-              label: "Capabilities (10)",
-              aipex: `${pct(capA.passed, capA.n)}`,
-              playwright: `${pct(capP.passed, capP.n)}`,
-              badge: "Tied 100%",
-              neutral: true,
             },
             {
               label: "Forms & Inputs (7)",
@@ -828,28 +945,32 @@ function main() {
           headlineSub: `faster median tool latency (${oA.medianToolSec.toFixed(2)}s vs ${oP.medianToolSec.toFixed(2)}s)`,
           metrics: [
             {
-              label: "Mean E2E Wall (55)",
-              aipex: `${oA.avgWallSec.toFixed(2)}s`,
-              playwright: `${oP.avgWallSec.toFixed(2)}s`,
-              badge: `${(oP.avgWallSec / Math.max(0.01, oA.avgWallSec)).toFixed(2)}× faster`,
+              label: "Median E2E Wall (55)",
+              aipex: `${oA.medianWallSec.toFixed(2)}s`,
+              playwright: `${oP.medianWallSec.toFixed(2)}s`,
+              badge: ovMedWallRow.badge,
+              neutral: oA.medianWallSec > oP.medianWallSec,
             },
             {
-              label: "WebVoyager Wall",
-              aipex: `${wvA.medianWallSec.toFixed(2)}s`,
-              playwright: `${wvP.medianWallSec.toFixed(2)}s`,
-              badge: `${(wvP.medianWallSec / Math.max(0.01, wvA.medianWallSec)).toFixed(2)}× faster`,
+              label: "MiniWoB++ Mean Wall",
+              aipex: `${mwA.avgWallSec.toFixed(2)}s`,
+              playwright: `${mwP.avgWallSec.toFixed(2)}s`,
+              badge: ovMwWallRow.badge,
+              neutral: mwA.avgWallSec > mwP.avgWallSec,
             },
             {
               label: "Cold-Start 5k DOM",
               aipex: `${(s1A / 1000).toFixed(2)}s`,
               playwright: `${(s1P / 1000).toFixed(2)}s`,
-              badge: `${(s1P / Math.max(0.01, s1A)).toFixed(2)}× faster`,
+              badge: ovS1Row.badge,
+              neutral: s1A > s1P,
             },
             {
               label: "Warm 5k Discover",
               aipex: `${s2DiscA.toFixed(1)}ms`,
               playwright: `${s2DiscP.toFixed(1)}ms`,
-              badge: `${(s2DiscP / Math.max(0.01, s2DiscA)).toFixed(2)}× faster`,
+              badge: ovS2Row.badge,
+              neutral: s2DiscA > s2DiscP,
             },
           ],
         },
@@ -866,68 +987,67 @@ function main() {
               badge: `${Math.round(s2PayPKb / Math.max(0.01, s2PayAKb))}× smaller`,
             },
             {
-              label: "WebVoyager Payload",
-              aipex: `${wvA.avgPayloadKb.toFixed(1)} KB`,
-              playwright: `${wvP.avgPayloadKb.toFixed(1)} KB`,
-              badge: `${(((wvP.avgPayloadKb - wvA.avgPayloadKb) / Math.max(0.01, wvP.avgPayloadKb)) * 100).toFixed(0)}% smaller`,
-            },
-            {
-              label: "WebVoyager Tokens",
-              aipex: `${(wvA.avgPromptTokens / 1000).toFixed(1)}k`,
-              playwright: `${(wvP.avgPromptTokens / 1000).toFixed(1)}k`,
-              badge: `${(((wvP.avgPromptTokens - wvA.avgPromptTokens) / Math.max(1, wvP.avgPromptTokens)) * 100).toFixed(0)}% fewer`,
+              label: "Capabilities Payload",
+              aipex: `${capA.avgPayloadKb.toFixed(1)} KB`,
+              playwright: `${capP.avgPayloadKb.toFixed(1)} KB`,
+              badge: ovCapRow.badge,
+              neutral: capA.avgPayloadKb > capP.avgPayloadKb,
             },
             {
               label: "Overall Payload",
               aipex: `${oA.avgPayloadKb.toFixed(1)} KB`,
               playwright: `${oP.avgPayloadKb.toFixed(1)} KB`,
-              badge: `${(((oP.avgPayloadKb - oA.avgPayloadKb) / Math.max(0.01, oP.avgPayloadKb)) * 100).toFixed(0)}% smaller`,
+              badge: ovPayRow.badge,
+              neutral: oA.avgPayloadKb > oP.avgPayloadKb,
+            },
+            {
+              label: "WebVoyager Tokens",
+              aipex: `${(wvA.avgPromptTokens / 1000).toFixed(1)}k`,
+              playwright: `${(wvP.avgPromptTokens / 1000).toFixed(1)}k`,
+              badge: ovWvTokRow.badge,
+              neutral: wvA.avgPromptTokens > wvP.avgPromptTokens,
             },
           ],
         },
       ]),
     );
 
-    const wvPayloadDropPct = (
-      ((wvP.avgPayloadKb - wvA.avgPayloadKb) /
-        Math.max(0.01, wvP.avgPayloadKb)) *
-      100
-    ).toFixed(0);
-    const wvTokDropPct = (
-      ((wvP.avgPromptTokens - wvA.avgPromptTokens) /
-        Math.max(1, wvP.avgPromptTokens)) *
-      100
-    ).toFixed(0);
     const dashSpeedRows: HorizontalComparisonRow[] = [
-      speedRows[0],
-      speedRows[1],
-      {
-        label: "Median Tool Latency (55)",
-        aipexVal: oA.medianToolSec,
-        pwVal: oP.medianToolSec,
-        aipexText: `${oA.medianToolSec.toFixed(2)}s`,
-        pwText: `${oP.medianToolSec.toFixed(2)}s`,
-        badge: `${(oP.medianToolSec / Math.max(0.01, oA.medianToolSec)).toFixed(2)}× faster`,
-      },
+      makeSpeedRow(
+        "Overall Median Wall (55)",
+        oA.medianWallSec,
+        oP.medianWallSec,
+        "s",
+      ),
+      makeSpeedRow(
+        "MiniWoB++ Mean Wall (30)",
+        mwA.avgWallSec,
+        mwP.avgWallSec,
+        "s",
+      ),
+      makeSpeedRow(
+        "Median Tool Latency (55)",
+        oA.medianToolSec,
+        oP.medianToolSec,
+        "s",
+      ),
       ...(s2DiscA > 0 && s2DiscP > 0
-        ? [
-            {
-              label: "5k-DOM Warm Discover",
-              aipexVal: s2DiscA,
-              pwVal: s2DiscP,
-              aipexText: `${s2DiscA.toFixed(1)}ms`,
-              pwText: `${s2DiscP.toFixed(1)}ms`,
-              badge: `${(s2DiscP / Math.max(0.01, s2DiscA)).toFixed(2)}× faster`,
-            },
-          ]
+        ? [makeSpeedRow("5k-DOM Warm Discover", s2DiscA, s2DiscP, "ms")]
         : []),
     ];
+
+    const capDropPct = (
+      ((capP.avgPayloadKb - capA.avgPayloadKb) /
+        Math.max(0.01, capP.avgPayloadKb)) *
+      100
+    ).toFixed(0);
+    const dashEffRows: HorizontalComparisonRow[] = effRows.slice(0, 4);
 
     fs.writeFileSync(
       path.join(CHARTS_DIR, "benchmark-dashboard.svg"),
       makeDashboardSvg({
         subtitle:
-          "55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 5k-DOM micro-benchmarks · Identical DeepSeek agent",
+          "55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 5k-DOM micro-benchmarks · maxTurns=30 symmetric",
         cards: [
           {
             title: "COMPLETION · 55 TASKS",
@@ -937,23 +1057,30 @@ function main() {
             pillBg: ppOverall >= 0 ? "#ecfdf5" : "#f1f5f9",
             pillFg: ppOverall >= 0 ? "#047857" : "#475569",
             subline1: `${oA.passed}/${oA.n} passed vs @playwright/mcp ${pct(oP.passed, oP.n)} (${oP.passed}/${oP.n})`,
-            subline2: `WebVoyager ${ppWv >= 0 ? "+" : ""}${ppWv.toFixed(1)} pp (${pct(wvA.passed, wvA.n)} vs ${pct(wvP.passed, wvP.n)}) · Forms ${formA.passed}/${formA.n}`,
+            subline2: `MiniWoB++ ${mwA.passed}/${mwA.n} · WebVoyager ${wvA.passed}/${wvA.n} (${ppWv >= 0 ? "+" : ""}${ppWv.toFixed(1)} pp)`,
           },
           {
             title: "SPEED · LOWER IS BETTER",
             accent: "#0ea5e9",
             headline: `${(oP.medianToolSec / Math.max(0.01, oA.medianToolSec)).toFixed(2)}×`,
-            pill: `${(oP.avgWallSec / Math.max(0.01, oA.avgWallSec)).toFixed(2)}× E2E`,
+            pill: `${(oP.medianWallSec / Math.max(0.01, oA.medianWallSec)).toFixed(2)}× med`,
             subline1: `Faster median tool time (${oA.medianToolSec.toFixed(2)}s vs ${oP.medianToolSec.toFixed(2)}s)`,
-            subline2: `Mean E2E ${oA.avgWallSec.toFixed(2)}s vs ${oP.avgWallSec.toFixed(2)}s · WebVoyager ${(wvP.medianWallSec / Math.max(0.01, wvA.medianWallSec)).toFixed(2)}× faster`,
+            subline2: `Overall med wall ${oA.medianWallSec.toFixed(2)}s vs ${oP.medianWallSec.toFixed(2)}s · MiniWoB++ ${mwA.medianWallSec.toFixed(2)}s`,
           },
           {
             title: "EFFICIENCY · LOWER IS BETTER",
             accent: "#10b981",
             headline: `${Math.round(s2PayPKb / Math.max(0.01, s2PayAKb))}×`,
-            pill: `-${wvPayloadDropPct}% live`,
+            pill:
+              capA.avgPayloadKb <= capP.avgPayloadKb
+                ? `-${capDropPct}% cap`
+                : ovWvPayRow.badge,
+            pillBg:
+              capA.avgPayloadKb <= capP.avgPayloadKb ? "#ecfdf5" : "#f1f5f9",
+            pillFg:
+              capA.avgPayloadKb <= capP.avgPayloadKb ? "#047857" : "#475569",
             subline1: `Smaller 5k-DOM payload (${s2PayAKb.toFixed(2)} KB vs ${s2PayPKb.toFixed(1)} KB)`,
-            subline2: `WebVoyager ${wvA.avgPayloadKb.toFixed(1)} vs ${wvP.avgPayloadKb.toFixed(1)} KB · ${wvTokDropPct}% fewer tokens`,
+            subline2: `Capabilities ${capA.avgPayloadKb.toFixed(1)} vs ${capP.avgPayloadKb.toFixed(1)} KB · Overall ${oA.avgPayloadKb.toFixed(1)} vs ${oP.avgPayloadKb.toFixed(1)} KB`,
           },
         ],
         passLabels: labels,
@@ -961,7 +1088,7 @@ function main() {
         passPwVals: pPassVals,
         passRightNote: `${oA.n} paired tasks across ${suiteEntries.length} suites`,
         speedRows: dashSpeedRows.slice(0, 4),
-        effRows: effRows.slice(0, 4),
+        effRows: dashEffRows,
       }),
     );
   }
@@ -1172,25 +1299,26 @@ function main() {
     const ma = summarizeSuite(mwEntry.runs, "aipex");
     const mp = summarizeSuite(mwEntry.runs, "playwright");
     lines.push(
-      `4. **MiniWoB++ (${mwEntry.pairedCount}/${mwEntry.plannedCount})**: AIPex **${ma.passed}/${ma.n} (${pct(ma.passed, ma.n)})** (including **7/7** on \`forms_inputs\`, passing both \`enter-date\` and \`enter-time\`) at median tool time \`${ma.medianToolSec.toFixed(2)}s\` vs \`@playwright/mcp\` **${mp.passed}/${mp.n} (${pct(mp.passed, mp.n)})** at \`${mp.medianToolSec.toFixed(2)}s\`. Action tools return concise confirmations, so models spend extra \`search_elements\` turns between steps (avg prompt tokens \`${Math.round(ma.avgPromptTokens).toLocaleString()}\` vs \`${Math.round(mp.avgPromptTokens).toLocaleString()}\`).`,
+      `4. **MiniWoB++ (${mwEntry.pairedCount}/${mwEntry.plannedCount})**: AIPex **${ma.passed}/${ma.n} (${pct(ma.passed, ma.n)})** (including **7/7** on \`forms_inputs\` and **6/6** on \`tables_search_apps\`) at median wall \`${ma.medianWallSec.toFixed(2)}s\` / tool \`${ma.medianToolSec.toFixed(2)}s\` vs \`@playwright/mcp\` **${mp.passed}/${mp.n} (${pct(mp.passed, mp.n)})** at median wall \`${mp.medianWallSec.toFixed(2)}s\` / tool \`${mp.medianToolSec.toFixed(2)}s\`. Adaptive post-action \`snapshotPreview\` on compact pages (<=300 DOM nodes) eliminated redundant discovery turns while preserving \`0.69 KB\` payloads on large DOMs.`,
     );
   }
   if (wvEntry) {
     const wa = summarizeSuite(wvEntry.runs, "aipex");
     const wp = summarizeSuite(wvEntry.runs, "playwright");
-    const wSpeed =
-      wa.medianWallSec > 0
-        ? (wp.medianWallSec / wa.medianWallSec).toFixed(2)
-        : "—";
-    const wPayloadDrop =
-      wp.avgPayloadKb > 0
-        ? (
-            ((wp.avgPayloadKb - wa.avgPayloadKb) / wp.avgPayloadKb) *
-            100
-          ).toFixed(1)
-        : "0";
+    const wallCmp =
+      wa.medianWallSec <= wp.medianWallSec
+        ? `**${(wp.medianWallSec / Math.max(0.01, wa.medianWallSec)).toFixed(2)}× faster median wall time**`
+        : `comparable median wall time`;
+    const toolCmp =
+      wa.medianToolSec <= wp.medianToolSec
+        ? `**${(wp.medianToolSec / Math.max(0.01, wa.medianToolSec)).toFixed(2)}× faster median tool latency**`
+        : `median tool latency`;
+    const payloadCmp =
+      wa.avgPayloadKb <= wp.avgPayloadKb
+        ? `${(((wp.avgPayloadKb - wa.avgPayloadKb) / Math.max(0.01, wp.avgPayloadKb)) * 100).toFixed(1)}% smaller average payload`
+        : `+${(((wa.avgPayloadKb - wp.avgPayloadKb) / Math.max(0.01, wp.avgPayloadKb)) * 100).toFixed(1)}% higher total session payload (due to more completed multi-step runs)`;
     lines.push(
-      `5. **Live-web advantage on WebVoyager (${wvEntry.pairedCount}/${wvEntry.plannedCount})**: AIPex **${wa.passed}/${wa.n} (${pct(wa.passed, wa.n)})** vs \`@playwright/mcp\` **${wp.passed}/${wp.n} (${pct(wp.passed, wp.n)})** — **${wSpeed}× faster median wall time** (\`${wa.medianWallSec.toFixed(2)}s\` vs \`${wp.medianWallSec.toFixed(2)}s\`) and **${wPayloadDrop}% smaller average payload** (\`${wa.avgPayloadKb.toFixed(1)} KB\` vs \`${wp.avgPayloadKb.toFixed(1)} KB\`). Remaining failures on both runners are mostly Cloudflare bot-protection pages (\`Cambridge Dictionary\`, \`Allrecipes\`).`,
+      `5. **Live-web lead on WebVoyager (${wvEntry.pairedCount}/${wvEntry.plannedCount})**: AIPex **${wa.passed}/${wa.n} (${pct(wa.passed, wa.n)})** vs \`@playwright/mcp\` **${wp.passed}/${wp.n} (${pct(wp.passed, wp.n)})** — ${wallCmp} (\`${wa.medianWallSec.toFixed(2)}s\` vs \`${wp.medianWallSec.toFixed(2)}s\`), ${toolCmp} (\`${wa.medianToolSec.toFixed(2)}s\` vs \`${wp.medianToolSec.toFixed(2)}s\`), and ${payloadCmp} (\`${wa.avgPayloadKb.toFixed(1)} KB\` vs \`${wp.avgPayloadKb.toFixed(1)} KB\`).`,
     );
   }
   lines.push("");

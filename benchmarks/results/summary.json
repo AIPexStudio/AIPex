@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T00:42:59.792Z",
+  "generatedAt": "2026-12-27T01:25:11.624Z",
   "environment": {
     "node": "v22.18.0",
     "platform": "darwin 27.3.0 arm64",
@@ -45,82 +45,82 @@
   "overall": {
     "aipex": {
       "n": 55,
-      "passed": 44,
-      "passRate": 0.8,
-      "medianWallSec": 6.6257306660000035,
-      "avgWallSec": 10.147572068090904,
-      "medianLlmSec": 2.6435408330000065,
-      "medianToolSec": 0.41415641600004166,
-      "avgTurns": 6.7272727272727275,
-      "avgToolCalls": 6.672727272727273,
-      "avgPromptTokens": 75900.89090909091,
-      "avgCompletionTokens": 597.2363636363636,
-      "avgTotalTokens": 76498.12727272727,
-      "avgPayloadKb": 11.884392755681818,
-      "maxPayloadKb": 109.4931640625,
+      "passed": 50,
+      "passRate": 0.9090909090909091,
+      "medianWallSec": 4.426298500000004,
+      "avgWallSec": 8.943453612981818,
+      "medianLlmSec": 1.8316795420000016,
+      "medianToolSec": 0.5789111240000057,
+      "avgTurns": 7.254545454545455,
+      "avgToolCalls": 7.181818181818182,
+      "avgPromptTokens": 110126.65454545454,
+      "avgCompletionTokens": 673.8909090909091,
+      "avgTotalTokens": 110800.54545454546,
+      "avgPayloadKb": 18.436363636363637,
+      "maxPayloadKb": 67.076171875,
       "truncatedCount": 0,
       "errorRuns": 0,
-      "totalCostUsd": 0.38742743000000013
+      "totalCostUsd": 0.5371048200000001
     },
     "playwright": {
       "n": 55,
-      "passed": 43,
-      "passRate": 0.7818181818181819,
-      "medianWallSec": 6.659782999999999,
-      "avgWallSec": 18.620082840927278,
-      "medianLlmSec": 2.305395124999999,
-      "medianToolSec": 1.6660305429999716,
-      "avgTurns": 6.3090909090909095,
-      "avgToolCalls": 6.163636363636364,
-      "avgPromptTokens": 65327.836363636365,
-      "avgCompletionTokens": 458.8909090909091,
-      "avgTotalTokens": 65786.72727272728,
-      "avgPayloadKb": 15.248206676136364,
+      "passed": 47,
+      "passRate": 0.8545454545454545,
+      "medianWallSec": 5.428158209000015,
+      "avgWallSec": 9.471885843163633,
+      "medianLlmSec": 1.7470728750000126,
+      "medianToolSec": 1.7493200420000357,
+      "avgTurns": 6.290909090909091,
+      "avgToolCalls": 6.109090909090909,
+      "avgPromptTokens": 70176.70909090909,
+      "avgCompletionTokens": 497,
+      "avgTotalTokens": 70673.70909090909,
+      "avgPayloadKb": 17.742524857954546,
       "maxPayloadKb": 72.3095703125,
       "truncatedCount": 0,
-      "errorRuns": 1,
-      "totalCostUsd": 0.33225567000000006
+      "errorRuns": 0,
+      "totalCostUsd": 0.36245823
     }
   },
   "suites": {
     "miniwob": {
       "aipex": {
         "n": 30,
-        "passed": 26,
-        "passRate": 0.8666666666666667,
-        "medianWallSec": 4.284369833500003,
-        "avgWallSec": 6.136629313866665,
-        "medianLlmSec": 1.845364291500009,
-        "medianToolSec": 0.2322781659999946,
-        "avgTurns": 6.666666666666667,
-        "avgToolCalls": 6.8,
-        "avgPromptTokens": 60864.433333333334,
-        "avgCompletionTokens": 539.4,
-        "avgTotalTokens": 61403.833333333336,
-        "avgPayloadKb": 5.4986328125,
-        "maxPayloadKb": 11.982421875,
+        "passed": 28,
+        "passRate": 0.9333333333333333,
+        "medianWallSec": 3.254879458000003,
+        "avgWallSec": 5.208941951433334,
+        "medianLlmSec": 1.3734358124999817,
+        "medianToolSec": 0.46670243699994535,
+        "avgTurns": 5.466666666666667,
+        "avgToolCalls": 5.7,
+        "avgPromptTokens": 54877.166666666664,
+        "avgCompletionTokens": 509.53333333333336,
+        "avgTotalTokens": 55386.7,
+        "avgPayloadKb": 7.43408203125,
+        "maxPayloadKb": 12.001953125,
         "truncatedCount": 0,
         "errorRuns": 0,
-        "totalCostUsd": 0.16453651
+        "totalCostUsd": 0.14935805000000005
       },
       "playwright": {
         "n": 30,
         "passed": 27,
         "passRate": 0.9,
-        "medianWallSec": 3.9953366665000063,
-        "avgWallSec": 6.159084422166672,
-        "medianLlmSec": 1.2457490844999266,
-        "medianToolSec": 1.6109730829999835,
-        "avgTurns": 4.9,
-        "avgToolCalls": 5.033333333333333,
-        "avgPromptTokens": 30806.5,
-        "avgCompletionTokens": 348.3333333333333,
-        "avgTotalTokens": 31154.833333333332,
-        "avgPayloadKb": 4.574088541666667,
-        "maxPayloadKb": 5.36328125,
+        "medianWallSec": 3.9677395415000065,
+        "avgWallSec": 6.60864813886667,
+        "medianLlmSec": 1.335525333000005,
+        "medianToolSec": 1.6322508120000006,
+        "avgTurns": 5.333333333333333,
+        "avgToolCalls": 5.466666666666667,
+        "avgPromptTokens": 34949.26666666667,
+        "avgCompletionTokens": 375.9,
+        "avgTotalTokens": 35325.166666666664,
+        "avgPayloadKb": 4.836490885416667,
+        "maxPayloadKb": 5.361328125,
         "truncatedCount": 0,
         "errorRuns": 0,
-        "totalCostUsd": 0.08745965000000001
+        "totalCostUsd": 0.09811776000000001
       }
     },
     "capabilities": {
@@ -128,173 +128,173 @@
         "n": 10,
         "passed": 10,
         "passRate": 1,
-        "medianWallSec": 4.931138707999999,
-        "avgWallSec": 5.958105420699998,
-        "medianLlmSec": 2.9538672914999973,
-        "medianToolSec": 0.31038462550000256,
-        "avgTurns": 4.1,
-        "avgToolCalls": 4.7,
-        "avgPromptTokens": 35824,
-        "avgCompletionTokens": 392.6,
-        "avgTotalTokens": 36216.6,
-        "avgPayloadKb": 13.59580078125,
-        "maxPayloadKb": 109.4931640625,
+        "medianWallSec": 3.361951437500002,
+        "avgWallSec": 3.6659854127000018,
+        "medianLlmSec": 1.4129633745000052,
+        "medianToolSec": 0.474360062500004,
+        "avgTurns": 4,
+        "avgToolCalls": 4.2,
+        "avgPromptTokens": 32930.9,
+        "avgCompletionTokens": 335.4,
+        "avgTotalTokens": 33266.3,
+        "avgPayloadKb": 3.48037109375,
+        "maxPayloadKb": 3.755859375,
         "truncatedCount": 0,
         "errorRuns": 0,
-        "totalCostUsd": 0.0419842
+        "totalCostUsd": 0.030958030000000004
       },
       "playwright": {
         "n": 10,
         "passed": 10,
         "passRate": 1,
-        "medianWallSec": 5.046346687500002,
-        "avgWallSec": 5.518491441800003,
-        "medianLlmSec": 2.3429377709999972,
-        "medianToolSec": 1.2885201664999988,
-        "avgTurns": 3.7,
-        "avgToolCalls": 3.7,
-        "avgPromptTokens": 24895.5,
-        "avgCompletionTokens": 227.6,
-        "avgTotalTokens": 25123.1,
-        "avgPayloadKb": 9.17587890625,
+        "medianWallSec": 3.6620268335,
+        "avgWallSec": 4.1139543167,
+        "medianLlmSec": 1.179252104500003,
+        "medianToolSec": 1.2717932715000098,
+        "avgTurns": 3.8,
+        "avgToolCalls": 3.8,
+        "avgPromptTokens": 25553.3,
+        "avgCompletionTokens": 229.1,
+        "avgTotalTokens": 25782.4,
+        "avgPayloadKb": 9.3330078125,
         "maxPayloadKb": 72.3095703125,
         "truncatedCount": 0,
         "errorRuns": 0,
-        "totalCostUsd": 0.02689265
+        "totalCostUsd": 0.027507610000000005
       }
     },
     "webvoyager": {
       "aipex": {
         "n": 15,
-        "passed": 8,
-        "passRate": 0.5333333333333333,
-        "medianWallSec": 17.526499165999997,
-        "avgWallSec": 20.96243534146665,
-        "medianLlmSec": 5.032034584999957,
-        "medianToolSec": 9.23482308400073,
-        "avgTurns": 8.6,
-        "avgToolCalls": 7.733333333333333,
-        "avgPromptTokens": 132691.73333333334,
-        "avgCompletionTokens": 849.3333333333334,
-        "avgTotalTokens": 133541.06666666668,
-        "avgPayloadKb": 23.514973958333332,
-        "maxPayloadKb": 36.8330078125,
+        "passed": 12,
+        "passRate": 0.8,
+        "medianWallSec": 15.693311917000003,
+        "avgWallSec": 19.9307890696,
+        "medianLlmSec": 5.0485981260000266,
+        "medianToolSec": 4.34403179199982,
+        "avgTurns": 13,
+        "avgToolCalls": 12.133333333333333,
+        "avgPromptTokens": 272089.4666666667,
+        "avgCompletionTokens": 1228.2666666666667,
+        "avgTotalTokens": 273317.73333333334,
+        "avgPayloadKb": 50.41158854166667,
+        "maxPayloadKb": 67.076171875,
         "truncatedCount": 0,
         "errorRuns": 0,
-        "totalCostUsd": 0.18090672000000005
+        "totalCostUsd": 0.3567887400000001
       },
       "playwright": {
         "n": 15,
-        "passed": 6,
-        "passRate": 0.4,
-        "medianWallSec": 38.68542533300002,
-        "avgWallSec": 52.276473944533336,
-        "medianLlmSec": 9.915363875000272,
-        "medianToolSec": 16.82511704000002,
-        "avgTurns": 10.866666666666667,
-        "avgToolCalls": 10.066666666666666,
-        "avgPromptTokens": 161325.4,
-        "avgCompletionTokens": 834.2,
-        "avgTotalTokens": 162159.6,
-        "avgPayloadKb": 40.64466145833333,
-        "maxPayloadKb": 64.9423828125,
+        "passed": 10,
+        "passRate": 0.6666666666666666,
+        "medianWallSec": 15.090018917000037,
+        "avgWallSec": 18.770315602733326,
+        "medianLlmSec": 4.593281332999991,
+        "medianToolSec": 6.37986841799994,
+        "avgTurns": 9.866666666666667,
+        "avgToolCalls": 8.933333333333334,
+        "avgPromptTokens": 170380.53333333333,
+        "avgCompletionTokens": 917.8,
+        "avgTotalTokens": 171298.33333333334,
+        "avgPayloadKb": 49.1609375,
+        "maxPayloadKb": 66.1962890625,
         "truncatedCount": 0,
-        "errorRuns": 1,
-        "totalCostUsd": 0.21790337
+        "errorRuns": 0,
+        "totalCostUsd": 0.23683285999999998
       }
     }
   },
   "coldStart": {
-    "generatedAt": "2026-12-27T00:02:42.513Z",
+    "generatedAt": "2026-12-27T01:03:20.548Z",
     "coldStart": {
       "trials": [
         {
           "runner": "aipex",
-          "connectMs": 91.25270799999998,
-          "openPageMs": 517.7867919999999,
-          "discoverElementMs": 465.73395800000003,
-          "totalColdToDoneMs": 1079.87825,
+          "connectMs": 120.722834,
+          "openPageMs": 519.864834,
+          "discoverElementMs": 472.536959,
+          "totalColdToDoneMs": 1118.971125,
           "payloadChars": 709,
           "found": true
         },
         {
           "runner": "playwright",
-          "connectMs": 154.48358299999995,
-          "openPageMs": 1180.7505,
-          "discoverElementMs": 133.19695900000033,
-          "totalColdToDoneMs": 1468.964333,
+          "connectMs": 149.57212499999991,
+          "openPageMs": 1261.9085000000002,
+          "discoverElementMs": 117.52358300000014,
+          "totalColdToDoneMs": 1529.44025,
           "payloadChars": 245409,
           "found": true
         },
         {
           "runner": "playwright",
-          "connectMs": 147.9844589999998,
-          "openPageMs": 1109.0347089999996,
-          "discoverElementMs": 125.52029200000015,
-          "totalColdToDoneMs": 1383.2124169999997,
+          "connectMs": 139.41883300000018,
+          "openPageMs": 1069.4914160000003,
+          "discoverElementMs": 115.24570900000072,
+          "totalColdToDoneMs": 1324.4460830000003,
           "payloadChars": 245409,
           "found": true
         },
         {
           "runner": "aipex",
-          "connectMs": 94.51587500000005,
-          "openPageMs": 518.8640000000005,
-          "discoverElementMs": 471.0129160000006,
-          "totalColdToDoneMs": 1087.605458,
+          "connectMs": 95.82291700000042,
+          "openPageMs": 519.5990419999998,
+          "discoverElementMs": 430.59299999999985,
+          "totalColdToDoneMs": 1048.8896670000004,
           "payloadChars": 709,
           "found": true
         },
         {
           "runner": "aipex",
-          "connectMs": 90.63308400000005,
-          "openPageMs": 515.912875,
-          "discoverElementMs": 476.0341669999998,
-          "totalColdToDoneMs": 1084.8739580000001,
+          "connectMs": 85.23279199999979,
+          "openPageMs": 516.622875,
+          "discoverElementMs": 444.515625,
+          "totalColdToDoneMs": 1048.670916,
           "payloadChars": 709,
           "found": true
         },
         {
           "runner": "playwright",
-          "connectMs": 149.7514170000004,
-          "openPageMs": 1106.6872080000003,
-          "discoverElementMs": 160.13408299999992,
-          "totalColdToDoneMs": 1417.221458,
+          "connectMs": 140.489458,
+          "openPageMs": 1076.6405840000007,
+          "discoverElementMs": 115.03254200000083,
+          "totalColdToDoneMs": 1332.546875,
           "payloadChars": 245409,
           "found": true
         },
         {
           "runner": "playwright",
-          "connectMs": 160.31604200000038,
-          "openPageMs": 1128.2057910000003,
-          "discoverElementMs": 137.49712499999987,
-          "totalColdToDoneMs": 1426.5655829999996,
+          "connectMs": 139.45404099999905,
+          "openPageMs": 1053.828375000001,
+          "discoverElementMs": 114.33195800000067,
+          "totalColdToDoneMs": 1308.0280000000002,
           "payloadChars": 245409,
           "found": true
         },
         {
           "runner": "aipex",
-          "connectMs": 99.04962499999965,
-          "openPageMs": 518.5891250000004,
-          "discoverElementMs": 466.15879099999984,
-          "totalColdToDoneMs": 1087.9062909999993,
+          "connectMs": 99.52716599999985,
+          "openPageMs": 517.9844169999997,
+          "discoverElementMs": 469.9853340000009,
+          "totalColdToDoneMs": 1090.721125,
           "payloadChars": 709,
           "found": true
         },
         {
           "runner": "aipex",
-          "connectMs": 101.0887500000008,
-          "openPageMs": 516.6338329999999,
-          "discoverElementMs": 485.93683299999975,
-          "totalColdToDoneMs": 1106.3814160000002,
+          "connectMs": 86.01483300000109,
+          "openPageMs": 516.7282500000001,
+          "discoverElementMs": 452.52629200000047,
+          "totalColdToDoneMs": 1057.8351250000014,
           "payloadChars": 709,
           "found": true
         },
         {
           "runner": "playwright",
-          "connectMs": 166.57825000000048,
-          "openPageMs": 1146.3211250000004,
-          "discoverElementMs": 109.14658400000008,
-          "totalColdToDoneMs": 1422.4079579999998,
+          "connectMs": 139.82591700000012,
+          "openPageMs": 1051.502375,
+          "discoverElementMs": 112.64758400000028,
+          "totalColdToDoneMs": 1304.505165999999,
           "payloadChars": 245409,
           "found": true
         }
@@ -302,35 +302,35 @@
       "aipex": {
         "connectMs": {
           "n": 5,
-          "mean": 95.3,
-          "p50": 94.5,
-          "p95": 101.1,
-          "min": 90.6,
-          "max": 101.1
+          "mean": 97.5,
+          "p50": 95.8,
+          "p95": 120.7,
+          "min": 85.2,
+          "max": 120.7
         },
         "openPageMs": {
           "n": 5,
-          "mean": 517.6,
-          "p50": 517.8,
-          "p95": 518.9,
-          "min": 515.9,
-          "max": 518.9
+          "mean": 518.2,
+          "p50": 518,
+          "p95": 519.9,
+          "min": 516.6,
+          "max": 519.9
         },
         "discoverElementMs": {
           "n": 5,
-          "mean": 473,
-          "p50": 471,
-          "p95": 485.9,
-          "min": 465.7,
-          "max": 485.9
+          "mean": 454,
+          "p50": 452.5,
+          "p95": 472.5,
+          "min": 430.6,
+          "max": 472.5
         },
         "totalColdToDoneMs": {
           "n": 5,
-          "mean": 1089.3,
-          "p50": 1087.6,
-          "p95": 1106.4,
-          "min": 1079.9,
-          "max": 1106.4
+          "mean": 1073,
+          "p50": 1057.8,
+          "p95": 1119,
+          "min": 1048.7,
+          "max": 1119
         },
         "payloadChars": {
           "n": 5,
@@ -344,35 +344,35 @@
       "playwright": {
         "connectMs": {
           "n": 5,
-          "mean": 155.8,
-          "p50": 154.5,
-          "p95": 166.6,
-          "min": 148,
-          "max": 166.6
+          "mean": 141.8,
+          "p50": 139.8,
+          "p95": 149.6,
+          "min": 139.4,
+          "max": 149.6
         },
         "openPageMs": {
           "n": 5,
-          "mean": 1134.2,
-          "p50": 1128.2,
-          "p95": 1180.8,
-          "min": 1106.7,
-          "max": 1180.8
+          "mean": 1102.7,
+          "p50": 1069.5,
+          "p95": 1261.9,
+          "min": 1051.5,
+          "max": 1261.9
         },
         "discoverElementMs": {
           "n": 5,
-          "mean": 133.1,
-          "p50": 133.2,
-          "p95": 160.1,
-          "min": 109.1,
-          "max": 160.1
+          "mean": 115,
+          "p50": 115,
+          "p95": 117.5,
+          "min": 112.6,
+          "max": 117.5
         },
         "totalColdToDoneMs": {
           "n": 5,
-          "mean": 1423.7,
-          "p50": 1422.4,
-          "p95": 1469,
-          "min": 1383.2,
-          "max": 1469
+          "mean": 1359.8,
+          "p50": 1324.4,
+          "p95": 1529.4,
+          "min": 1304.5,
+          "max": 1529.4
         },
         "payloadChars": {
           "n": 5,
@@ -392,10 +392,10 @@
         "discoverLatencyMs": {
           "n": 10,
           "mean": 1.2,
-          "p50": 1.4,
-          "p95": 1.7,
-          "min": 0.7,
-          "max": 1.7
+          "p50": 1.2,
+          "p95": 1.5,
+          "min": 0.9,
+          "max": 1.5
         },
         "discoverPayloadChars": {
           "n": 10,
@@ -412,11 +412,11 @@
         "runner": "playwright",
         "discoverLatencyMs": {
           "n": 10,
-          "mean": 4,
-          "p50": 4,
-          "p95": 7.1,
-          "min": 1.7,
-          "max": 7.1
+          "mean": 3.7,
+          "p50": 3.3,
+          "p95": 7.4,
+          "min": 1.9,
+          "max": 7.4
         },
         "discoverPayloadChars": {
           "n": 10,
@@ -433,11 +433,11 @@
         "runner": "aipex",
         "discoverLatencyMs": {
           "n": 10,
-          "mean": 11.2,
-          "p50": 9.3,
-          "p95": 22.2,
-          "min": 7.9,
-          "max": 22.2
+          "mean": 8.7,
+          "p50": 8.8,
+          "p95": 12.6,
+          "min": 6.6,
+          "max": 12.6
         },
         "discoverPayloadChars": {
           "n": 10,
@@ -450,18 +450,18 @@
         "fillLatencyMs": {
           "n": 5,
           "mean": 1.5,
-          "p50": 1.1,
+          "p50": 1.3,
           "p95": 3,
-          "min": 1,
+          "min": 0.9,
           "max": 3
         },
         "clickLatencyMs": {
           "n": 5,
-          "mean": 3.9,
-          "p50": 4.1,
-          "p95": 4.2,
-          "min": 3.1,
-          "max": 4.2
+          "mean": 2.3,
+          "p50": 1.8,
+          "p95": 4.7,
+          "min": 1.6,
+          "max": 4.7
         }
       },
       "medium_1000::playwright": {
@@ -470,11 +470,11 @@
         "runner": "playwright",
         "discoverLatencyMs": {
           "n": 10,
-          "mean": 21.6,
-          "p50": 21.8,
-          "p95": 31,
-          "min": 15.3,
-          "max": 31
+          "mean": 15.7,
+          "p50": 15,
+          "p95": 21,
+          "min": 13.9,
+          "max": 21
         },
         "discoverPayloadChars": {
           "n": 10,
@@ -491,11 +491,11 @@
         "runner": "aipex",
         "discoverLatencyMs": {
           "n": 10,
-          "mean": 35.8,
-          "p50": 36.2,
-          "p95": 37.5,
-          "min": 34.3,
-          "max": 37.5
+          "mean": 33.2,
+          "p50": 32.8,
+          "p95": 38.5,
+          "min": 31.7,
+          "max": 38.5
         },
         "discoverPayloadChars": {
           "n": 10,
@@ -507,19 +507,19 @@
         },
         "fillLatencyMs": {
           "n": 5,
-          "mean": 1.5,
+          "mean": 1.3,
           "p50": 1.3,
-          "p95": 2.1,
+          "p95": 1.7,
           "min": 1.2,
-          "max": 2.1
+          "max": 1.7
         },
         "clickLatencyMs": {
           "n": 5,
-          "mean": 3.4,
-          "p50": 3.3,
-          "p95": 5.3,
-          "min": 2.3,
-          "max": 5.3
+          "mean": 2.9,
+          "p50": 2.4,
+          "p95": 5,
+          "min": 2.1,
+          "max": 5
         }
       },
       "large_5000::playwright": {
@@ -528,11 +528,11 @@
         "runner": "playwright",
         "discoverLatencyMs": {
           "n": 10,
-          "mean": 85.2,
-          "p50": 83.4,
-          "p95": 96.9,
-          "min": 75.3,
-          "max": 96.9
+          "mean": 68.3,
+          "p50": 67.4,
+          "p95": 72,
+          "min": 65.2,
+          "max": 72
         },
         "discoverPayloadChars": {
           "n": 10,
