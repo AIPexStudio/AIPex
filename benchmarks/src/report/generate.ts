@@ -88,8 +88,9 @@ function loadSuiteFile(
   return JSON.parse(fs.readFileSync(fp, "utf8"));
 }
 
-const FONT_STACK =
-  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+const FONT_FAMILY =
+  "system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif";
+const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>\n';
 
 function makeGroupedBarSvg(opts: {
   title: string;
@@ -147,7 +148,7 @@ function makeGroupedBarSvg(opts: {
     })
     .join("\n");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:${FONT_STACK};">
+  return `${XML_HEADER}<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_FAMILY}">
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
   <text x="${padL}" y="31" font-size="17" font-weight="700" fill="#0f172a">${escXml(opts.title)}</text>
   <text x="${padL}" y="51" font-size="12" fill="#64748b">${escXml(`${opts.subtitle} (${opts.unit}, ${opts.lowerIsBetter ? "lower is better" : "higher is better"})`)}</text>
@@ -158,7 +159,7 @@ function makeGroupedBarSvg(opts: {
   ${gridLines}
   ${bars}
   <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
-</svg>`;
+</svg>\n`;
 }
 
 interface HorizontalComparisonRow {
@@ -211,7 +212,7 @@ function makeNormalizedHorizontalSvg(opts: {
     })
     .join("\n");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:${FONT_STACK};">
+  return `${XML_HEADER}<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_FAMILY}">
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
   <text x="28" y="31" font-size="17" font-weight="700" fill="#0f172a">${escXml(opts.title)}</text>
   <text x="28" y="51" font-size="12" fill="#64748b">${escXml(opts.subtitle)}</text>
@@ -221,7 +222,7 @@ function makeNormalizedHorizontalSvg(opts: {
   <text x="${W - 128}" y="30" font-size="12" fill="#475569">@playwright/mcp</text>
   <line x1="28" y1="${headerH - 8}" x2="${W - 28}" y2="${headerH - 8}" stroke="#e2e8f0" stroke-width="1"/>
   ${rowSvgs}
-</svg>`;
+</svg>\n`;
 }
 
 interface HeroCardMetric {
@@ -277,7 +278,7 @@ function makeOverviewSvg(
     })
     .join("\n");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:${FONT_STACK};">
+  return `${XML_HEADER}<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_FAMILY}">
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
   <text x="24" y="33" font-size="19" font-weight="800" fill="#0f172a">AIPex MCP vs @playwright/mcp — Benchmark Overview</text>
   <text x="24" y="54" font-size="12" fill="#64748b">55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 latency micro-benchmarks · Identical DeepSeek agent</text>
@@ -286,7 +287,156 @@ function makeOverviewSvg(
   <rect x="${W - 146}" y="22" width="12" height="12" rx="3" fill="#94a3b8"/>
   <text x="${W - 128}" y="32" font-size="12" fill="#475569">@playwright/mcp</text>
   ${cardSvgs}
-</svg>`;
+</svg>\n`;
+}
+
+interface DashboardKpiCard {
+  title: string;
+  accent: string;
+  headline: string;
+  pill: string;
+  pillBg?: string;
+  pillFg?: string;
+  subline1: string;
+  subline2: string;
+}
+
+function makeDashboardSvg(opts: {
+  subtitle: string;
+  cards: DashboardKpiCard[];
+  passLabels: string[];
+  passAipexVals: number[];
+  passPwVals: number[];
+  passRightNote: string;
+  speedRows: HorizontalComparisonRow[];
+  effRows: HorizontalComparisonRow[];
+}): string {
+  const W = 980;
+  const H = 722;
+  const padX = 26;
+
+  // Row 1: 3 KPI cards
+  const cardY = 72;
+  const cardH = 104;
+  const cardGap = 17;
+  const cardW = (W - padX * 2 - cardGap * 2) / 3;
+  const kpiCardsSvg = opts.cards
+    .map((card, i) => {
+      const x = padX + i * (cardW + cardGap);
+      const pillBg = card.pillBg ?? "#ecfdf5";
+      const pillFg = card.pillFg ?? "#047857";
+      return `
+  <rect x="${x}" y="${cardY}" width="${cardW}" height="${cardH}" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="${x}" y="${cardY}" width="${cardW}" height="4" rx="2" fill="${card.accent}"/>
+  <text x="${x + 16}" y="${cardY + 26}" font-size="11.5" font-weight="700" fill="#475569">${escXml(card.title)}</text>
+  <text x="${x + 16}" y="${cardY + 58}" font-size="27" font-weight="800" fill="${card.accent}">${escXml(card.headline)}</text>
+  <rect x="${x + cardW - 98}" y="${cardY + 38}" width="82" height="22" rx="11" fill="${pillBg}"/>
+  <text x="${x + cardW - 57}" y="${cardY + 53}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${pillFg}">${escXml(card.pill)}</text>
+  <text x="${x + 16}" y="${cardY + 78}" font-size="11" fill="#334155">${escXml(card.subline1)}</text>
+  <text x="${x + 16}" y="${cardY + 94}" font-size="10.5" fill="#64748b">${escXml(card.subline2)}</text>`;
+    })
+    .join("\n");
+
+  // Row 2: Full-width completion grouped bar chart
+  const compX = 26;
+  const compY = 194;
+  const compW = 928;
+  const compH = 210;
+  const plotL = 78;
+  const plotR = compX + compW - 24;
+  const plotW = plotR - plotL;
+  const plotTop = 252;
+  const plotBot = 370;
+  const plotH = plotBot - plotTop;
+  const compGrid = [0, 0.5, 1]
+    .map((f) => {
+      const y = plotBot - f * plotH;
+      return `<line x1="${plotL}" y1="${y.toFixed(1)}" x2="${plotR}" y2="${y.toFixed(1)}" stroke="${f === 0 ? "#cbd5e1" : "#e2e8f0"}" stroke-width="1"/>
+  <text x="${plotL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${(f * 100).toFixed(0)}%</text>`;
+    })
+    .join("\n");
+
+  const groupW = plotW / Math.max(1, opts.passLabels.length);
+  const barW = 46;
+  const compBars = opts.passLabels
+    .map((label, i) => {
+      const cx = plotL + i * groupW + groupW / 2;
+      const aVal = opts.passAipexVals[i] ?? 0;
+      const pVal = opts.passPwVals[i] ?? 0;
+      const aH = Math.max(2, (aVal / 100) * plotH);
+      const pH = Math.max(2, (pVal / 100) * plotH);
+      const aY = plotBot - aH;
+      const pY = plotBot - pH;
+      return `
+  <rect x="${(cx - barW - 4).toFixed(1)}" y="${aY.toFixed(1)}" width="${barW}" height="${aH.toFixed(1)}" rx="5" fill="#2563eb"/>
+  <text x="${(cx - barW / 2 - 4).toFixed(1)}" y="${(aY - 6).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">${escXml(`${aVal.toFixed(1)}%`)}</text>
+  <rect x="${(cx + 4).toFixed(1)}" y="${pY.toFixed(1)}" width="${barW}" height="${pH.toFixed(1)}" rx="5" fill="#94a3b8"/>
+  <text x="${(cx + barW / 2 + 4).toFixed(1)}" y="${(pY - 6).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">${escXml(`${pVal.toFixed(1)}%`)}</text>
+  <text x="${cx.toFixed(1)}" y="390" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">${escXml(label)}</text>`;
+    })
+    .join("\n");
+
+  // Row 3: Two side-by-side normalized horizontal bar panels
+  const panelY = 422;
+  const panelH = 278;
+  const panelW = 456;
+  const renderPanel = (
+    px: number,
+    title: string,
+    rows: HorizontalComparisonRow[],
+  ) => {
+    const lx = px + 18;
+    const rx = px + panelW - 18;
+    const maxBarW = 328;
+    const startY = 476;
+    const rowH = 54;
+    const rowContent = rows
+      .map((row, idx) => {
+        const ry = startY + idx * rowH;
+        const maxVal = Math.max(1e-6, row.aipexVal, row.pwVal);
+        const aW = Math.max(6, (row.aipexVal / maxVal) * maxBarW);
+        const pW = Math.max(6, (row.pwVal / maxVal) * maxBarW);
+        const bg = row.badgeBg ?? "#ecfdf5";
+        const fg = row.badgeFg ?? "#047857";
+        const sep =
+          idx < rows.length - 1
+            ? `<line x1="${lx}" y1="${ry + 51}" x2="${rx}" y2="${ry + 51}" stroke="#e2e8f0" stroke-width="1"/>`
+            : "";
+        return `
+  <text x="${lx}" y="${ry + 14}" font-size="12" font-weight="600" fill="#0f172a">${escXml(row.label)}</text>
+  <rect x="${rx - 88}" y="${ry + 1}" width="88" height="18" rx="9" fill="${bg}"/>
+  <text x="${rx - 44}" y="${ry + 13.5}" text-anchor="middle" font-size="10" font-weight="700" fill="${fg}">${escXml(row.badge)}</text>
+  <rect x="${lx}" y="${ry + 23}" width="${aW.toFixed(1)}" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="${(lx + aW + 7).toFixed(1)}" y="${ry + 31}" font-size="10.5" font-weight="700" fill="#1d4ed8">${escXml(row.aipexText)}</text>
+  <rect x="${lx}" y="${ry + 36}" width="${pW.toFixed(1)}" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="${(lx + pW + 7).toFixed(1)}" y="${ry + 44}" font-size="10.5" font-weight="600" fill="#475569">${escXml(row.pwText)}</text>
+  ${sep}`;
+      })
+      .join("\n");
+    return `
+  <rect x="${px}" y="${panelY}" width="${panelW}" height="${panelH}" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="${lx}" y="${panelY + 28}" font-size="14" font-weight="700" fill="#0f172a">${escXml(title)}</text>
+  <line x1="${lx}" y1="${panelY + 41}" x2="${rx}" y2="${panelY + 41}" stroke="#e2e8f0" stroke-width="1"/>
+  ${rowContent}`;
+  };
+
+  return `${XML_HEADER}<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT_FAMILY}">
+  <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="#ffffff" stroke="#e2e8f0" rx="16"/>
+  <text x="26" y="34" font-size="20" font-weight="800" fill="#0f172a">AIPex MCP vs @playwright/mcp — Benchmark Overview</text>
+  <text x="26" y="54" font-size="12" fill="#64748b">${escXml(opts.subtitle)}</text>
+  <rect x="${W - 246}" y="22" width="12" height="12" rx="3" fill="#2563eb"/>
+  <text x="${W - 228}" y="32" font-size="12" font-weight="600" fill="#0f172a">AIPex MCP</text>
+  <rect x="${W - 146}" y="22" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="${W - 128}" y="32" font-size="12" fill="#475569">@playwright/mcp</text>
+  ${kpiCardsSvg}
+  <rect x="${compX}" y="${compY}" width="${compW}" height="${compH}" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="46" y="220" font-size="14" font-weight="700" fill="#0f172a">1. Task Completion Rate (Pass % · Higher is Better)</text>
+  <text x="${compX + compW - 24}" y="220" text-anchor="end" font-size="11.5" fill="#64748b">${escXml(opts.passRightNote)}</text>
+  ${compGrid}
+  ${compBars}
+  ${renderPanel(26, "2. Speed Comparison (Lower is Better)", opts.speedRows)}
+  ${renderPanel(498, "3. Efficiency Comparison (Lower is Better)", opts.effRows)}
+</svg>\n`;
 }
 
 function filterPairedRuns(runs: RunResult[]): {
@@ -737,6 +887,83 @@ function main() {
         },
       ]),
     );
+
+    const wvPayloadDropPct = (
+      ((wvP.avgPayloadKb - wvA.avgPayloadKb) /
+        Math.max(0.01, wvP.avgPayloadKb)) *
+      100
+    ).toFixed(0);
+    const wvTokDropPct = (
+      ((wvP.avgPromptTokens - wvA.avgPromptTokens) /
+        Math.max(1, wvP.avgPromptTokens)) *
+      100
+    ).toFixed(0);
+    const dashSpeedRows: HorizontalComparisonRow[] = [
+      speedRows[0],
+      speedRows[1],
+      {
+        label: "Median Tool Latency (55)",
+        aipexVal: oA.medianToolSec,
+        pwVal: oP.medianToolSec,
+        aipexText: `${oA.medianToolSec.toFixed(2)}s`,
+        pwText: `${oP.medianToolSec.toFixed(2)}s`,
+        badge: `${(oP.medianToolSec / Math.max(0.01, oA.medianToolSec)).toFixed(2)}× faster`,
+      },
+      ...(s2DiscA > 0 && s2DiscP > 0
+        ? [
+            {
+              label: "5k-DOM Warm Discover",
+              aipexVal: s2DiscA,
+              pwVal: s2DiscP,
+              aipexText: `${s2DiscA.toFixed(1)}ms`,
+              pwText: `${s2DiscP.toFixed(1)}ms`,
+              badge: `${(s2DiscP / Math.max(0.01, s2DiscA)).toFixed(2)}× faster`,
+            },
+          ]
+        : []),
+    ];
+
+    fs.writeFileSync(
+      path.join(CHARTS_DIR, "benchmark-dashboard.svg"),
+      makeDashboardSvg({
+        subtitle:
+          "55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 5k-DOM micro-benchmarks · Identical DeepSeek agent",
+        cards: [
+          {
+            title: "COMPLETION · 55 TASKS",
+            accent: "#2563eb",
+            headline: pct(oA.passed, oA.n),
+            pill: `${ppOverall >= 0 ? "+" : ""}${ppOverall.toFixed(1)} pp`,
+            pillBg: ppOverall >= 0 ? "#ecfdf5" : "#f1f5f9",
+            pillFg: ppOverall >= 0 ? "#047857" : "#475569",
+            subline1: `${oA.passed}/${oA.n} passed vs @playwright/mcp ${pct(oP.passed, oP.n)} (${oP.passed}/${oP.n})`,
+            subline2: `WebVoyager ${ppWv >= 0 ? "+" : ""}${ppWv.toFixed(1)} pp (${pct(wvA.passed, wvA.n)} vs ${pct(wvP.passed, wvP.n)}) · Forms ${formA.passed}/${formA.n}`,
+          },
+          {
+            title: "SPEED · LOWER IS BETTER",
+            accent: "#0ea5e9",
+            headline: `${(oP.medianToolSec / Math.max(0.01, oA.medianToolSec)).toFixed(2)}×`,
+            pill: `${(oP.avgWallSec / Math.max(0.01, oA.avgWallSec)).toFixed(2)}× E2E`,
+            subline1: `Faster median tool time (${oA.medianToolSec.toFixed(2)}s vs ${oP.medianToolSec.toFixed(2)}s)`,
+            subline2: `Mean E2E ${oA.avgWallSec.toFixed(2)}s vs ${oP.avgWallSec.toFixed(2)}s · WebVoyager ${(wvP.medianWallSec / Math.max(0.01, wvA.medianWallSec)).toFixed(2)}× faster`,
+          },
+          {
+            title: "EFFICIENCY · LOWER IS BETTER",
+            accent: "#10b981",
+            headline: `${Math.round(s2PayPKb / Math.max(0.01, s2PayAKb))}×`,
+            pill: `-${wvPayloadDropPct}% live`,
+            subline1: `Smaller 5k-DOM payload (${s2PayAKb.toFixed(2)} KB vs ${s2PayPKb.toFixed(1)} KB)`,
+            subline2: `WebVoyager ${wvA.avgPayloadKb.toFixed(1)} vs ${wvP.avgPayloadKb.toFixed(1)} KB · ${wvTokDropPct}% fewer tokens`,
+          },
+        ],
+        passLabels: labels,
+        passAipexVals: aPassVals,
+        passPwVals: pPassVals,
+        passRightNote: `${oA.n} paired tasks across ${suiteEntries.length} suites`,
+        speedRows: dashSpeedRows.slice(0, 4),
+        effRows: effRows.slice(0, 4),
+      }),
+    );
   }
 
   // Generate RESULTS.md
@@ -763,15 +990,7 @@ function main() {
   lines.push("## Visual Overview");
   lines.push("");
   lines.push(
-    "![AIPex vs Playwright MCP Overview](results/charts/overview-comparison.svg)",
-  );
-  lines.push("");
-  lines.push(
-    "![Task Completion Rate](results/charts/pass-rate-comparison.svg)",
-  );
-  lines.push("![Speed Comparison](results/charts/speed-comparison.svg)");
-  lines.push(
-    "![Efficiency Comparison](results/charts/efficiency-comparison.svg)",
+    "![AIPex vs Playwright MCP Benchmark Dashboard](results/charts/benchmark-dashboard.svg)",
   );
   lines.push("");
   lines.push("## Executive Summary");
@@ -975,8 +1194,15 @@ function main() {
     );
   }
   lines.push("");
-  lines.push("## Token Comparison Chart");
+  lines.push("## Detailed Charts");
   lines.push("");
+  lines.push(
+    "![Task Completion Rate](results/charts/pass-rate-comparison.svg)",
+  );
+  lines.push("![Speed Comparison](results/charts/speed-comparison.svg)");
+  lines.push(
+    "![Efficiency Comparison](results/charts/efficiency-comparison.svg)",
+  );
   lines.push("![Token Comparison](results/charts/token-comparison.svg)");
   lines.push("");
   lines.push("## Scope Boundaries & Disclosure");
@@ -996,7 +1222,7 @@ function main() {
 
   fs.writeFileSync(path.join(ROOT, "RESULTS.md"), `${lines.join("\n")}\n`);
   console.log(
-    `Generated RESULTS.md, results/summary.json, results/summary.csv, and 5 SVGs in ${CHARTS_DIR}`,
+    `Generated RESULTS.md, results/summary.json, results/summary.csv, and 6 SVGs in ${CHARTS_DIR}`,
   );
 }
 

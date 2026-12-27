@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="780" height="364" viewBox="0 0 780 364" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="364" viewBox="0 0 780 364" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
   <rect x="0.5" y="0.5" width="779" height="363" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
   <text x="28" y="31" font-size="17" font-weight="700" fill="#0f172a">Speed Comparison (Normalized per Metric)</text>
   <text x="28" y="51" font-size="12" fill="#64748b">Each bar pair scales to its own row maximum so ms-level and s-level metrics stay legible · lower is better</text>

@@ -2,11 +2,7 @@
 
 A standalone, reproducible benchmark comparing **AIPex MCP (`aipex-mcp-bridge`)** against **`@playwright/mcp@0.0.88`** using identical **DeepSeek** models (`deepseek-chat` agent, `deepseek-v4-pro` blind WebVoyager judge) across public datasets (**MiniWoB++**, **WebVoyager**), a 10-task modern web capability suite, and S1/S2 latency micro-benchmarks.
 
-![AIPex vs Playwright MCP Overview](results/charts/overview-comparison.svg)
-
-![Task Completion Rate](results/charts/pass-rate-comparison.svg)
-![Speed Comparison](results/charts/speed-comparison.svg)
-![Efficiency Comparison](results/charts/efficiency-comparison.svg)
+![AIPex MCP vs @playwright/mcp Benchmark Dashboard](results/charts/benchmark-dashboard.svg)
 
 ## Headline Results
 
@@ -43,7 +39,7 @@ benchmarks/
 │   ├── eval/blind-judge.ts    # Runner-scrubbed WebVoyager judge (deepseek-v4-pro)
 │   ├── llm/deepseek.ts        # OpenAI-compatible DeepSeek client
 │   ├── mcp/client.ts          # Unified MCP stdio wrapper (AIPex & @playwright/mcp)
-│   ├── report/generate.ts     # Regenerates RESULTS.md, summary.{json,csv}, and all 5 SVG charts
+│   ├── report/generate.ts     # Regenerates RESULTS.md, summary.{json,csv}, and all 6 SVG charts
 │   ├── runners/               # run-coldstart.ts & run-suite.ts (incremental + --resume)
 │   └── types.ts
 ├── results/                # Verified final outputs & SVG charts (AIPex vs @playwright/mcp)
