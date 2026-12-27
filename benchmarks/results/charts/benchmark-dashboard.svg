@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="722" viewBox="0 0 980 722" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
+  <rect x="0.5" y="0.5" width="979" height="721" fill="#ffffff" stroke="#e2e8f0" rx="16"/>
+  <text x="26" y="34" font-size="20" font-weight="800" fill="#0f172a">AIPex MCP vs @playwright/mcp — Benchmark Overview</text>
+  <text x="26" y="54" font-size="12" fill="#64748b">55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 5k-DOM micro-benchmarks · Identical DeepSeek agent</text>
+  <rect x="734" y="22" width="12" height="12" rx="3" fill="#2563eb"/>
+  <text x="752" y="32" font-size="12" font-weight="600" fill="#0f172a">AIPex MCP</text>
+  <rect x="834" y="22" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="852" y="32" font-size="12" fill="#475569">@playwright/mcp</text>
+  
+  <rect x="26" y="72" width="298" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="26" y="72" width="298" height="4" rx="2" fill="#2563eb"/>
+  <text x="42" y="98" font-size="11.5" font-weight="700" fill="#475569">COMPLETION · 55 TASKS</text>
+  <text x="42" y="130" font-size="27" font-weight="800" fill="#2563eb">80.0%</text>
+  <rect x="226" y="110" width="82" height="22" rx="11" fill="#ecfdf5"/>
+  <text x="267" y="125" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">+1.8 pp</text>
+  <text x="42" y="150" font-size="11" fill="#334155">44/55 passed vs @playwright/mcp 78.2% (43/55)</text>
+  <text x="42" y="166" font-size="10.5" fill="#64748b">WebVoyager +13.3 pp (53.3% vs 40.0%) · Forms 7/7</text>
+
+  <rect x="341" y="72" width="298" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="341" y="72" width="298" height="4" rx="2" fill="#0ea5e9"/>
+  <text x="357" y="98" font-size="11.5" font-weight="700" fill="#475569">SPEED · LOWER IS BETTER</text>
+  <text x="357" y="130" font-size="27" font-weight="800" fill="#0ea5e9">4.02×</text>
+  <rect x="541" y="110" width="82" height="22" rx="11" fill="#ecfdf5"/>
+  <text x="582" y="125" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">1.83× E2E</text>
+  <text x="357" y="150" font-size="11" fill="#334155">Faster median tool time (0.41s vs 1.67s)</text>
+  <text x="357" y="166" font-size="10.5" fill="#64748b">Mean E2E 10.15s vs 18.62s · WebVoyager 2.21× faster</text>
+
+  <rect x="656" y="72" width="298" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="656" y="72" width="298" height="4" rx="2" fill="#10b981"/>
+  <text x="672" y="98" font-size="11.5" font-weight="700" fill="#475569">EFFICIENCY · LOWER IS BETTER</text>
+  <text x="672" y="130" font-size="27" font-weight="800" fill="#10b981">363×</text>
+  <rect x="856" y="110" width="82" height="22" rx="11" fill="#ecfdf5"/>
+  <text x="897" y="125" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">-42% live</text>
+  <text x="672" y="150" font-size="11" fill="#334155">Smaller 5k-DOM payload (0.69 KB vs 251.4 KB)</text>
+  <text x="672" y="166" font-size="10.5" fill="#64748b">WebVoyager 23.5 vs 40.6 KB · 18% fewer tokens</text>
+  <rect x="26" y="194" width="928" height="210" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="46" y="220" font-size="14" font-weight="700" fill="#0f172a">1. Task Completion Rate (Pass % · Higher is Better)</text>
+  <text x="930" y="220" text-anchor="end" font-size="11.5" fill="#64748b">55 paired tasks across 3 suites</text>
+  <line x1="78" y1="370.0" x2="930" y2="370.0" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="68" y="374.0" text-anchor="end" font-size="11" fill="#64748b">0%</text>
+<line x1="78" y1="311.0" x2="930" y2="311.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="68" y="315.0" text-anchor="end" font-size="11" fill="#64748b">50%</text>
+<line x1="78" y1="252.0" x2="930" y2="252.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="68" y="256.0" text-anchor="end" font-size="11" fill="#64748b">100%</text>
+  
+  <rect x="134.5" y="275.6" width="46" height="94.4" rx="5" fill="#2563eb"/>
+  <text x="157.5" y="269.6" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">80.0%</text>
+  <rect x="188.5" y="277.7" width="46" height="92.3" rx="5" fill="#94a3b8"/>
+  <text x="211.5" y="271.7" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">78.2%</text>
+  <text x="184.5" y="390" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Overall (55)</text>
+
+  <rect x="347.5" y="267.7" width="46" height="102.3" rx="5" fill="#2563eb"/>
+  <text x="370.5" y="261.7" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">86.7%</text>
+  <rect x="401.5" y="263.8" width="46" height="106.2" rx="5" fill="#94a3b8"/>
+  <text x="424.5" y="257.8" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">90.0%</text>
+  <text x="397.5" y="390" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">MiniWoB++ (30)</text>
+
+  <rect x="560.5" y="252.0" width="46" height="118.0" rx="5" fill="#2563eb"/>
+  <text x="583.5" y="246.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">100.0%</text>
+  <rect x="614.5" y="252.0" width="46" height="118.0" rx="5" fill="#94a3b8"/>
+  <text x="637.5" y="246.0" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">100.0%</text>
+  <text x="610.5" y="390" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Capabilities (10)</text>
+
+  <rect x="773.5" y="307.1" width="46" height="62.9" rx="5" fill="#2563eb"/>
+  <text x="796.5" y="301.1" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">53.3%</text>
+  <rect x="827.5" y="322.8" width="46" height="47.2" rx="5" fill="#94a3b8"/>
+  <text x="850.5" y="316.8" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">40.0%</text>
+  <text x="823.5" y="390" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">WebVoyager (15)</text>
+  
+  <rect x="26" y="422" width="456" height="278" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="44" y="450" font-size="14" font-weight="700" fill="#0f172a">2. Speed Comparison (Lower is Better)</text>
+  <line x1="44" y1="463" x2="464" y2="463" stroke="#e2e8f0" stroke-width="1"/>
+  
+  <text x="44" y="490" font-size="12" font-weight="600" fill="#0f172a">Mean E2E Wall Time (55)</text>
+  <rect x="376" y="477" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="420" y="489.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">1.83× faster</text>
+  <rect x="44" y="499" width="178.8" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="229.8" y="507" font-size="10.5" font-weight="700" fill="#1d4ed8">10.15s</text>
+  <rect x="44" y="512" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="379.0" y="520" font-size="10.5" font-weight="600" fill="#475569">18.62s</text>
+  <line x1="44" y1="527" x2="464" y2="527" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="44" y="544" font-size="12" font-weight="600" fill="#0f172a">WebVoyager Median Wall</text>
+  <rect x="376" y="531" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="420" y="543.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">2.21× faster</text>
+  <rect x="44" y="553" width="148.6" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="199.6" y="561" font-size="10.5" font-weight="700" fill="#1d4ed8">17.53s</text>
+  <rect x="44" y="566" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="379.0" y="574" font-size="10.5" font-weight="600" fill="#475569">38.69s</text>
+  <line x1="44" y1="581" x2="464" y2="581" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="44" y="598" font-size="12" font-weight="600" fill="#0f172a">Median Tool Latency (55)</text>
+  <rect x="376" y="585" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="420" y="597.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">4.02× faster</text>
+  <rect x="44" y="607" width="81.5" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="132.5" y="615" font-size="10.5" font-weight="700" fill="#1d4ed8">0.41s</text>
+  <rect x="44" y="620" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="379.0" y="628" font-size="10.5" font-weight="600" fill="#475569">1.67s</text>
+  <line x1="44" y1="635" x2="464" y2="635" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="44" y="652" font-size="12" font-weight="600" fill="#0f172a">5k-DOM Warm Discover</text>
+  <rect x="376" y="639" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="420" y="651.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">2.30× faster</text>
+  <rect x="44" y="661" width="142.4" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="193.4" y="669" font-size="10.5" font-weight="700" fill="#1d4ed8">36.2ms</text>
+  <rect x="44" y="674" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="379.0" y="682" font-size="10.5" font-weight="600" fill="#475569">83.4ms</text>
+  
+  
+  <rect x="498" y="422" width="456" height="278" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="516" y="450" font-size="14" font-weight="700" fill="#0f172a">3. Efficiency Comparison (Lower is Better)</text>
+  <line x1="516" y1="463" x2="936" y2="463" stroke="#e2e8f0" stroke-width="1"/>
+  
+  <text x="516" y="490" font-size="12" font-weight="600" fill="#0f172a">5k-DOM Discovery Payload</text>
+  <rect x="848" y="477" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="892" y="489.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">363× smaller</text>
+  <rect x="516" y="499" width="6.0" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="529.0" y="507" font-size="10.5" font-weight="700" fill="#1d4ed8">0.69 KB</text>
+  <rect x="516" y="512" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="851.0" y="520" font-size="10.5" font-weight="600" fill="#475569">251.4 KB</text>
+  <line x1="516" y1="527" x2="936" y2="527" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="516" y="544" font-size="12" font-weight="600" fill="#0f172a">WebVoyager Avg Payload</text>
+  <rect x="848" y="531" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="892" y="543.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">42% smaller</text>
+  <rect x="516" y="553" width="189.8" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="712.8" y="561" font-size="10.5" font-weight="700" fill="#1d4ed8">23.5 KB</text>
+  <rect x="516" y="566" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="851.0" y="574" font-size="10.5" font-weight="600" fill="#475569">40.6 KB</text>
+  <line x1="516" y1="581" x2="936" y2="581" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="516" y="598" font-size="12" font-weight="600" fill="#0f172a">Overall Avg Payload (55)</text>
+  <rect x="848" y="585" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="892" y="597.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">22% smaller</text>
+  <rect x="516" y="607" width="255.6" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="778.6" y="615" font-size="10.5" font-weight="700" fill="#1d4ed8">11.9 KB</text>
+  <rect x="516" y="620" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="851.0" y="628" font-size="10.5" font-weight="600" fill="#475569">15.2 KB</text>
+  <line x1="516" y1="635" x2="936" y2="635" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="516" y="652" font-size="12" font-weight="600" fill="#0f172a">WebVoyager Prompt Tokens</text>
+  <rect x="848" y="639" width="88" height="18" rx="9" fill="#ecfdf5"/>
+  <text x="892" y="651.5" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">18% fewer</text>
+  <rect x="516" y="661" width="269.8" height="9" rx="3.5" fill="#2563eb"/>
+  <text x="792.8" y="669" font-size="10.5" font-weight="700" fill="#1d4ed8">132.7k</text>
+  <rect x="516" y="674" width="328.0" height="9" rx="3.5" fill="#94a3b8"/>
+  <text x="851.0" y="682" font-size="10.5" font-weight="600" fill="#475569">161.3k</text>
+  
+</svg>

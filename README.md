@@ -46,7 +46,7 @@
 > **55 paired tasks** ([MiniWoB++](https://github.com/Farama-Foundation/MiniWoB-plusplus) 30 · [WebVoyager](https://github.com/MinorJerry/WebVoyager) 15 · Modern Web Capabilities 10) + S1/S2 cold-start & warm-DOM latency micro-benchmarks. Identical DeepSeek agent (`deepseek-chat`, text-only mode) and runner-scrubbed blind judge (`deepseek-v4-pro`).
 
 <p align="center">
-  <img src="benchmarks/results/charts/overview-comparison.svg" alt="AIPex MCP vs @playwright/mcp Benchmark Overview" width="100%" />
+  <img src="benchmarks/results/charts/benchmark-dashboard.svg" alt="AIPex MCP vs @playwright/mcp Benchmark — Completion, Speed &amp; Efficiency" width="100%" />
 </p>
 
 | Metric | AIPex MCP | `@playwright/mcp` | Delta |
@@ -57,16 +57,6 @@
 | **MiniWoB++ (30)** | 86.7% (26/30) · **0.23s** tool | **90.0% (27/30)** · 1.61s tool | **7/7 on `forms_inputs` · 7.0× faster tool** |
 | **S1 Cold-Start (5k DOM, p50)** | **1.09s** · **0.69 KB** | 1.42s · 239.7 KB | **1.31× faster · 346× smaller** |
 | **S2 Warm 5k DOM Discovery (p50)** | **36.2ms** · fill **1.3ms** · **0.69 KB** | 83.4ms · — · 251.4 KB | **2.30× faster · 363× smaller** |
-
-<p align="center">
-  <img src="benchmarks/results/charts/pass-rate-comparison.svg" alt="Task Completion Rate Comparison" width="100%" />
-</p>
-<p align="center">
-  <img src="benchmarks/results/charts/speed-comparison.svg" alt="Speed Comparison" width="100%" />
-</p>
-<p align="center">
-  <img src="benchmarks/results/charts/efficiency-comparison.svg" alt="Efficiency Comparison" width="100%" />
-</p>
 
 > Full scripts, pinned datasets, fixtures, methodology & raw traces: **[`benchmarks/README.md`](benchmarks/README.md)** · **[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)** · **[`benchmarks/METHODOLOGY.md`](benchmarks/METHODOLOGY.md)** · **[`benchmarks/results/summary.csv`](benchmarks/results/summary.csv)**.
 > *(Out of scope: cross-engine CI testing on Firefox/WebKit, `page.route` network mocking, HAR/trace capture, and parallel headless CI farms remain Playwright strengths.)*

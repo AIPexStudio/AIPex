@@ -44,7 +44,7 @@
 > **55 道配对任务**（[MiniWoB++](https://github.com/Farama-Foundation/MiniWoB-plusplus) 30 · [WebVoyager](https://github.com/MinorJerry/WebVoyager) 15 · 现代 Web 能力 10）+ S1/S2 冷启动与大 DOM 原语微基准。双方使用完全相同的 DeepSeek 模型（`deepseek-chat` 纯文本函数调用，`deepseek-v4-pro` 脱敏盲审裁判）。
 
 <p align="center">
-  <img src="benchmarks/results/charts/overview-comparison.svg" alt="AIPex MCP vs @playwright/mcp 评测总览" width="100%" />
+  <img src="benchmarks/results/charts/benchmark-dashboard.svg" alt="AIPex MCP vs @playwright/mcp 评测总览（完成率、速度、效率）" width="100%" />
 </p>
 
 | 维度 | AIPex MCP | `@playwright/mcp` | 对比 |
@@ -55,16 +55,6 @@
 | **MiniWoB++（30）** | 86.7% (26/30) · 工具 **0.23s** | **90.0% (27/30)** · 工具 1.61s | **`forms_inputs` 7/7 · 工具快 7.0×** |
 | **S1 冷启动 5k 节点（p50）** | **1.09s** · **0.69 KB** | 1.42s · 239.7 KB | **快 1.31× · 体积小 346×** |
 | **S2 热态 5k 节点发现（p50）** | **36.2ms** · 填充 **1.3ms** · **0.69 KB** | 83.4ms · — · 251.4 KB | **快 2.30× · 体积小 363×** |
-
-<p align="center">
-  <img src="benchmarks/results/charts/pass-rate-comparison.svg" alt="任务完成率对比" width="100%" />
-</p>
-<p align="center">
-  <img src="benchmarks/results/charts/speed-comparison.svg" alt="速度对比" width="100%" />
-</p>
-<p align="center">
-  <img src="benchmarks/results/charts/efficiency-comparison.svg" alt="效率对比" width="100%" />
-</p>
 
 > 完整测试脚本、数据集清单、夹具、实验方法论与原始数据：**[`benchmarks/README.md`](benchmarks/README.md)** · **[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md)** · **[`benchmarks/METHODOLOGY.md`](benchmarks/METHODOLOGY.md)** · **[`benchmarks/results/summary.csv`](benchmarks/results/summary.csv)**。
 > *（边界说明：多引擎 Firefox/WebKit、网络 Mock `page.route`、HAR/Trace 抓取及高并发无头 CI 测试场仍是 Playwright 的优势场景，不在本基准范围。）*

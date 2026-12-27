@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="356" viewBox="0 0 960 356" font-family="system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
   <rect x="0.5" y="0.5" width="959" height="355" fill="#ffffff" stroke="#e2e8f0" rx="14"/>
   <text x="24" y="33" font-size="19" font-weight="800" fill="#0f172a">AIPex MCP vs @playwright/mcp — Benchmark Overview</text>
   <text x="24" y="54" font-size="12" fill="#64748b">55 paired tasks (MiniWoB++ 30 · WebVoyager 15 · Capabilities 10) + S1/S2 latency micro-benchmarks · Identical DeepSeek agent</text>

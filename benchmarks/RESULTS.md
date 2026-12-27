@@ -1,15 +1,11 @@
 # AIPex MCP vs `@playwright/mcp` — Benchmark Results
 
-> Generated: `2026-12-27T00:23:17.241Z` · Model: `deepseek-chat` (agent) / `deepseek-v4-pro` (blind WebVoyager judge)
+> Generated: `2026-12-27T00:42:59.796Z` · Model: `deepseek-chat` (agent) / `deepseek-v4-pro` (blind WebVoyager judge)
 > Environment: Node `v22.18.0`, `darwin 27.3.0 arm64`, Apple M4, 16 GB RAM
 
 ## Visual Overview
 
-![AIPex vs Playwright MCP Overview](results/charts/overview-comparison.svg)
-
-![Task Completion Rate](results/charts/pass-rate-comparison.svg)
-![Speed Comparison](results/charts/speed-comparison.svg)
-![Efficiency Comparison](results/charts/efficiency-comparison.svg)
+![AIPex vs Playwright MCP Benchmark Dashboard](results/charts/benchmark-dashboard.svg)
 
 ## Executive Summary
 
@@ -182,8 +178,11 @@
 4. **MiniWoB++ (30/30)**: AIPex **26/30 (86.7%)** (including **7/7** on `forms_inputs`, passing both `enter-date` and `enter-time`) at median tool time `0.23s` vs `@playwright/mcp` **27/30 (90.0%)** at `1.61s`. Action tools return concise confirmations, so models spend extra `search_elements` turns between steps (avg prompt tokens `60,864` vs `30,807`).
 5. **Live-web advantage on WebVoyager (15/15)**: AIPex **8/15 (53.3%)** vs `@playwright/mcp` **6/15 (40.0%)** — **2.21× faster median wall time** (`17.53s` vs `38.69s`) and **42.1% smaller average payload** (`23.5 KB` vs `40.6 KB`). Remaining failures on both runners are mostly Cloudflare bot-protection pages (`Cambridge Dictionary`, `Allrecipes`).
 
-## Token Comparison Chart
+## Detailed Charts
 
+![Task Completion Rate](results/charts/pass-rate-comparison.svg)
+![Speed Comparison](results/charts/speed-comparison.svg)
+![Efficiency Comparison](results/charts/efficiency-comparison.svg)
 ![Token Comparison](results/charts/token-comparison.svg)
 
 ## Scope Boundaries & Disclosure
