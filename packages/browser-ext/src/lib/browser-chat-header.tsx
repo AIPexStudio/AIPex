@@ -27,7 +27,7 @@ export function BrowserChatHeader({
 }: HeaderProps) {
   const { t } = useTranslation();
   const runtime = getRuntime();
-  const { messages, setMessages, interrupt } = useChatContext();
+  const { messages, sessionId, loadConversation, interrupt } = useChatContext();
   const { user, login, isLoading: isAuthLoading } = useAuth();
 
   const [currentConversationId, setCurrentConversationId] = useState<
@@ -55,11 +55,13 @@ export function BrowserChatHeader({
           await conversationStorage.updateConversation(
             currentConversationId,
             toStorageFormat(messages),
+            sessionId ?? undefined,
           );
         } else if (nonSystemMessages.length >= 2) {
           // Create new conversation only when we have at least user message + assistant response
           const conversationId = await conversationStorage.saveConversation(
             toStorageFormat(messages),
+            sessionId ?? undefined,
           );
           if (conversationId) {
             setCurrentConversationId(conversationId);
@@ -79,7 +81,7 @@ export function BrowserChatHeader({
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [messages, currentConversationId]);
+  }, [messages, sessionId, currentConversationId]);
 
   const handleOpenOptions = useCallback(() => {
     if (onSettingsClick) {
@@ -106,8 +108,11 @@ export function BrowserChatHeader({
       // Set the current conversation ID first
       setCurrentConversationId(conversationId);
 
-      // Restore messages to UI state (convert from storage format)
-      setMessages(fromStorageFormat(conversation.messages));
+      // Restore messages and synchronize the backing session ID (prevent cross-talk)
+      loadConversation(
+        fromStorageFormat(conversation.messages),
+        conversation.sessionId ?? null,
+      );
 
       console.log(
         "✅ Conversation restored:",

@@ -106,6 +106,8 @@ const resolveProviderKey = (
   model: Pick<CustomModelConfig, "aiHost" | "providerType"> &
     Partial<Pick<CustomModelConfig, "id">>,
 ): AIProviderKey => {
+  if (model.providerType === "google") return "google";
+  if (model.providerType === "claude") return "anthropic";
   if (model.id?.startsWith("builtin-")) {
     const key = model.id.slice("builtin-".length) as AIProviderKey;
     if (AI_PROVIDERS[key]) return key;
@@ -258,7 +260,7 @@ export function SettingsPage({
     initialTab ?? "general",
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [dataSharingEnabled, setDataSharingEnabled] = useState(true);
+  const [dataSharingEnabled, setDataSharingEnabled] = useState(false);
 
   // ElevenLabs STT state (independent of main settings blob)
   const [sttApiKey, setSttApiKey] = useState("");
@@ -319,7 +321,7 @@ export function SettingsPage({
           const loadedDataSharing =
             loadedSettings.dataSharingEnabled !== undefined
               ? loadedSettings.dataSharingEnabled
-              : true;
+              : false;
           setDataSharingEnabled(loadedDataSharing);
         }
       } catch (error) {

@@ -57,6 +57,31 @@ interface ToolCallResult {
   hint?: string;
 }
 
+const READ_ONLY_IDEMPOTENT_TOOLS = new Set([
+  "get_all_tabs",
+  "get_current_tab",
+  "get_tab_info",
+  "search_elements",
+  "get_page_metadata",
+  "take_snapshot",
+  "capture_screenshot",
+  "capture_tab_screenshot",
+  "get_editor_value",
+]);
+
+export function isIdempotentReadOnlyTool(
+  name: string,
+  args: Record<string, unknown>,
+): boolean {
+  if (READ_ONLY_IDEMPOTENT_TOOLS.has(name)) {
+    return true;
+  }
+  if (name === "extract_page_data" && args.includeTabs === false) {
+    return true;
+  }
+  return false;
+}
+
 function attemptWsToolCall(
   wsUrl: string,
   name: string,
@@ -64,31 +89,46 @@ function attemptWsToolCall(
 ): Promise<{ retry: boolean; result?: ToolCallResult }> {
   return new Promise((resolve) => {
     let settled = false;
+    let requestSent = false;
+    let callTimer: ReturnType<typeof setTimeout> | undefined;
     const ws = new WebSocket(wsUrl);
+
+    const clearTimers = () => {
+      clearTimeout(connectTimer);
+      if (callTimer) {
+        clearTimeout(callTimer);
+        callTimer = undefined;
+      }
+    };
+
+    const handleDisconnect = () => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      if (!requestSent || isIdempotentReadOnlyTool(name, args)) {
+        resolve({ retry: true });
+      } else {
+        resolve({
+          retry: false,
+          result: {
+            ok: false,
+            error: `Connection closed after '${name}' was sent; execution state is unknown and it was not retried to prevent duplicate side effects.`,
+          },
+        });
+      }
+    };
 
     const connectTimer = setTimeout(() => {
       if (!settled) {
         settled = true;
+        clearTimers();
         ws.terminate();
         resolve({ retry: true });
       }
     }, 5_000);
 
-    ws.on("error", () => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(connectTimer);
-        resolve({ retry: true });
-      }
-    });
-
-    ws.on("close", () => {
-      if (!settled) {
-        settled = true;
-        clearTimeout(connectTimer);
-        resolve({ retry: true });
-      }
-    });
+    ws.on("error", handleDisconnect);
+    ws.on("close", handleDisconnect);
 
     ws.on("open", () => {
       clearTimeout(connectTimer);
@@ -98,12 +138,14 @@ function attemptWsToolCall(
         method: "tools/call",
         params: { name, arguments: args },
       };
+      requestSent = true;
       ws.send(JSON.stringify(msg));
 
       const callTimeoutMs = toolTimeoutMs(name);
-      const callTimer = setTimeout(() => {
+      callTimer = setTimeout(() => {
         if (!settled) {
           settled = true;
+          clearTimers();
           ws.close();
           resolve({
             retry: false,
@@ -118,7 +160,7 @@ function attemptWsToolCall(
       ws.on("message", (data) => {
         if (settled) return;
         settled = true;
-        clearTimeout(callTimer);
+        clearTimers();
 
         try {
           const response = JSON.parse(data.toString());

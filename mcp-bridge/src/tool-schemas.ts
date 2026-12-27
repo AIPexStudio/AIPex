@@ -419,8 +419,8 @@ This is the PREFERRED first step — much faster and cheaper than screenshots.`,
 
 WORKFLOW:
 1. Provide the tabId and an absolute local file_path
-2. If the page has multiple file inputs, use input_index to select which one (0 = first)
-3. Optionally provide uid from a snapshot if you know the exact element
+2. Pass uid from search_elements (works on large pages and cross-origin iframes). An explicit uid never falls back to input_index=0 if stale or missing.
+3. If omitting uid on a page with multiple file inputs, pass input_index (0 = first)
 
 NOTE: Most websites hide the actual <input type="file"> behind a styled button. This tool handles both visible and hidden file inputs automatically.
 
@@ -435,12 +435,12 @@ AFTER UPLOAD: take a screenshot to verify the file was accepted, then proceed to
         uid: {
           type: "string",
           description:
-            "UID of the <input type='file'> element from the page snapshot. OPTIONAL — if omitted or the element is hidden, the tool automatically finds the file input by CSS selector.",
+            "UID of the <input type='file'> element from the page snapshot. If provided and not found (or not a file input), fails immediately rather than falling back to input_index=0.",
         },
         input_index: {
           type: "number",
           description:
-            "0-based index to select which file input to target when the page has multiple. Defaults to 0. Only used when uid is not provided or not found.",
+            "0-based index to select which file input to target when uid is omitted and the page has multiple file inputs. Defaults to 0.",
         },
         file_path: {
           type: "string",

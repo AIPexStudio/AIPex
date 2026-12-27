@@ -520,4 +520,184 @@ describe("useChat", () => {
 
     expect(result.current.metrics).toBeNull();
   });
+
+  it("switches backing sessionId on loadConversation to prevent cross-talk", async () => {
+    const { agent } = setupMockAgent();
+    (agent.chat as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(
+        createEventGenerator([
+          { type: "session_created", sessionId: "session-B" },
+          createExecutionCompleteEvent(),
+        ]),
+      )
+      .mockReturnValueOnce(
+        createEventGenerator([
+          { type: "session_resumed", sessionId: "session-A", itemCount: 2 },
+          createExecutionCompleteEvent(),
+        ]),
+      );
+
+    const { result } = await renderUseChat(agent);
+
+    await act(async () => {
+      await result.current.sendMessage("Message in B");
+    });
+    expect(result.current.sessionId).toBe("session-B");
+
+    act(() => {
+      result.current.loadConversation(
+        [
+          {
+            id: "a-1",
+            role: "user",
+            parts: [{ type: "text", text: "Hello A" }],
+          },
+          {
+            id: "a-2",
+            role: "assistant",
+            parts: [{ type: "text", text: "Reply A" }],
+          },
+        ],
+        "session-A",
+      );
+    });
+    expect(result.current.sessionId).toBe("session-A");
+
+    await act(async () => {
+      await result.current.sendMessage("Follow up in A");
+    });
+
+    expect(agent.chat).toHaveBeenLastCalledWith("Follow up in A", {
+      sessionId: "session-A",
+      contexts: undefined,
+    });
+  });
+
+  it("hydrates a fresh session instead of reusing session B when loading a legacy conversation without sessionId", async () => {
+    const addItems = vi.fn().mockResolvedValue(undefined);
+    const hydratedSession = { id: "hydrated-A", addItems };
+    const conversationManager = {
+      deleteSession: vi.fn(),
+      getSession: vi.fn().mockResolvedValue(null),
+      createSession: vi.fn().mockResolvedValue(hydratedSession),
+      saveSession: vi.fn().mockResolvedValue(undefined),
+    };
+    const agent = {
+      chat: vi
+        .fn()
+        .mockReturnValueOnce(
+          createEventGenerator([
+            { type: "session_created", sessionId: "session-B" },
+            createExecutionCompleteEvent(),
+          ]),
+        )
+        .mockReturnValueOnce(
+          createEventGenerator([
+            { type: "session_resumed", sessionId: "hydrated-A", itemCount: 2 },
+            createExecutionCompleteEvent(),
+          ]),
+        ),
+      getConversationManager: vi.fn(() => conversationManager),
+    } as unknown as AIPex;
+
+    const { result } = await renderUseChat(agent);
+
+    await act(async () => {
+      await result.current.sendMessage("Message in B");
+    });
+    expect(result.current.sessionId).toBe("session-B");
+
+    act(() => {
+      result.current.loadConversation(
+        [
+          {
+            id: "a-1",
+            role: "user",
+            parts: [{ type: "text", text: "Legacy Q" }],
+          },
+          {
+            id: "a-2",
+            role: "assistant",
+            parts: [{ type: "text", text: "Legacy A" }],
+          },
+        ],
+        null,
+      );
+    });
+    expect(result.current.sessionId).toBeNull();
+
+    await act(async () => {
+      await result.current.sendMessage("Follow up");
+    });
+
+    expect(conversationManager.createSession).toHaveBeenCalledTimes(1);
+    expect(addItems).toHaveBeenCalledWith([
+      { type: "message", role: "user", content: "Legacy Q" },
+      {
+        type: "message",
+        role: "assistant",
+        status: "completed",
+        content: [{ type: "output_text", text: "Legacy A" }],
+      },
+    ]);
+    expect(conversationManager.saveSession).toHaveBeenCalledWith(
+      hydratedSession,
+    );
+    expect(agent.chat).toHaveBeenLastCalledWith("Follow up", {
+      sessionId: "hydrated-A",
+      contexts: undefined,
+    });
+  });
+
+  it("re-hydrates cleanly when a saved sessionId no longer exists in storage", async () => {
+    const addItems = vi.fn().mockResolvedValue(undefined);
+    const hydratedSession = { id: "rehydrated-A", addItems };
+    const conversationManager = {
+      deleteSession: vi.fn(),
+      getSession: vi.fn().mockResolvedValue(null),
+      createSession: vi.fn().mockResolvedValue(hydratedSession),
+      saveSession: vi.fn().mockResolvedValue(undefined),
+    };
+    const agent = {
+      chat: vi.fn().mockReturnValue(
+        createEventGenerator([
+          {
+            type: "session_resumed",
+            sessionId: "rehydrated-A",
+            itemCount: 1,
+          },
+          createExecutionCompleteEvent(),
+        ]),
+      ),
+      getConversationManager: vi.fn(() => conversationManager),
+    } as unknown as AIPex;
+
+    const { result } = await renderUseChat(agent);
+
+    act(() => {
+      result.current.loadConversation(
+        [
+          {
+            id: "a-1",
+            role: "user",
+            parts: [{ type: "text", text: "Saved Q" }],
+          },
+        ],
+        "missing-session-A",
+      );
+    });
+
+    await act(async () => {
+      await result.current.sendMessage("Continue");
+    });
+
+    expect(conversationManager.getSession).toHaveBeenCalledWith(
+      "missing-session-A",
+    );
+    expect(conversationManager.createSession).toHaveBeenCalledTimes(1);
+    expect(agent.chat).toHaveBeenLastCalledWith("Continue", {
+      sessionId: "rehydrated-A",
+      contexts: undefined,
+    });
+  });
 });

@@ -34,6 +34,7 @@ export interface ConversationData {
   id: string; // Conversation ID (e.g., "conv_1234567890_abc123")
   title: string; // Conversation title (generated from first user message)
   messages: UIMessage[]; // Message list (system messages filtered out)
+  sessionId?: string; // Agent runtime session ID associated with this conversation
   createdAt: number; // Creation timestamp
   updatedAt: number; // Last update timestamp
 }

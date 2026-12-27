@@ -875,15 +875,22 @@ export class SmartLocator implements Locator {
   private async tryFastNativeFill(
     objectId: string,
     value: string,
-  ): Promise<"filled" | "readonly" | "unsupported"> {
+  ): Promise<
+    | { status: "filled" | "readonly" | "unsupported" }
+    | { status: "select_not_found"; available: string[] }
+  > {
     try {
       const result = await this.#cdpCommander.sendCommand<{
-        result?: { value?: string };
+        result?: {
+          value?:
+            | { status: "filled" | "readonly" | "unsupported" }
+            | { status: "select_not_found"; available: string[] };
+        };
       }>("Runtime.callFunctionOn", {
         objectId,
         functionDeclaration: `function(value) {
           const el = this;
-          if (!el || !el.tagName) return "unsupported";
+          if (!el || !el.tagName) return { status: "unsupported" };
           const tag = el.tagName.toUpperCase();
 
           if (tag === 'SELECT') {
@@ -893,16 +900,25 @@ export class SmartLocator implements Locator {
               opts.find(o => o.value === target) ||
               opts.find(o => (o.textContent || '').trim() === target) ||
               opts.find(o => o.value.toLowerCase() === target.toLowerCase() || (o.textContent || '').trim().toLowerCase() === target.toLowerCase());
-            if (!match) return "unsupported";
+            if (!match) {
+              const available = opts.slice(0, 15).map(o => {
+                const lbl = (o.textContent || '').trim();
+                return o.value === lbl ? o.value : lbl + ' [' + o.value + ']';
+              });
+              return { status: "select_not_found", available };
+            }
             el.value = match.value;
             match.selected = true;
             el.dispatchEvent(new Event('input', { bubbles: true }));
             el.dispatchEvent(new Event('change', { bubbles: true }));
-            return "filled";
+            if (el.value !== match.value) {
+              return { status: "select_not_found", available: opts.slice(0, 15).map(o => o.value) };
+            }
+            return { status: "filled" };
           }
 
           if (tag === 'TEXTAREA') {
-            if (el.readOnly) return "readonly";
+            if (el.readOnly) return { status: "readonly" };
             if (typeof el.focus === 'function') el.focus();
             const win = el.ownerDocument?.defaultView || window;
             const setter = Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype, 'value')?.set;
@@ -917,19 +933,19 @@ export class SmartLocator implements Locator {
             }
             el.dispatchEvent(new KeyboardEvent('keyup', { key: lastKey, bubbles: true }));
             el.dispatchEvent(new Event('change', { bubbles: true }));
-            return "filled";
+            return { status: "filled" };
           }
 
           if (tag === 'INPUT') {
             const type = (el.type || 'text').toLowerCase();
             if (['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image'].includes(type)) {
-              return "unsupported";
+              return { status: "unsupported" };
             }
             // Skip Monaco/CodeMirror hidden textarea/inputs handled elsewhere
             if (el.closest && (el.closest('.monaco-editor') || el.closest('.CodeMirror') || el.closest('.ace_editor'))) {
-              return "unsupported";
+              return { status: "unsupported" };
             }
-            if (el.readOnly) return "readonly";
+            if (el.readOnly) return { status: "readonly" };
 
             let finalValue = String(value);
             if (type === 'date') {
@@ -969,19 +985,25 @@ export class SmartLocator implements Locator {
             }
             el.dispatchEvent(new KeyboardEvent('keyup', { key: lastKey, bubbles: true }));
             el.dispatchEvent(new Event('change', { bubbles: true }));
-            return "filled";
+            return { status: "filled" };
           }
 
-          return "unsupported";
+          return { status: "unsupported" };
         }`,
         arguments: [{ value }],
         returnByValue: true,
       });
       const val = result?.result?.value;
-      if (val === "filled" || val === "readonly") return val;
-      return "unsupported";
+      if (
+        val?.status === "filled" ||
+        val?.status === "readonly" ||
+        val?.status === "select_not_found"
+      ) {
+        return val;
+      }
+      return { status: "unsupported" };
     } catch {
-      return "unsupported";
+      return { status: "unsupported" };
     }
   }
 
@@ -1119,13 +1141,22 @@ export class SmartLocator implements Locator {
       if (typeMode !== "keystrokes") {
         // Fast path 1: Standard <input>, <textarea>, <select> (clears old value, <2ms, wakes autocomplete)
         const nativeResult = await this.tryFastNativeFill(objectId!, value);
-        if (nativeResult === "filled") {
+        if (nativeResult.status === "filled") {
           await this.#cdpCommander
             .sendCommand("Runtime.releaseObject", { objectId: objectId! })
             .catch(() => {});
           return { success: true };
         }
-        if (nativeResult === "readonly") {
+        if (nativeResult.status === "select_not_found") {
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          return {
+            success: false,
+            error: `Option "${value}" not found in <select>. Available options: ${nativeResult.available.join(", ")}`,
+          };
+        }
+        if (nativeResult.status === "readonly") {
           await this.#cdpCommander
             .sendCommand("Runtime.releaseObject", { objectId: objectId! })
             .catch(() => {});
@@ -1143,19 +1174,37 @@ export class SmartLocator implements Locator {
           return { success: true };
         }
       } else {
-        // Enforce readonly guard even in keystrokes mode (e.g., datepicker inputs)
-        const roCheck = await this.#cdpCommander
-          .sendCommand<{ result?: { value?: boolean } }>(
-            "Runtime.callFunctionOn",
-            {
-              objectId: objectId!,
-              functionDeclaration:
-                "function() { return Boolean(this && this.readOnly); }",
-              returnByValue: true,
-            },
-          )
+        // Enforce readonly & <select> guards even in keystrokes mode
+        const elMeta = await this.#cdpCommander
+          .sendCommand<{
+            result?: { value?: { readOnly?: boolean; tagName?: string } };
+          }>("Runtime.callFunctionOn", {
+            objectId: objectId!,
+            functionDeclaration:
+              "function() { return { readOnly: Boolean(this && this.readOnly), tagName: this && this.tagName ? this.tagName.toUpperCase() : '' }; }",
+            returnByValue: true,
+          })
           .catch(() => undefined);
-        if (roCheck?.result?.value === true) {
+        if (elMeta?.result?.value?.tagName === "SELECT") {
+          const selectResult = await this.tryFastNativeFill(objectId!, value);
+          await this.#cdpCommander
+            .sendCommand("Runtime.releaseObject", { objectId: objectId! })
+            .catch(() => {});
+          if (selectResult.status === "filled") {
+            return { success: true };
+          }
+          if (selectResult.status === "select_not_found") {
+            return {
+              success: false,
+              error: `Option "${value}" not found in <select>. Available options: ${selectResult.available.join(", ")}`,
+            };
+          }
+          return {
+            success: false,
+            error: `Failed to select option "${value}" in <select>`,
+          };
+        }
+        if (elMeta?.result?.value?.readOnly === true) {
           await this.#cdpCommander
             .sendCommand("Runtime.releaseObject", { objectId: objectId! })
             .catch(() => {});
