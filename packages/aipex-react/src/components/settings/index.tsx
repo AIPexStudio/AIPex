@@ -214,7 +214,6 @@ export function SettingsPage({
     initialTab ?? "general",
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [dataSharingEnabled, setDataSharingEnabled] = useState(false);
 
   // ElevenLabs STT state (independent of main settings blob)
   const [sttApiKey, setSttApiKey] = useState("");
@@ -259,12 +258,6 @@ export function SettingsPage({
               null
             : null;
           setSelectedModelId(initialSelection);
-
-          const loadedDataSharing =
-            loadedSettings.dataSharingEnabled !== undefined
-              ? loadedSettings.dataSharingEnabled
-              : false;
-          setDataSharingEnabled(loadedDataSharing);
         }
       } catch (error) {
         console.error("Failed to load settings:", error);
@@ -522,7 +515,6 @@ export function SettingsPage({
         byokEnabled: Boolean(activeModel),
         providerEnabled: Boolean(activeModel),
         customModels: profiles,
-        dataSharingEnabled,
         defaultModel: resolvedDefaultModel,
       };
       await storageAdapter.save(storageKey, settingsToSave);
@@ -549,7 +541,6 @@ export function SettingsPage({
     settings,
     customModels,
     selectedModelId,
-    dataSharingEnabled,
     storageAdapter,
     storageKey,
     onSave,
@@ -642,27 +633,6 @@ export function SettingsPage({
       });
     }
   }, [t, language]);
-
-  const handleDataSharingChange = useCallback(
-    async (value: string) => {
-      const newValue = value === "share";
-      setDataSharingEnabled(newValue);
-
-      try {
-        // This control auto-saves separately from the BYOK form.
-        const saved = (await storageAdapter.load(
-          storageKey,
-        )) as AppSettings | null;
-        await storageAdapter.save(storageKey, {
-          ...saved,
-          dataSharingEnabled: newValue,
-        });
-      } catch (error) {
-        console.error("Error saving data sharing setting:", error);
-      }
-    },
-    [storageAdapter, storageKey],
-  );
 
   const handleSaveStt = useCallback(async () => {
     if (!sttConfig) return;
@@ -914,46 +884,23 @@ export function SettingsPage({
                   {t("settings.privacy")}
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="flex items-center justify-center w-5 h-5 rounded border border-foreground/20">
-                          {dataSharingEnabled && (
-                            <CheckCircle className="w-3 h-3 text-foreground" />
-                          )}
-                        </div>
-                        <span className="font-medium text-sm">
-                          {dataSharingEnabled
-                            ? t("settings.dataSharingEnabled")
-                            : t("settings.dataSharingDisabled")}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {dataSharingEnabled
-                          ? t("settings.dataSharingDescription")
-                          : t("settings.privacyModeDescription")}
-                      </p>
-                    </div>
-                    <Select
-                      value={dataSharingEnabled ? "share" : "privacy"}
-                      onValueChange={handleDataSharingChange}
-                    >
-                      <SelectTrigger className="w-32 h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="share">
-                          {language === "zh" ? "共享数据" : "Share Data"}
-                        </SelectItem>
-                        <SelectItem value="privacy">
-                          {language === "zh" ? "隐私模式" : "Privacy Mode"}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+              <CardContent className="space-y-3 text-sm leading-relaxed">
+                <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                  <li>{t("settings.privacyHosted")}</li>
+                  <li>{t("settings.privacyByok")}</li>
+                  <li>{t("settings.privacyVoice")}</li>
+                  <li>{t("settings.privacyStorage")}</li>
+                  <li>{t("settings.privacySharing")}</li>
+                </ul>
+                <a
+                  href="https://buttercannfly.github.io/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-primary underline underline-offset-4"
+                >
+                  {t("settings.privacyPolicy")}
+                  <ExternalLink className="size-3.5" />
+                </a>
               </CardContent>
             </Card>
 

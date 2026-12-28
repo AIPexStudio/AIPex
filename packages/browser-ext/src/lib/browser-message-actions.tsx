@@ -13,6 +13,7 @@ import {
   useChatContext,
   useConfigContext,
 } from "@aipexstudio/aipex-react/components/chatbot";
+import { useTranslation } from "@aipexstudio/aipex-react/i18n/context";
 import type { MessageActionsSlotProps } from "@aipexstudio/aipex-react/types";
 import { CopyIcon, PuzzleIcon, RefreshCcwIcon, Share2Icon } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -32,6 +33,7 @@ export function BrowserMessageActions({
     .map((p) => (p.type === "text" ? p.text : ""))
     .join("\n");
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { settings } = useConfigContext();
   const [isSharing, setIsSharing] = useState(false);
 
@@ -42,6 +44,7 @@ export function BrowserMessageActions({
 
     const nonSystemMessages = messages.filter((m) => m.role !== "system");
     if (nonSystemMessages.length === 0) return;
+    if (!window.confirm(t("common.confirmPublicShare"))) return;
 
     setIsSharing(true);
     try {
@@ -55,7 +58,7 @@ export function BrowserMessageActions({
     } finally {
       setIsSharing(false);
     }
-  }, [messages, isSharing]);
+  }, [messages, isSharing, t]);
 
   const handleSaveAsSkill = useCallback(() => {
     sendMessage("use skill-creator skill to save the conversation");
@@ -72,7 +75,9 @@ export function BrowserMessageActions({
         <Action
           onClick={handleShare}
           disabled={isSharing}
-          label={isSharing ? "Sharing..." : "Share"}
+          label={
+            isSharing ? t("common.sharing") : t("common.shareConversation")
+          }
         >
           <Share2Icon className="size-3" />
         </Action>

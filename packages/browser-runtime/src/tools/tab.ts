@@ -253,11 +253,15 @@ export const ungroupTabsTool = tool({
       let ungroupedCount = 0;
 
       for (const tab of tabs) {
-        if (tab.groupId && tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
-          if (tab.id) {
-            await chrome.tabs.ungroup(tab.id);
-            ungroupedCount++;
-          }
+        // tabs.Tab.groupId is -1 for an ungrouped tab. No tabGroups API
+        // access is needed to remove a tab from its group.
+        if (
+          tab.id != null &&
+          typeof tab.groupId === "number" &&
+          tab.groupId >= 0
+        ) {
+          await chrome.tabs.ungroup(tab.id);
+          ungroupedCount++;
         }
       }
 

@@ -12,6 +12,9 @@ export interface TranslationResources {
     send: string;
     stop: string;
     processing: string;
+    shareConversation: string;
+    sharing: string;
+    confirmPublicShare: string;
     noActions: string;
     showThinkingDetails: string;
     clickToExpand: string;
@@ -48,11 +51,12 @@ export interface TranslationResources {
     reset: string;
     resetConfirm: string;
     privacy: string;
-    dataSharing: string;
-    dataSharingEnabled: string;
-    dataSharingDisabled: string;
-    dataSharingDescription: string;
-    privacyModeDescription: string;
+    privacyHosted: string;
+    privacyByok: string;
+    privacyVoice: string;
+    privacyStorage: string;
+    privacySharing: string;
+    privacyPolicy: string;
     aboutUs: string;
     aboutDescription: string;
     starOnGithub: string;
@@ -244,6 +248,9 @@ export type BaseTranslationKey =
   | "common.send"
   | "common.stop"
   | "common.processing"
+  | "common.shareConversation"
+  | "common.sharing"
+  | "common.confirmPublicShare"
   | "common.noActions"
   | "common.showThinkingDetails"
   | "common.clickToExpand"
@@ -278,11 +285,12 @@ export type BaseTranslationKey =
   | "settings.reset"
   | "settings.resetConfirm"
   | "settings.privacy"
-  | "settings.dataSharing"
-  | "settings.dataSharingEnabled"
-  | "settings.dataSharingDisabled"
-  | "settings.dataSharingDescription"
-  | "settings.privacyModeDescription"
+  | "settings.privacyHosted"
+  | "settings.privacyByok"
+  | "settings.privacyVoice"
+  | "settings.privacyStorage"
+  | "settings.privacySharing"
+  | "settings.privacyPolicy"
   | "settings.aboutUs"
   | "settings.aboutDescription"
   | "settings.starOnGithub"

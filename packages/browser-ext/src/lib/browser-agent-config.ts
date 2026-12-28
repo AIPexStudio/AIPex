@@ -7,9 +7,12 @@ import type { AppSettings } from "@aipexstudio/aipex-core";
 import { aisdk, SessionStorage } from "@aipexstudio/aipex-core";
 import { SYSTEM_PROMPT } from "@aipexstudio/aipex-react/components/chatbot/constants";
 import {
-  allBrowserProviders,
+  BookmarksProvider,
+  CurrentPageProvider,
   IndexedDBStorage,
   interactionGuide,
+  ScreenshotProvider,
+  TabsProvider,
 } from "@aipexstudio/browser-runtime";
 import { useCallback, useMemo } from "react";
 import {
@@ -65,7 +68,17 @@ export function useBrowserModelFactory() {
  * Get browser-specific context providers
  */
 export function useBrowserContextProviders() {
-  return useMemo(() => allBrowserProviders, []);
+  // The extension offers page, tab, bookmark and screenshot context only.
+  // The standalone runtime also exports a history provider requiring extra access.
+  return useMemo(
+    () => [
+      new CurrentPageProvider(),
+      new TabsProvider(),
+      new BookmarksProvider(),
+      new ScreenshotProvider(),
+    ],
+    [],
+  );
 }
 
 /**

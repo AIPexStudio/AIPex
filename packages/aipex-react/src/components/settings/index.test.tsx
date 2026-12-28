@@ -6,6 +6,8 @@ import {
 } from "@aipexstudio/aipex-core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { createTranslationFunction } from "../../i18n";
+import { I18nContext } from "../../i18n/context";
 import { SettingsPage } from "./index";
 
 vi.mock("../../theme/context", () => ({
@@ -243,5 +245,29 @@ describe("BYOK settings", () => {
       expect.objectContaining(expected),
     );
     expect(await saveSettings(storage)).toMatchObject(expected);
+  });
+});
+
+describe("privacy disclosures", () => {
+  it.each([
+    "en",
+    "zh",
+  ] as const)("explains data use and links to the privacy policy in %s", async (language) => {
+    const storage = new InMemoryStorage<unknown>();
+    await storage.save(STORAGE_KEYS.SETTINGS, { dataSharingEnabled: true });
+    const t = createTranslationFunction(language);
+    render(
+      <I18nContext.Provider value={{ language, t, changeLanguage: vi.fn() }}>
+        <SettingsPage initialTab="general" storageAdapter={storage} />
+      </I18nContext.Provider>,
+    );
+    expect(
+      await screen.findByRole("link", { name: t("settings.privacyPolicy") }),
+    ).toHaveAttribute("href", "https://buttercannfly.github.io/");
+    expect(
+      screen.getByText(language === "zh" ? /计费记录/ : /Billing records/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ElevenLabs/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 });
