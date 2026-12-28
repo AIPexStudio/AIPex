@@ -64,3 +64,23 @@ it("neither highlights nor activates tabs in background mode", async () => {
   expect(tabs.update).not.toHaveBeenCalled();
   expect(tabs.highlight).not.toHaveBeenCalled();
 });
+
+it("ungroups only grouped tabs without needing the tabGroups API", async () => {
+  const ungroup = vi.fn();
+  vi.stubGlobal("chrome", {
+    tabs: {
+      query: async () => [
+        { id: 8, groupId: -1 },
+        { id: 9, groupId: 0 },
+        { id: 10, groupId: 3 },
+        { id: 11 },
+        { groupId: 3 },
+      ],
+      ungroup,
+    },
+  });
+  await expect(
+    findBrowserTool("ungroup_tabs")!.invoke({} as never, "{}"),
+  ).resolves.toMatchObject({ success: true, ungroupedCount: 2 });
+  expect(ungroup.mock.calls).toEqual([[9], [10]]);
+});

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AIPex",
-  "version": "2.2.45",
+  "version": "2.2.46",
   "description": "Make your browser an AI browser - no migration, no browser installation, no code writing",
   "icons": {
     "16": "assets/icon16.png",
@@ -52,7 +52,7 @@
       "http://localhost:*/*"
     ]
   },
-  "host_permissions": ["https://*/*", "http://*/*", "<all_urls>"],
+  "host_permissions": ["<all_urls>"],
   "commands": {
     "open-aipex": {
       "suggested_key": {
@@ -64,19 +64,10 @@
   },
   "permissions": [
     "tabs",
-    "windows",
-    "tabGroups",
-    "activeTab",
     "bookmarks",
-    "browsingData",
-    "history",
     "scripting",
-    "commands",
     "storage",
-    "contextMenus",
-    "sessions",
     "sidePanel",
-    "management",
     "downloads",
     "debugger",
     "cookies",
