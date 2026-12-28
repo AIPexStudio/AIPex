@@ -53,7 +53,7 @@ jobs:
         run: npm run lint
 
       - name: Spell check
-        uses: crate-ci/typos@v1.39.2
+        uses: crate-ci/typos@v1.53.0
 
   workspace:
     name: Workspace
