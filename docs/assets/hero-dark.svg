@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="AIPex — The AI agent inside your existing browser">
+  <defs>
+    <linearGradient id="bg-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="glow-indigo-d" cx="0.78" cy="0.35" r="0.52">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald-d" cx="0.14" cy="0.88" r="0.38">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0b1120" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brand-grad-d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <pattern id="dot-grid-d" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#334155" fill-opacity="0.48"/>
+    </pattern>
+    <clipPath id="card-clip-d">
+      <rect x="1" y="1" width="1198" height="378" rx="20"/>
+    </clipPath>
+    <clipPath id="browser-clip-d">
+      <rect x="706" y="44" width="444" height="292" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip-d)">
+    <rect x="0" y="0" width="1200" height="380" fill="url(#bg-dark)"/>
+    <rect x="0" y="0" width="1200" height="380" fill="url(#dot-grid-d)"/>
+    <rect x="0" y="0" width="1200" height="380" fill="url(#glow-indigo-d)"/>
+    <rect x="0" y="0" width="1200" height="380" fill="url(#glow-emerald-d)"/>
+
+    <!-- Subtle decorative frame rings -->
+    <circle cx="1115" cy="70" r="180" fill="none" stroke="#4f46e5" stroke-opacity="0.22" stroke-width="1"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="378" rx="20" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Left column: Brand + Copy + Metrics -->
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Diamond logo mark -->
+    <g transform="translate(82 70)">
+      <rect x="-18" y="-18" width="36" height="36" rx="10" transform="rotate(45)" fill="url(#brand-grad-d)"/>
+      <path d="M0 -9.5 L2.6 -2.6 L9.5 0 L2.6 2.6 L0 9.5 L-2.6 2.6 L-9.5 0 L-2.6 -2.6 Z" fill="#ffffff"/>
+    </g>
+
+    <!-- Open source pill -->
+    <rect x="122" y="56" width="290" height="28" rx="14" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <circle cx="139" cy="70" r="3.5" fill="#34d399"/>
+    <text x="151" y="74" font-size="11" font-weight="700" fill="#cbd5e1" letter-spacing="0.55">OPEN SOURCE · MIT · CHROME &amp; EDGE</text>
+
+    <!-- Wordmark -->
+    <text x="56" y="176" font-size="60" font-weight="800" fill="#f8fafc" letter-spacing="-1.6">AIPex</text>
+
+    <!-- Tagline -->
+    <text x="58" y="218" font-size="22.5" font-weight="600" fill="#e2e8f0" letter-spacing="-0.3">The AI agent inside your existing browser.</text>
+
+    <!-- Supporting pillars -->
+    <text x="58" y="250" font-size="14" font-weight="400" fill="#94a3b8">Zero browser migration  ·  DOM-first speed  ·  Privacy-first BYOK  ·  MCP &amp; CLI ready</text>
+
+    <!-- Metric pills -->
+    <g>
+      <rect x="58" y="294" width="162" height="36" rx="18" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <circle cx="77" cy="312" r="4" fill="#34d399"/>
+      <text x="90" y="316.5" font-size="12.5" font-weight="600" fill="#f1f5f9">90.9% Pass Rate</text>
+    </g>
+
+    <g>
+      <rect x="232" y="294" width="176" height="36" rx="18" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <circle cx="251" cy="312" r="4" fill="#60a5fa"/>
+      <text x="264" y="316.5" font-size="12.5" font-weight="600" fill="#f1f5f9">3.02× Faster Tools</text>
+    </g>
+
+    <g>
+      <rect x="420" y="294" width="248" height="36" rx="18" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <circle cx="439" cy="312" r="4" fill="#a78bfa"/>
+      <text x="452" y="316.5" font-size="12.5" font-weight="600" fill="#f1f5f9">363× Smaller 5k-DOM Payload</text>
+    </g>
+  </g>
+
+  <!-- Right column: Browser + Side Panel Mockup -->
+  <g>
+    <rect x="706" y="44" width="444" height="292" rx="14" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+
+    <g clip-path="url(#browser-clip-d)">
+      <!-- Chrome top bar -->
+      <rect x="706" y="44" width="444" height="38" fill="#1e293b"/>
+      <line x1="706" y1="82" x2="1150" y2="82" stroke="#334155" stroke-width="1"/>
+      <circle cx="726" cy="63" r="4.5" fill="#f87171"/>
+      <circle cx="741" cy="63" r="4.5" fill="#fbbf24"/>
+      <circle cx="756" cy="63" r="4.5" fill="#34d399"/>
+
+      <!-- Address bar -->
+      <rect x="774" y="52" width="322" height="22" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+      <rect x="783" y="59" width="7" height="8" rx="1.5" fill="none" stroke="#64748b" stroke-width="1.2"/>
+      <path d="M784.5 59 V57.5 A2 2 0 0 1 788.5 57.5 V59" fill="none" stroke="#64748b" stroke-width="1.2"/>
+      <text x="798" y="66.5" font-family="'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="10" fill="#94a3b8">https://app.example.com/checkout</text>
+
+      <!-- Active extension icon -->
+      <g transform="translate(1121 63)">
+        <rect x="-10" y="-10" width="20" height="20" rx="5" fill="url(#brand-grad-d)"/>
+        <rect x="-4.5" y="-4.5" width="9" height="9" rx="2.5" transform="rotate(45)" fill="#ffffff"/>
+      </g>
+
+      <!-- Left viewport skeleton -->
+      <rect x="706" y="82" width="244" height="254" fill="#0b1120"/>
+      <!-- Page header -->
+      <rect x="724" y="100" width="92" height="10" rx="5" fill="#334155"/>
+      <rect x="892" y="100" width="40" height="10" rx="5" fill="#1e293b"/>
+      <!-- Form card -->
+      <rect x="724" y="124" width="208" height="190" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1"/>
+      <rect x="740" y="140" width="60" height="7" rx="3.5" fill="#334155"/>
+      <rect x="740" y="153" width="176" height="22" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <rect x="748" y="161" width="96" height="6" rx="3" fill="#475569"/>
+
+      <rect x="740" y="186" width="48" height="7" rx="3.5" fill="#334155"/>
+      <rect x="740" y="199" width="176" height="22" rx="5" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <rect x="748" y="207" width="72" height="6" rx="3" fill="#475569"/>
+
+      <!-- Highlighted target button -->
+      <rect x="736" y="248" width="184" height="44" rx="10" fill="#3b82f6" fill-opacity="0.22"/>
+      <rect x="740" y="252" width="176" height="36" rx="8" fill="#2563eb" stroke="#60a5fa" stroke-width="1.5"/>
+      <text x="828" y="274" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">Place Order →</text>
+
+      <!-- Floating UID tag -->
+      <rect x="740" y="227" width="84" height="20" rx="5" fill="#1d4ed8" stroke="#60a5fa" stroke-width="0.8"/>
+      <text x="782" y="240.5" text-anchor="middle" font-family="'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="9.5" font-weight="600" fill="#eff6ff">uid: btn-42</text>
+
+      <!-- Vector cursor pointer -->
+      <path d="M895 275 L895 297 L901 292 L905 300 L909 298 L905 290 L912 290 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <!-- Side panel divider -->
+      <line x1="950" y1="82" x2="950" y2="336" stroke="#334155" stroke-width="1.2"/>
+
+      <!-- Right side panel: AIPex -->
+      <rect x="950" y="82" width="200" height="254" fill="#0f172a"/>
+      <rect x="950" y="82" width="200" height="34" fill="#111827"/>
+      <line x1="950" y1="116" x2="1150" y2="116" stroke="#1e293b" stroke-width="1"/>
+      <g transform="translate(970 99)">
+        <rect x="-5.5" y="-5.5" width="11" height="11" rx="3" transform="rotate(45)" fill="url(#brand-grad-d)"/>
+      </g>
+      <text x="984" y="103" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#f8fafc">AIPex</text>
+      <rect x="1076" y="89" width="60" height="20" rx="10" fill="#1e1b4b" stroke="#4f46e5" stroke-width="1"/>
+      <text x="1106" y="102.5" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#a5b4fc">Lean · 15</text>
+
+      <!-- User prompt bubble -->
+      <rect x="966" y="130" width="168" height="44" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <text x="978" y="149" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#e2e8f0">“Fill form &amp; verify</text>
+      <text x="978" y="164" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#e2e8f0">total on checkout”</text>
+
+      <!-- Tool call card -->
+      <rect x="966" y="186" width="168" height="58" rx="9" fill="#0b1120" stroke="#334155" stroke-width="1"/>
+      <text x="978" y="203" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#64748b" letter-spacing="0.4">TOOL TRACE</text>
+      <text x="978" y="220" font-family="'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#60a5fa">search_elements</text>
+      <text x="978" y="235" font-family="'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="9.8" fill="#94a3b8">→ fill → click</text>
+
+      <!-- Status pill -->
+      <rect x="966" y="258" width="122" height="26" rx="13" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+      <text x="1027" y="274.5" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#6ee7b7">✓ Done · 32ms</text>
+
+      <!-- Composer hint -->
+      <rect x="966" y="299" width="168" height="24" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+      <text x="978" y="314.5" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#64748b">Ask AIPex…</text>
+      <circle cx="1121" cy="311" r="7" fill="url(#brand-grad-d)"/>
+      <path d="M1118.5 311 H1123.5 M1121.5 308.5 L1124 311 L1121.5 313.5" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
