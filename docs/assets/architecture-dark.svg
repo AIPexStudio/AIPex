@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="270" viewBox="0 0 1100 270" role="img" aria-label="AIPex Architecture — Direct Side Panel and MCP/CLI Local Runtime">
+  <defs>
+    <linearGradient id="arch-ext-grad-d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <marker id="arrow-blue-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrow-slate-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-emerald-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="1098.5" height="268.5" rx="16" fill="#0b1120" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Connectors drawn behind label pills -->
+  <!-- In-Browser Side Panel -> AIPex Extension (Direct top path) -->
+  <path d="M238 56 H578 Q604 56 604 82 V92 Q604 106 618 106 H634" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow-emerald-d)"/>
+
+  <!-- AI Coding Agents -> aipex-mcp-bridge -->
+  <path d="M238 135 H270 C292 135 288 158 308 158 H319" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow-slate-d)"/>
+
+  <!-- Terminal & Skills -> aipex-mcp-bridge -->
+  <path d="M238 214 H270 C292 214 288 191 308 191 H319" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow-slate-d)"/>
+
+  <!-- aipex-mcp-bridge -> AIPex Extension -->
+  <path d="M534 175 H633" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow-blue-d)"/>
+
+  <!-- AIPex Extension -> Your Browser -->
+  <path d="M836 147 H919" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" marker-end="url(#arrow-blue-d)"/>
+
+  <!-- Connector label pills -->
+  <g font-family="'SFMono-Regular', ui-monospace, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="600" text-anchor="middle">
+    <!-- Direct LLM API pill -->
+    <rect x="338" y="43" width="182" height="24" rx="12" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+    <text x="429" y="58.5" fill="#6ee7b7">Direct LLM API (BYOK)</text>
+
+    <!-- stdio MCP pill -->
+    <rect x="245" y="108" width="68" height="20" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="279" y="121.5" fill="#cbd5e1">stdio MCP</text>
+
+    <!-- WS /cli pill -->
+    <rect x="250" y="222" width="58" height="20" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+    <text x="279" y="235.5" fill="#cbd5e1">WS /cli</text>
+
+    <!-- WS /extension pill (above arrow so line + arrowhead stay unobstructed) -->
+    <rect x="542" y="143" width="90" height="22" rx="11" fill="#172554" stroke="#3b82f6" stroke-width="1"/>
+    <text x="587" y="157.5" fill="#93c5fd">WS /extension</text>
+
+    <!-- Chrome APIs pill (above arrow so line + arrowhead stay unobstructed) -->
+    <rect x="842" y="116" width="76" height="22" rx="11" fill="#172554" stroke="#3b82f6" stroke-width="1"/>
+    <text x="880" y="130.5" fill="#93c5fd">Chrome APIs</text>
+  </g>
+
+  <!-- Node cards -->
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Left 1: In-Browser Side Panel -->
+    <rect x="16" y="24" width="222" height="64" rx="12" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+    <rect x="25" y="38" width="4" height="36" rx="2" fill="#34d399"/>
+    <text x="40" y="51" font-size="13.5" font-weight="700" fill="#f8fafc">In-Browser Side Panel</text>
+    <text x="40" y="70" font-size="11" fill="#94a3b8">Direct BYOK · Ollama · Hosted</text>
+
+    <!-- Left 2: AI Coding Agents -->
+    <rect x="16" y="103" width="222" height="64" rx="12" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+    <rect x="25" y="117" width="4" height="36" rx="2" fill="#94a3b8"/>
+    <text x="40" y="130" font-size="13.5" font-weight="700" fill="#f8fafc">AI Coding Agents</text>
+    <text x="40" y="149" font-size="11" fill="#94a3b8">Cursor · Claude Code · Copilot</text>
+
+    <!-- Left 3: Terminal & Skills -->
+    <rect x="16" y="182" width="222" height="64" rx="12" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+    <rect x="25" y="196" width="4" height="36" rx="2" fill="#38bdf8"/>
+    <text x="40" y="209" font-size="13.5" font-weight="700" fill="#f8fafc">Terminal &amp; Skills</text>
+    <text x="40" y="228" font-size="11" fill="#94a3b8">browser-cli · aipex-cli · SKILL.md</text>
+
+    <!-- Middle-left: aipex-mcp-bridge -->
+    <rect x="324" y="114" width="210" height="122" rx="13" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+    <rect x="340" y="130" width="60" height="18" rx="9" fill="#1e293b"/>
+    <text x="370" y="142.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#cbd5e1" letter-spacing="0.5">DAEMON</text>
+    <text x="340" y="170" font-size="14" font-weight="700" fill="#f8fafc">aipex-mcp-bridge</text>
+    <text x="340" y="192" font-size="11" fill="#cbd5e1">Shared local daemon (:9223)</text>
+    <text x="340" y="210" font-size="11" fill="#94a3b8">Auto-spawned · Multi-client</text>
+
+    <!-- Middle-right: AIPex Extension -->
+    <rect x="640" y="76" width="196" height="142" rx="13" fill="url(#arch-ext-grad-d)" stroke="#818cf8" stroke-width="1.6"/>
+    <rect x="656" y="92" width="76" height="18" rx="9" fill="#312e81"/>
+    <text x="694" y="104.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c7d2fe" letter-spacing="0.5">EXTENSION</text>
+    <text x="656" y="134" font-size="14.5" font-weight="800" fill="#f8fafc">AIPex Extension</text>
+    <text x="656" y="156" font-size="11" font-weight="600" fill="#a5b4fc">MV3 · 15 / 18 / 25 tools</text>
+    <text x="656" y="177" font-size="11" fill="#cbd5e1">DOM Snapshot + UID</text>
+    <text x="656" y="195" font-size="11" fill="#94a3b8">Local IndexedDB state</text>
+
+    <!-- Right: Your Browser -->
+    <rect x="926" y="88" width="158" height="118" rx="13" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+    <rect x="942" y="104" width="66" height="18" rx="9" fill="#064e3b"/>
+    <text x="975" y="116.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6ee7b7" letter-spacing="0.5">LOCAL</text>
+    <text x="942" y="144" font-size="14" font-weight="700" fill="#f8fafc">Your Browser</text>
+    <text x="942" y="166" font-size="11" font-weight="600" fill="#e2e8f0">Chrome &amp; Edge</text>
+    <text x="942" y="184" font-size="10.8" fill="#94a3b8">Existing logins &amp; tabs</text>
+  </g>
+</svg>
